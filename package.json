@@ -1,0 +1,17 @@
+{
+  "name": "crater-kings",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "start": "node server/server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "dependencies": {
+    "puppeteer-core": "^26.3.0",
+    "ws": "^8.23.4"
+  },
+  "type": "module"
+}

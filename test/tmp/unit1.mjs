@@ -1,0 +1,10 @@
+import { genTerrain, findSpawns, runAction, mulberry32 } from '../../shared/sim.js';
+const t = genTerrain('verdant', 12345, 1);
+const sp = findSpawns(t, 1, 12345);
+const pl = { pid:'p1', char:'mirelle', team:'red', x:sp[0].x, y:sp[0].y, vx:0, vy:0, grounded:true, airborne:false, facing:1, alive:true, hp:760, hpMax:760, shield:220, shieldMax:220 };
+const ctx = { t, players:[pl], world:{gravity:1,wind:'steady'}, wind:0, rand:mulberry32(1), events:[], craterLog:[], objects:[], nextObjId:()=>1 };
+console.log('start', pl.x, pl.y);
+const t0 = Date.now();
+const res = runAction(ctx, pl, { kind:'item', item:'blink', targetX: pl.x+150, targetY: pl.y-100 });
+console.log('done in', Date.now()-t0, 'ms', JSON.stringify(res));
+console.log('pos', pl.x, pl.y, 'events', ctx.events.length);

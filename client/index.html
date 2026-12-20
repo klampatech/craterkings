@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crater Kings</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💥</text></svg>">
+</head>
+<body>
+<div id="app">
+
+  <!-- ============ MAIN MENU ============ -->
+  <div id="menu" class="screen">
+    <div class="menu-inner">
+      <h1 class="logo">CRATER<span>KINGS</span></h1>
+      <p class="tagline">Angle. Power. Wind. Delay. Craters.</p>
+      <div class="menu-name">
+        <label>Callsign</label>
+        <input id="nameInput" maxlength="16" placeholder="Guest">
+      </div>
+      <div class="menu-buttons">
+        <button class="btn big" id="btnQuick">⚡ Quick Match</button>
+        <button class="btn big" id="btnPractice">🤖 Practice vs Bots</button>
+        <button class="btn" id="btnBrowse">🌐 Room Browser</button>
+        <button class="btn" id="btnCreate">➕ Create Room</button>
+      </div>
+      <div class="menu-row">
+        <label>Mode</label>
+        <select id="quickMode">
+          <option value="score">Score (team lives)</option>
+          <option value="solo">Solo (one life)</option>
+          <option value="beacon">Beacon (drone race to 100)</option>
+          <option value="quick">Crate Rush (casual)</option>
+        </select>
+        <label>Team size</label>
+        <select id="quickSize"><option value="1">1v1</option><option value="2">2v2</option><option value="3">3v3</option><option value="4">4v4</option></select>
+      </div>
+      <div id="queueStatus" class="queue-status hidden"></div>
+      <div class="menu-foot">Server-authoritative · destructible terrain · 12 characters · 34 items · 8 worlds</div>
+    </div>
+  </div>
+
+  <!-- ============ ROOM BROWSER ============ -->
+  <div id="browser" class="screen hidden">
+    <div class="panel">
+      <div class="panel-head"><h2>Room Browser</h2><button class="btn small" id="btnBackFromBrowser">← Back</button></div>
+      <table class="room-table">
+        <thead><tr><th>Room</th><th>Mode</th><th>Size</th><th>World</th><th>Players</th><th></th></tr></thead>
+        <tbody id="roomTableBody"></tbody>
+      </table>
+      <p class="hint">Rooms with bots can be joined for instant fun. Practice rooms auto-start.</p>
+    </div>
+  </div>
+
+  <!-- ============ CREATE ROOM ============ -->
+  <div id="createRoom" class="screen hidden">
+    <div class="panel narrow">
+      <div class="panel-head"><h2>Create Room</h2><button class="btn small" id="btnBackFromCreate">← Back</button></div>
+      <div class="form-grid">
+        <label>Name <input id="crName" maxlength="32" placeholder="My Room"></label>
+        <label>Mode
+          <select id="crMode"><option value="score">Score</option><option value="solo">Solo</option><option value="beacon">Beacon</option><option value="quick">Crate Rush</option></select>
+        </label>
+        <label>Team size
+          <select id="crSize"><option value="1">1v1</option><option value="2">2v2</option><option value="3">3v3</option><option value="4">4v4</option></select>
+        </label>
+        <label>World
+          <select id="crWorld"><option value="random">Random</option></select>
+        </label>
+        <label>Lives (Score) <input id="crLives" type="number" min="1" max="9" value="3"></label>
+        <label>Password <input id="crPw" maxlength="20" placeholder="(optional)"></label>
+        <label class="check"><input id="crWind" type="checkbox" checked> Wind enabled</label>
+      </div>
+      <button class="btn big" id="btnDoCreate">Create</button>
+    </div>
+  </div>
+
+  <!-- ============ ROOM LOBBY ============ -->
+  <div id="room" class="screen hidden">
+    <div class="panel wide">
+      <div class="panel-head"><h2 id="roomTitle">Room</h2><button class="btn small danger" id="btnLeaveRoom">Leave</button></div>
+      <div class="room-body">
+        <div class="teams">
+          <div class="team-col" id="teamRed"><h3 class="red">RED</h3><div class="team-slots"></div></div>
+          <div class="team-col" id="teamBlue"><h3 class="blue">BLUE</h3><div class="team-slots"></div></div>
+        </div>
+        <div class="room-side">
+          <div id="roomSettings" class="room-settings"></div>
+          <div class="room-actions">
+            <button class="btn" id="btnReady">Ready</button>
+            <button class="btn hidden" id="btnAddBot">+ Add Bot</button>
+            <button class="btn big hidden" id="btnStart">▶ Start Match</button>
+          </div>
+          <div class="chat-box">
+            <div id="chatLog" class="chat-log"></div>
+            <div class="chat-input"><input id="chatInput" maxlength="200" placeholder="Say something..."><button class="btn small" id="btnChatSend">➤</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ CHARACTER SELECT ============ -->
+  <div id="select" class="screen hidden">
+    <div class="select-wrap">
+      <div class="select-left">
+        <h2>Pick your fighter</h2>
+        <div id="charGrid" class="char-grid"></div>
+        <div id="selectStatus" class="select-status"></div>
+      </div>
+      <div class="select-right">
+        <div id="charInfo" class="char-info"><p class="hint">Select a character to see stats and their private armory pool.</p></div>
+        <div id="loadoutPicker" class="hidden">
+          <h3>Loadout <span id="loadoutCount">0/6</span></h3>
+          <p class="hint">Pick 6 items. Max 1 Ultimate (U). ★ = signature.</p>
+          <div id="poolGrid" class="pool-grid"></div>
+          <button class="btn big" id="btnSubmitLoadout" disabled>Submit Loadout</button>
+          <button class="btn small" id="btnReselect">← Change character</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ GAME ============ -->
+  <div id="game" class="screen hidden">
+    <canvas id="gameCanvas"></canvas>
+    <div id="topbar">
+      <div id="turnTimeline" class="turn-timeline"></div>
+      <div id="windBox" class="wind-box"><span class="wind-label">WIND</span><canvas id="windArrow" width="120" height="34"></canvas></div>
+      <div id="roundBox" class="round-box">ROUND 1</div>
+      <div id="timerBox" class="timer-box">30</div>
+    </div>
+    <div id="turnBanner" class="turn-banner hidden"></div>
+    <div id="bottombar">
+      <div class="bb-left">
+        <div id="myStats" class="my-stats"></div>
+        <div class="move-controls">
+          <button class="btn small" id="btnMoveL">◀ Move</button>
+          <button class="btn small" id="btnMoveR">Move ▶</button>
+          <span id="staminaBox" class="stamina"></span>
+        </div>
+      </div>
+      <div class="bb-center">
+        <div id="weaponBar" class="weapon-bar"></div>
+        <div id="powerWrap" class="power-wrap hidden"><div id="powerMeter"></div><span id="powerVal"></span></div>
+        <div id="aimHint" class="aim-hint"></div>
+      </div>
+      <div class="bb-right">
+        <div id="tauntBox" class="taunt-box"></div>
+        <div id="chatLogGame" class="chat-log game"></div>
+        <div class="chat-input"><input id="chatInputGame" maxlength="200" placeholder="chat..."><button class="btn small" id="btnChatSendGame">➤</button></div>
+      </div>
+    </div>
+    <div id="gameOver" class="gameover hidden">
+      <div class="gameover-card">
+        <h1 id="winnerText">RED WINS</h1>
+        <div id="finalStats"></div>
+        <button class="btn big" id="btnBackToRoom">Back to lobby</button>
+      </div>
+    </div>
+    <div id="replayHint" class="replay-hint hidden">▶ replaying...</div>
+  </div>
+
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,213 @@
+// Crater Kings — shared static data: characters, items, worlds.
+// ES module, used by both server and client.
+
+export const DMG_TYPES = ['explosive', 'electric', 'arcane', 'impact', 'fire', 'poison', 'frost'];
+
+export const ARMOR_MOD = {
+  // armor class -> { dmgType: multiplier }
+  Mech:   { electric: 1.25, explosive: 0.9 },
+  Bio:    { }, // healing x1.5 handled in code
+  Shield: { },
+};
+
+// ---------------------------------------------------------------- CHARACTERS
+export const CHARACTERS = {
+  colonel: {
+    id: 'colonel', name: 'Colonel Brickhaus', archetype: 'Armor', hp: 1150, shield: 0,
+    armor: 'Mech', baseDelay: 720, stamina: 4, aimDir: 1,
+    passive: 'Heavy Hands: items add +40 delay; explosions x0.9 (Mech).',
+    ss: { id: 'hammerfall', name: 'Hammerfall Salvo', delay: 600, desc: 'Three giant shells in a spread, wide craters.' },
+    shape: 'walker', palette: { a: '#8A5A2B', b: '#3B3F45', c: '#C8372D', d: '#F2E2B3', o: '#1E1E24' },
+    pool: ['siegeRocket', 'lobber', 'hailburst', 'fuseStick', 'proxMine', 'emberRun', 'bunkerCracker', 'glideCloth', 'hallowedCharge', 'monolithDrop'],
+  },
+  mirelle: {
+    id: 'mirelle', name: 'Mirelle Vance', archetype: 'Mage', hp: 760, shield: 220,
+    armor: 'Shield', baseDelay: 700, stamina: 5, aimDir: 1, regenShield: 20,
+    passive: 'Prism Ward: 220 shield, regenerates 20 per round.',
+    ss: { id: 'prismBeam', name: 'Prism Beam', delay: 600, desc: 'Precise laser; x2 vs Shield class.' },
+    shape: 'witch', palette: { a: '#6B3FA0', b: '#2EC4B6', c: '#F4C95D', d: '#F7F3FF', o: '#221A33' },
+    pool: ['siegeRocket', 'seekerRocket', 'lobber', 'buckshot', 'proxMine', 'bridgePlank', 'glideCloth', 'blink', 'idolOfFavor', 'toxinRun'],
+  },
+  skitter: {
+    id: 'skitter', name: 'Skitter Vex', archetype: 'Nak', hp: 900, shield: 0,
+    armor: 'Bio', baseDelay: 710, stamina: 5, aimDir: -1,
+    passive: 'Tunnel Sense: sees buried mines/walkers nearby.',
+    ss: { id: 'undermine', name: 'Undermine', delay: 600, desc: 'Shell burrows along the surface, erupts at the power point.' },
+    shape: 'arachnid', palette: { a: '#5A3E2B', b: '#D98E04', c: '#B8B8B8', d: '#D98E04', o: '#2C2C2C' },
+    pool: ['tunnelDrill', 'torch', 'burrowFerrets', 'fuseStick', 'proxMine', 'woolWalker', 'siegeRocket', 'grappleLine', 'glideCloth', 'bunkerCracker'],
+  },
+  trix: {
+    id: 'trix', name: 'Trixabelle "Trix" Hornsby', archetype: 'Trico', hp: 1300, shield: 0,
+    armor: 'Bio', baseDelay: 690, stamina: 3, aimDir: 1, knockbackResist: 50,
+    passive: 'Thick Hide: immune to knockback below 50 force.',
+    ss: { id: 'tripleHorn', name: 'Triple Horn Volley', delay: 600, desc: 'Three shells; brutal on a clean triple hit.' },
+    shape: 'dino', palette: { a: '#2F8F83', b: '#F28C28', c: '#F4EBD0', d: '#9AA5AE', o: '#14302C' },
+    pool: ['hailburst', 'lobber', 'siegeRocket', 'buckshot', 'swatBat', 'fuseStick', 'woolWalker', 'blazeFlask', 'glideCloth', 'stampedeBeast'],
+  },
+  timber: {
+    id: 'timber', name: 'Timber Tallulah', archetype: 'Bigfoot', hp: 1100, shield: 0,
+    armor: 'Mech', baseDelay: 720, stamina: 4, aimDir: 1,
+    passive: 'Wide Spread: rockets/siege split into bonus bursts at long range.',
+    ss: { id: 'podSalvo', name: 'Pod Salvo', delay: 600, desc: 'Nine missiles in a fan.' },
+    shape: 'sasquatch', palette: { a: '#B5442C', b: '#6D4C3D', c: '#3E7C59', d: '#EBD9A7', o: '#2A1810' },
+    pool: ['siegeRocket', 'seekerRocket', 'hailburst', 'lobber', 'emberRun', 'grappleLine', 'boostPack', 'skyWool', 'fuseStick', 'barrageRun'],
+  },
+  kestrel: {
+    id: 'kestrel', name: 'Kestrel Dune', archetype: 'Boomer', hp: 810, shield: 0, // 900 -10% Light Frame
+    armor: 'Bio', baseDelay: 680, stamina: 6, aimDir: 1,
+    passive: 'Light Frame: +2 Stamina, -10% max HP baked in.',
+    ss: { id: 'razorReturn', name: 'Razor Return', delay: 600, desc: 'Boomerang grows blades mid-flight for a far bigger hit.' },
+    shape: 'aviator', palette: { a: '#E3A82B', b: '#E8D3A0', c: '#4CA3DD', d: '#C0392B', o: '#2B2113' },
+    pool: ['hailburst', 'blazeFlask', 'seekerRocket', 'grappleLine', 'boostPack', 'glideCloth', 'buckshot', 'skyWool', 'peelOutBomb', 'emberRun'],
+  },
+  marlo: {
+    id: 'marlo', name: 'Marlo Tick', archetype: 'Raon Launcher', hp: 1000, shield: 0,
+    armor: 'Mech', baseDelay: 700, stamina: 4, aimDir: 1,
+    passive: "Tinker's Magnet: placed mine-bots prefer Mech targets.",
+    ss: { id: 'swarmPop', name: 'Swarm Pop', delay: 600, desc: 'Shell bursts into three homing mine-bots.' },
+    shape: 'tinbot', palette: { a: '#E85D75', b: '#F6C945', c: '#3DA5D9', d: '#F5F0E1', o: '#2B2233' },
+    pool: ['proxMine', 'burrowFerrets', 'seekerRocket', 'woolWalker', 'skyWool', 'fuseStick', 'bridgePlank', 'lobber', 'toxinRun', 'sentryTurret'],
+  },
+  voltaire: {
+    id: 'voltaire', name: 'Voltaire Okoro', archetype: 'Lightning', hp: 800, shield: 300,
+    armor: 'Shield', baseDelay: 700, stamina: 4, aimDir: 1,
+    passive: 'Capacitor: 300 shield, no regen, but Electric hits restore it.',
+    ss: { id: 'stormcall', name: 'Stormcall', delay: 600, desc: 'Radial lightning; more damage at the outer edge.' },
+    shape: 'coil', palette: { a: '#FFD93D', b: '#2D3A8C', c: '#C77B30', d: '#FFFFFF', o: '#10133A' },
+    pool: ['pulseMagnet', 'shockProd', 'blink', 'bridgePlank', 'seekerRocket', 'glideCloth', 'buckshot', 'proxMine', 'boostPack', 'siegeRocket'],
+  },
+  juno: {
+    id: 'juno', name: 'Magna Juno', archetype: 'JD', hp: 1000, shield: 0,
+    armor: 'Mech', baseDelay: 690, stamina: 5, aimDir: 1,
+    passive: 'Polarity: shots near platform edges add +20% knockback.',
+    ss: { id: 'repulsor', name: 'Repulsor Blast', delay: 600, desc: 'Large radial that shoves everything away.' },
+    shape: 'junkyard', palette: { a: '#A44A1F', b: '#D62828', c: '#8D99AE', d: '#FFC300', o: '#1B1B1B' },
+    pool: ['swatBat', 'pulseMagnet', 'shockProd', 'grappleLine', 'boostPack', 'bridgePlank', 'skyWool', 'lobber', 'siegeRocket', 'blink'],
+  },
+  ori: {
+    id: 'ori', name: 'Orbit-7 "Ori"', archetype: 'A.Sate', hp: 900, shield: 0,
+    armor: 'Mech', baseDelay: 680, stamina: 5, aimDir: 1,
+    passive: 'Uplink: after your turn, the satellite pings the last enemy you hit for 25.',
+    ss: { id: 'killSatBeam', name: 'Kill-Sat Beam', delay: 600, desc: 'A sustained beam from orbit.' },
+    shape: 'gunship', palette: { a: '#F5F7FA', b: '#1D2B53', c: '#00E5FF', d: '#FF2E93', o: '#0B1020' },
+    pool: ['siegeRocket', 'seekerRocket', 'emberRun', 'toxinRun', 'blink', 'glideCloth', 'buckshot', 'boostPack', 'bridgePlank', 'cataclysm'],
+  },
+  mo: {
+    id: 'mo', name: 'Mammoth Mo Rumbleton', archetype: 'Ice', hp: 1250, shield: 0,
+    armor: 'Bio', baseDelay: 690, stamina: 3, aimDir: 1,
+    passive: 'Frostbite: each Ice hit adds a Frost stack; each stack = +5% damage taken (max 5).',
+    ss: { id: 'glacierBurst', name: 'Glacier Burst', delay: 600, desc: 'Radial blast; everything in range gains 2 Frost stacks.' },
+    shape: 'mammoth', palette: { a: '#BEE3F8', b: '#2B6CB0', c: '#F7FAFC', d: '#F0E6D2', o: '#16324F' },
+    pool: ['chillCloud', 'hailburst', 'lobber', 'bridgePlank', 'proxMine', 'siegeRocket', 'fuseStick', 'glideCloth', 'woolWalker', 'toxinRun'],
+  },
+  arachne: {
+    id: 'arachne', name: 'Dame Arachne Thorne', archetype: 'Aduka', hp: 950, shield: 0,
+    armor: 'Mech', baseDelay: 710, stamina: 5, aimDir: -1, thorCharge: 0,
+    passive: 'Thor Charge: each Thor Lance hit permanently adds +10% beam power.',
+    ss: { id: 'thorsReckoning', name: "Thor's Reckoning", delay: 600, desc: 'Sky beam on the impact point; scales with Thor Charge.' },
+    shape: 'duchess', palette: { a: '#4A1942', b: '#1A1A1D', c: '#C9CED6', d: '#5CE1FF', o: '#0D0710' },
+    pool: ['spiderlings', 'proxMine', 'seekerRocket', 'grappleLine', 'bridgePlank', 'buckshot', 'toxinRun', 'glideCloth', 'fuseStick', 'emberRun'],
+  },
+};
+
+export const STARTERS = ['mirelle', 'colonel', 'timber', 'marlo']; // free picks
+
+// Crate Rush (Powerball-style): generic items that can fall from sky crates.
+export const CRATE_POOL = [
+  'siegeRocket', 'seekerRocket', 'lobber', 'buckshot', 'hailburst',
+  'fuseStick', 'proxMine', 'woolWalker', 'burrowFerrets',
+  'grappleLine', 'blink', 'torch', 'glideCloth', 'boostPack', 'tunnelDrill',
+];
+
+// ---------------------------------------------------------------- ITEMS
+// kind: projectile | placed | walker | strike | utility
+// aim: angle-power | point (click target) | self
+export const ITEMS = {
+  // --- projectiles
+  siegeRocket:   { id:'siegeRocket',   name:'Siege Rocket',   kind:'projectile', aim:'ap', dmg:140, type:'explosive', radius:70,  delay:150, ammo:4, icon:'🚀' },
+  lobber:        { id:'lobber',        name:'Llobber',        kind:'projectile', aim:'ap', dmg:130, type:'explosive', radius:75,  delay:150, ammo:4, icon:'💣', bounce:true },
+  hailburst:     { id:'hailburst',     name:'Hailburst',      kind:'projectile', aim:'ap', dmg:50,  type:'explosive', radius:55,  delay:250, ammo:3, icon:'🌧️', splits:5 },
+  peelOutBomb:   { id:'peelOutBomb',   name:'Peel-Out Bomb',  kind:'projectile', aim:'ap', dmg:90,  type:'explosive', radius:70,  delay:350, ammo:2, icon:'🍌', splits:5, signature:true },
+  blazeFlask:    { id:'blazeFlask',    name:'Blaze Flask',    kind:'projectile', aim:'ap', dmg:60,  type:'fire',    radius:55,  delay:200, ammo:3, icon:'🧪', firePatch:true },
+  seekerRocket:  { id:'seekerRocket',  name:'Seeker Rocket',  kind:'projectile', aim:'point', dmg:120, type:'explosive', radius:65, delay:250, ammo:3, icon:'🎯', homing:true },
+  hallowedCharge:{ id:'hallowedCharge',name:'Hallowed Charge',kind:'projectile', aim:'ap', dmg:260, type:'arcane',    radius:120, delay:450, ammo:1, icon:'✨', ultimate:true, signature:true },
+  buckshot:      { id:'buckshot',      name:'Buckshot Pair',  kind:'projectile', aim:'ap', dmg:60,  type:'impact',    radius:25,  delay:120, ammo:4, icon:'🔫', hitscan:true, shots:2 },
+  chillCloud:    { id:'chillCloud',    name:'Chill Cloud',    kind:'projectile', aim:'ap', dmg:20,  type:'frost',     radius:60,  delay:250, ammo:2, icon:'❄️', signature:true, frost:true, gas:true },
+  // --- placed
+  fuseStick:     { id:'fuseStick',     name:'Fuse Stick',     kind:'placed', aim:'self', dmg:220, type:'explosive', radius:85,  delay:250, ammo:2, icon:'🧨', fuse:2.5 },
+  proxMine:      { id:'proxMine',      name:'Proximity Mine', kind:'placed', aim:'self', dmg:150, type:'explosive', radius:75,  delay:200, ammo:3, icon:'⚙️', proximity:true },
+  sentryTurret:  { id:'sentryTurret',  name:'Sentry Turret',  kind:'placed', aim:'self', dmg:30,  type:'impact',    radius:20,  delay:300, ammo:1, icon:'🗼', ultimate:true, signature:true, turret:true },
+  idolOfFavor:   { id:'idolOfFavor',   name:'Idol of Favor',  kind:'placed', aim:'self', dmg:0,   type:'arcane',    radius:0,   delay:250, ammo:1, icon:'🗿', signature:true, idol:true },
+  pulseMagnet:   { id:'pulseMagnet',   name:'Pulse Magnet',   kind:'placed', aim:'self', dmg:0,   type:'impact',    radius:0,   delay:250, ammo:2, icon:'🧲', signature:true, magnet:true },
+  // --- walkers
+  woolWalker:    { id:'woolWalker',    name:'Wool Walker',    kind:'walker', aim:'point', dmg:150, type:'explosive', radius:70, delay:300, ammo:2, icon:'🐑', walkSpeed:60 },
+  skyWool:       { id:'skyWool',       name:'Sky Wool',        kind:'walker', aim:'point', dmg:140, type:'explosive', radius:65, delay:350, ammo:2, icon:'🎈', fly:true, walkSpeed:90 },
+  burrowFerrets: { id:'burrowFerrets', name:'Burrow Ferrets', kind:'walker', aim:'point', dmg:60,  type:'impact',    radius:45, delay:300, ammo:2, icon:'🦡', count:3, walkSpeed:80 },
+  spiderlings:   { id:'spiderlings',   name:'Spiderlings',    kind:'walker', aim:'point', dmg:50,  type:'poison',    radius:40, delay:300, ammo:2, icon:'🕷️', count:3, walkSpeed:70, signature:true, poison:true },
+  stampedeBeast: { id:'stampedeBeast', name:'Stampede Beast', kind:'walker', aim:'point', dmg:100, type:'explosive', radius:80, delay:400, ammo:1, icon:'🦬', ultimate:true, signature:true, chain:true },
+  // --- strikes (aim: point on map)
+  barrageRun:    { id:'barrageRun',    name:'Barrage Run',    kind:'strike', aim:'point', dmg:60, type:'explosive', radius:55, delay:400, ammo:1, icon:'✈️', ultimate:true, signature:true, missiles:5 },
+  emberRun:      { id:'emberRun',      name:'Ember Run',      kind:'strike', aim:'point', dmg:40, type:'fire',      radius:50, delay:400, ammo:1, icon:'🔥', ultimate:true, firePatch:true },
+  toxinRun:      { id:'toxinRun',      name:'Toxin Run',      kind:'strike', aim:'point', dmg:20, type:'poison',    radius:55, delay:400, ammo:1, icon:'☠️', ultimate:true, poisonCloud:true },
+  bunkerCracker: { id:'bunkerCracker', name:'Bunker Cracker', kind:'strike', aim:'point', dmg:180, type:'explosive', radius:90, delay:450, ammo:1, icon:'🛡️', ultimate:true, penetrate:true },
+  monolithDrop:  { id:'monolithDrop',  name:'Monolith Drop',  kind:'strike', aim:'point', dmg:200, type:'impact',    radius:95, delay:500, ammo:1, icon:'🗿', ultimate:true, column:true },
+  cataclysm:     { id:'cataclysm',     name:'Cataclysm',      kind:'strike', aim:'none',  dmg:70, type:'explosive', radius:70, delay:500, ammo:1, icon:'🌋', ultimate:true, signature:true, meteors:8 },
+  // --- utilities
+  grappleLine:   { id:'grappleLine',   name:'Grapple Line',   kind:'utility', aim:'point', util:'grapple', delay:50,  ammo:3, icon:'🪝' },
+  boostPack:     { id:'boostPack',     name:'Boost Pack',     kind:'utility', aim:'none',  util:'boost',   delay:150, ammo:2, icon:'🎒' },
+  blink:         { id:'blink',         name:'Blink',          kind:'utility', aim:'point', util:'blink',   delay:150, ammo:2, icon:'💫' },
+  bridgePlank:   { id:'bridgePlank',   name:'Bridge Plank',   kind:'utility', aim:'point', util:'plank',   delay:100, ammo:3, icon:'🌉' },
+  tunnelDrill:   { id:'tunnelDrill',   name:'Tunnel Drill',   kind:'utility', aim:'none',  util:'drill',   delay:150, ammo:3, icon:'🕳️', signature:true },
+  torch:         { id:'torch',         name:'Torch',          kind:'utility', aim:'none',  util:'torch',   delay:150, ammo:3, icon:'🔦' },
+  glideCloth:    { id:'glideCloth',    name:'Glide Cloth',    kind:'utility', aim:'none',  util:'glide',   delay:50,  ammo:3, icon:'🪂' },
+  swatBat:       { id:'swatBat',       name:'Swat Bat',       kind:'utility', aim:'none',  util:'bat',     delay:200, ammo:2, icon:'🏏', signature:true, dmg:20, kb:500 },
+  shockProd:     { id:'shockProd',     name:'Shock Prod',     kind:'utility', aim:'none',  util:'prod',    delay:100, ammo:3, icon:'⚡', dmg:25, kb:250 },
+};
+
+// Standard shots (always available)
+export const SHOTS = {
+  s1: { id:'s1', name:'Shot 1', delay:50,  dmg:100, type:'explosive', radius:60, ammo:Infinity },
+  s2: { id:'s2', name:'Shot 2', delay:240, dmg:170, type:'explosive', radius:75, ammo:Infinity },
+};
+
+// ---------------------------------------------------------------- WORLDS
+export const WORLDS = {
+  verdant:  { id:'verdant',  name:'Verdant Ruins',        gravity:1.0, wind:'steady',
+              sky:['#7EC8A9','#B7E4C7'], ground:'#5A7D4A', rock:'#6B5B3E', accent:'#3E5C34',
+              voidBelow:0, desc:'Soft ruins and drifting vines.' },
+  foundry:  { id:'foundry',  name:'Brass Foundry',        gravity:1.0, wind:'none',
+              sky:['#4A3B2A','#8A6A3F'], ground:'#7A5C33', rock:'#8D99AE', accent:'#C77B30',
+              voidBelow:0, girders:true, desc:'No wind. Indestructible girder bands.' },
+  frostbite:{ id:'frostbite',name:'Frostbite Reach',      gravity:1.0, wind:'gusty',
+              sky:['#A9D6E5','#E8F4F8'], ground:'#9BB8C9', rock:'#6B8AA0', accent:'#DFF3FB',
+              voidBelow:0, slippery:true, desc:'Slippery ground, thin ice, gusty winds.' },
+  dust:     { id:'dust',     name:'Dust Gulch',           gravity:1.0, wind:'strong',
+              sky:['#E8B87C','#F5DEB3'], ground:'#C9A066', rock:'#8A5A2B', accent:'#A44A1F',
+              voidBelow:0, desc:'Strong gusts rattle every shot.' },
+  orbit:    { id:'orbit',    name:'Orbit Yard',           gravity:0.5, wind:'none',
+              sky:['#0B1020','#1D2B53'], ground:'#4A5568', rock:'#8D99AE', accent:'#00E5FF',
+              voidBelow:0.88, stars:true, desc:'Low gravity. The void waits below.' },
+  cinder:   { id:'cinder',   name:'Cinder Pit',           gravity:1.0, wind:'updraft',
+              sky:['#3D1E1E','#7A2E1E'], ground:'#4A3232', rock:'#5C4033', accent:'#FF6B35',
+              voidBelow:0, lava:true, desc:'Rising heat and updrafts.' },
+  bone:     { id:'bone',     name:'Bone Basin',           gravity:1.0, wind:'steady',
+              sky:['#4A4E5A','#8D99AE'], ground:'#6B6B5E', rock:'#9AA5AE', accent:'#D9D2B8',
+              voidBelow:0, desc:'Tar pits and bone-white ridges.' },
+  metro:    { id:'metro',    name:'Midnight Metropolis',  gravity:1.1, wind:'gusty',
+              sky:['#10133A','#2D3A8C'], ground:'#3B3F45', rock:'#8D99AE', accent:'#FFD93D',
+              voidBelow:0, city:true, desc:'Destructible towers. Hard bedrock. Gusty.' },
+};
+export const WORLD_IDS = Object.keys(WORLDS);
+
+export const WIND_PROFILES = {
+  steady:  { min: 2, max: 6 },
+  strong:  { min: 4, max: 9 },
+  gusty:   { min: 1, max: 8 },
+  updraft: { min: 1, max: 4 },
+  none:    { min: 0, max: 0 },
+};
+
+export const MAP_SIZES = { 1: [1920, 960], 2: [2560, 1080], 3: [3200, 1200], 4: [3200, 1200] };
+export const TURN_TIME = 30;      // seconds
+export const PREP_TIME = 40;      // seconds
+export const CELL = 6;            // terrain cell px
