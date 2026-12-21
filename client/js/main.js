@@ -16,18 +16,16 @@ function show(name) {
 }
 
 // ---------------------------------------------------------------- background layers (design system v2)
-// Each lobby screen gets an animated SVG background: parallax hills (menu/browser/create/room),
-// diagonal pattern (settings/loadout/select) or falling confetti (results).
-const BG_CL = '<svg aria-hidden="true" width="3840" height="200" class="bgl-cl"><defs><g id="ckcl"><path transform="translate(40 40) scale(0.8)" d="M0 60Q-6 30 30 32Q38 -4 82 8Q112 -20 148 10Q196 4 196 38Q232 40 224 60Z" fill="#fff" stroke="#14182B" stroke-width="3" opacity=".8"/><path transform="translate(380 100) scale(0.5)" d="M0 60Q-6 30 30 32Q38 -4 82 8Q112 -20 148 10Q196 4 196 38Q232 40 224 60Z" fill="#fff" stroke="#14182B" stroke-width="3" opacity=".8"/></g></defs><use href="#ckcl" x="0"/><use href="#ckcl" x="640"/><use href="#ckcl" x="1280"/><use href="#ckcl" x="1920"/><use href="#ckcl" x="2560"/><use href="#ckcl" x="3200"/></svg>';
-const BG_FAR = '<svg aria-hidden="true" width="3840" height="220" class="bgl-far"><defs><g id="ckfar"><path d="M0 220V150Q80 60 160 130T320 120Q420 30 500 130T640 150V220Z" fill="#7BB6A8"/></g></defs><use href="#ckfar" x="0"/><use href="#ckfar" x="640"/><use href="#ckfar" x="1280"/><use href="#ckfar" x="1920"/><use href="#ckfar" x="2560"/><use href="#ckfar" x="3200"/></svg>';
-const BG_NEAR = '<svg aria-hidden="true" width="3840" height="130" class="bgl-near"><defs><g id="cknear"><path d="M0 130V60Q70 20 150 55Q175 100 215 58Q330 20 430 70Q520 100 640 60V130Z" fill="#6DBB3C" stroke="#14182B" stroke-width="4"/></g></defs><use href="#cknear" x="0"/><use href="#cknear" x="640"/><use href="#cknear" x="1280"/><use href="#cknear" x="1920"/><use href="#cknear" x="2560"/><use href="#cknear" x="3200"/></svg>';
+// Menu shares the title screen's key-art background; the lobby screens
+// (browser/create/room/select/loadout/settings) use the streaming diagonal
+// pattern and results gets falling confetti.
 const BG_DIAG = '<svg aria-hidden="true" width="2400" height="1600" class="bgl-diag"><defs><pattern id="ckpt" width="160" height="160" patternUnits="userSpaceOnUse"><path d="M20 54L14 22L30 36L42 14L54 36L70 22L64 54Z" fill="#14182B"/><path d="M95 100H120Q142 112 120 124H95Z" fill="#14182B"/><circle cx="40" cy="120" r="16" fill="none" stroke="#14182B" stroke-width="6" stroke-dasharray="14 8"/></pattern></defs><rect width="2400" height="1600" fill="url(#ckpt)"/></svg>';
 const BG_CONFETTI = '<svg aria-hidden="true" width="1280" height="900" class="bgl-confetti"><defs><g id="ckcf"><rect x="20" y="30" width="9" height="18" rx="2" fill="#FFC53D" transform="rotate(30 20 30)"/><rect x="90" y="150" width="9" height="18" rx="2" fill="#fff" transform="rotate(-40 90 150)"/><rect x="150" y="60" width="9" height="18" rx="2" fill="#C62F35" transform="rotate(65 150 60)"/><rect x="200" y="200" width="9" height="18" rx="2" fill="#6DBB3C" transform="rotate(15 200 200)"/><rect x="60" y="215" width="9" height="18" rx="2" fill="#8AD4F4" transform="rotate(-20 60 215)"/><rect x="215" y="95" width="9" height="18" rx="2" fill="#FFC53D" transform="rotate(-60 215 95)"/></g></defs><use href="#ckcf" x="0"/><use href="#ckcf" x="320"/><use href="#ckcf" x="640"/><use href="#ckcf" x="960"/><use href="#ckcf" x="20" y="300"/><use href="#ckcf" x="340" y="300"/><use href="#ckcf" x="660" y="300"/><use href="#ckcf" x="980" y="300"/></svg>';
 
 function bgLayer(kind) {
   const wrap = document.createElement('div');
   wrap.className = 'bg-fx';
-  if (kind === 'parallax') wrap.innerHTML = BG_CL + BG_FAR + BG_NEAR;
+  if (kind === 'art') wrap.innerHTML = '<img class="bg-art" src="assets/gen/keyart_001.jpg" alt="">';
   else if (kind === 'diag') wrap.innerHTML = BG_DIAG;
   else if (kind === 'confetti') wrap.innerHTML = BG_CONFETTI;
   return wrap;
@@ -35,7 +33,7 @@ function bgLayer(kind) {
 
 // screen id -> background kind
 const SCREEN_BG = {
-  menu: 'parallax', browser: 'parallax', createRoom: 'parallax', room: 'parallax',
+  menu: 'art', browser: 'diag', createRoom: 'diag', room: 'diag',
   settings: 'diag', loadout: 'diag', select: 'diag',
 };
 function injectBackgrounds() {
