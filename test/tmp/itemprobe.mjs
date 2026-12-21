@@ -1,0 +1,33 @@
+import WebSocket from 'ws';
+const ws = new WebSocket('ws://localhost:3702');
+const msgs = [];
+let myPid = null, myTurn = false;
+ws.on('message', (d) => {
+  const m = JSON.parse(d);
+  msgs.push(m);
+  if (m.t === 'error') console.log('SERVER ERROR:', m.msg);
+  if (m.t === 'room' && m.youId) myPid = m.youId;
+  if (m.t === 'yourTurn' && m.pid === myPid) myTurn = true;
+});
+const send = (m) => ws.send(JSON.stringify(m));
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+await new Promise(r => ws.on('open', r));
+send({ t: 'setName', name: 'ItemProbe' });
+send({ t: 'practice', size: 1 });
+await sleep(500);
+send({ t: 'select', char: 'mirelle', loadout: ['siegeRocket', 'seekerRocket', 'lobber', 'buckshot', 'proxMine', 'bridgePlank'] });
+// wait for match + a turn
+for (let i = 0; i < 60 && !myTurn; i++) await sleep(500);
+console.log('myTurn:', myTurn);
+const st = msgs.filter(m => m.t === 'state').pop();
+const me = st.players.find(p => p.pid === myPid);
+console.log('loadout before:', JSON.stringify(me.loadout));
+send({ t: 'item', item: 'siegeRocket', angle: 0.9, power: 70 });
+await sleep(2500);
+const st2 = msgs.filter(m => m.t === 'state').pop();
+const me2 = st2.players.find(p => p.pid === myPid);
+console.log('loadout after: ', JSON.stringify(me2.loadout));
+const shotMsg = msgs.find(m => m.t === 'shot' && m.action?.item === 'siegeRocket');
+console.log('shot msg for siegeRocket:', shotMsg ? 'events=' + shotMsg.events.map(e => e.k + (e.k==='trail' ? '('+e.frames.length/2+'f)' : '')).join(',') : 'NONE');
+ws.close();
+process.exit(0);

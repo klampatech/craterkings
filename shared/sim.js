@@ -982,7 +982,12 @@ export function roundTick(ctx, roundNum) {
       }
     }
   }
-  ctx.objects = ctx.objects.filter(o => !o.done && !(o.kind === 'magnet' && o.ttl !== undefined && (--o.ttl) <= 0));
+  // in-place filter: ctx.objects must stay the same array reference the match holds
+  const keep = ctx.objects.filter(o => !o.done && !(o.kind === 'magnet' && o.ttl !== undefined && (--o.ttl) <= 0));
+  if (keep.length !== ctx.objects.length) {
+    ctx.objects.length = 0;
+    for (const o of keep) ctx.objects.push(o);
+  }
   for (let s = 0; s < 60; s++) integratePlayers(ctx, DT, 1);
   checkDeaths(ctx);
 }

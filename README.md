@@ -39,9 +39,11 @@ test/            e2e (ws), smoke (puppeteer), unit probes
 ## Tests
 
 ```bash
-node test/e2e.js        # practice-vs-bots, two-player match, movement+items
-node test/smoke.js      # real Chromium plays a practice match through the UI
+node test/e2e.js        # protocol: practice-vs-bots, two-player match, movement+items
+node test/playtest.js   # REAL browser match: projectile visuals, movement, replay flow,
+                        #   damage, items (rocket/mine), skip-replay, soak turns
+node test/smoke.js      # real Chromium loads the game and plays a practice match via the UI
 node test/tmp/*.mjs     # focused probes (crate rush, beacon rule, quick match, unit sims)
 ```
 
-The smoke test writes screenshots to `/tmp/ck-*.png`.
+The playtest/smoke tests write screenshots to `/tmp/pt-*.png`, `/tmp/ck-*.png`.

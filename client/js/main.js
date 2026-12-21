@@ -348,7 +348,8 @@ const MATCH_MSGS = new Set(['state', 'shot', 'events', 'yourTurn', 'wind', 'game
 const origHandle = handle;
 handle = function (m) {
   if (m.t === 'matchStart') {
-    game = new Game(m, { send, myId, getName: () => myName, onExit: () => { show('menu'); game = null; } });
+    game = new Game(m, { send, myId, getName: () => myName, onExit: () => { show('menu'); game = null; window.__ckGame = null; } });
+    window.__ckGame = game;
     show('game');
     return;
   }

@@ -44,6 +44,9 @@ export class Game {
     this.mouseWorld = { x: 0, y: 0 };
     this.pointTarget = null;
     this.replayQ = []; this.curAnim = null; this.playing = false;
+    this.replaySpeed = 1.7;
+    this.liveFx = { trail: null, burrow: null };
+    this.beams = [];
     this.particles = []; this.floaters = []; this.flashes = [];
     this.lastState = null;
     this.over = false;
@@ -110,7 +113,7 @@ export class Game {
     this.pointTarget = null;
     this.moveUsed = 0;
     if (this.myTurn) {
-      this.banner(`YOUR TURN — ${Math.round(this.timer)}s`);
+      if (!this.playing) this.banner(`YOUR TURN — ${Math.round(this.timer)}s`);
       this.weapon = this.ssAvailable() ? 'ss' : 's1';
     } else {
       const p = this.players.find(q => q.pid === m.pid);
@@ -140,6 +143,7 @@ export class Game {
     const job = this.replayQ.shift();
     const m = job.m;
     this.playing = true;
+    this.liveFx.trail = null; this.liveFx.burrow = null;
     document.getElementById('replayHint').classList.remove('hidden');
     this.curAnim = { events: m.events || [], idx: 0, t: 0, final: m };
     // pre-apply move events immediately for snappiness
@@ -148,7 +152,7 @@ export class Game {
   stepReplay(dt) {
     const a = this.curAnim;
     if (!a) return;
-    a.t += dt;
+    a.t += dt * this.replaySpeed;
     while (a.idx < a.events.length) {
       const ev = a.events[a.idx];
       const dur = this.eventDuration(ev);
@@ -159,23 +163,34 @@ export class Game {
     }
     // continuous anims
     const curEv = a.events[a.idx];
-    if (curEv) this.renderEvent(curEv, false, a.t);
-    if (a.idx >= a.events.length) {
-      // finish
-      const m = a.final;
-      if (m.players) for (const sp of m.players) {
-        let p = this.players.find(q => q.pid === sp.pid);
-        if (!p) { p = { pid: sp.pid }; this.players.push(p); }
-        Object.assign(p, sp);
-      }
-      if (m.objects) this.objects = m.objects;
-      if (m.drones !== undefined) this.drones = m.drones;
-      if (m.wind !== undefined) this.wind = m.wind;
-      if (this.pendingState) { const ps = this.pendingState; this.pendingState = null; this.applyState(ps); }
-      this.curAnim = null; this.playing = false;
-      document.getElementById('replayHint').classList.add('hidden');
-      this.updateHUD();
+    if (curEv) this.renderEvent(curEv, false, a.t / Math.max(0.001, this.eventDuration(curEv)));
+    if (a.idx >= a.events.length) this.finishReplay();
+  }
+  finishReplay() {
+    const a = this.curAnim;
+    if (!a) return;
+    const m = a.final;
+    if (m.players) for (const sp of m.players) {
+      let p = this.players.find(q => q.pid === sp.pid);
+      if (!p) { p = { pid: sp.pid }; this.players.push(p); }
+      Object.assign(p, sp);
     }
+    if (m.objects) this.objects = m.objects;
+    if (m.drones !== undefined) this.drones = m.drones;
+    if (m.wind !== undefined) this.wind = m.wind;
+    if (this.pendingState) { const ps = this.pendingState; this.pendingState = null; this.applyState(ps); }
+    this.curAnim = null; this.playing = false;
+    this.liveFx.trail = null; this.liveFx.burrow = null;
+    document.getElementById('replayHint').classList.add('hidden');
+    this.updateHUD();
+    if (this.myTurn && !this.over) { this.banner(`YOUR TURN — ${Math.round(this.timer)}s`); this.updateWeaponBar(); }
+    this.pumpReplay();
+  }
+  skipReplay() {
+    const a = this.curAnim;
+    if (!a || !this.playing) return;
+    while (a.idx < a.events.length) { this.renderEvent(a.events[a.idx], true); a.idx++; }
+    this.finishReplay();
   }
   eventDuration(ev) {
     switch (ev.k) {
@@ -198,21 +213,10 @@ export class Game {
   // render one event; done=true means fully elapsed (fire final visuals), else progress in [0,1)
   renderEvent(ev, done, prog = 1) {
     switch (ev.k) {
-      case 'trail': {
-        const n = ev.frames.length / 2;
-        const upto = Math.max(2, Math.floor(n * Math.min(1, done ? 1 : prog)));
-        const ctx = this.ctx;
-        ctx.save();
-        for (let i = 1; i < upto; i++) {
-          const x = ev.frames[i * 2], y = ev.frames[i * 2 + 1];
-          const px = this.sx(x), py = this.sy(y);
-          ctx.globalAlpha = 0.35 + 0.65 * (i / upto);
-          ctx.fillStyle = ev.color || '#FFB347';
-          ctx.beginPath(); ctx.arc(px, py, (ev.size || 4) * this.zoom, 0, TAU); ctx.fill();
-        }
-        ctx.restore();
+      case 'trail':
+        // animated in draw() via liveFx (drawing here would be overwritten by the scene pass)
+        if (!done) this.liveFx.trail = { ev, prog };
         break;
-      }
       case 'boom':
         if (done || !this._boomSeen?.has(ev)) {
           if (!done && !this._boomStarted?.has(ev)) {
@@ -243,7 +247,10 @@ export class Game {
         break;
       }
       case 'beam':
-        if (done || prog > 0.3) this.drawBeam(ev.pts, '#e0aaff');
+        if (!this._beamSeen?.has(ev)) {
+          (this._beamSeen = this._beamSeen || new Set()).add(ev);
+          this.beams.push({ pts: ev.pts, color: '#e0aaff', t: 0, ttl: 0.5 });
+        }
         break;
       case 'move': {
         const p = this.players.find(q => q.pid === ev.pid);
@@ -267,19 +274,28 @@ export class Game {
           this.flashes.push({ x: ev.x, y: 0, r: 0, t: -0.3, meteor: ev.x });
         }
         break;
-      case 'satbeam': this.drawBeam([[ev.x, -100], [ev.x, this.H]], '#00e5ff'); this.playSound('beam'); break;
-      case 'thorbeam': this.drawBeam([[ev.x, -100], [ev.x, this.H]], '#5CE1FF'); this.playSound('beam'); break;
+      case 'satbeam':
+        if (!this._beamSeen?.has(ev)) {
+          (this._beamSeen = this._beamSeen || new Set()).add(ev);
+          this.beams.push({ pts: [[ev.x, -100], [ev.x, this.H]], color: '#00e5ff', t: 0, ttl: 0.6 });
+          this.playSound('beam');
+        }
+        break;
+      case 'thorbeam':
+        if (!this._beamSeen?.has(ev)) {
+          (this._beamSeen = this._beamSeen || new Set()).add(ev);
+          this.beams.push({ pts: [[ev.x, -100], [ev.x, this.H]], color: '#5CE1FF', t: 0, ttl: 0.6 });
+          this.playSound('beam');
+        }
+        break;
       case 'stormcall': this.flashes.push({ x: ev.x, y: ev.y, r: 220, t: 0, storm: true }); break;
       case 'monolith': this.flashes.push({ x: ev.x, y: 60, r: 0, t: -0.2, monolith: true }); break;
       case 'magnet': this.flashes.push({ x: ev.x, y: ev.y, r: 200, t: 0, magnet: true }); break;
-      case 'burrow': {
-        const n = ev.frames.length / 2;
-        const upto = Math.floor(n * (done ? 1 : prog));
-        const ctx = this.ctx;
-        ctx.fillStyle = '#c9a06688';
-        for (let i = 0; i < upto; i++) { ctx.beginPath(); ctx.arc(this.sx(ev.frames[i * 2]), this.sy(ev.frames[i * 2 + 1]), 8 * this.zoom, 0, TAU); ctx.fill(); }
+      case 'burrow':
+        if (!done) this.liveFx.burrow = { ev, prog };
         break;
-      }
+      case 'impact': this.spawnBurst(ev.x, ev.y, ev.color || '#FFD166', 5); break;
+      case 'strikeImpact': this.flashes.push({ x: ev.x, y: ev.y, r: 60, t: 0 }); break;
       case 'walkerArrive': this.playSound('boom'); break;
       case 'fuseTick': case 'turretFire': this.playSound('fire'); break;
       case 'mineTrigger': this.playSound('boom'); break;
@@ -407,6 +423,10 @@ export class Game {
     this.canvas.width = window.innerWidth * dpr;
     this.canvas.height = window.innerHeight * dpr;
     this.dpr = dpr;
+    if (this.terrain) {
+      this.zoom = Math.min(this.canvas.width / (this.W + 240), this.canvas.height / (this.H + 300));
+      this.zoom = Math.max(0.35, Math.min(this.zoom, 1.15));
+    }
   }
   sx(x) { return (x - this.cam.x) * this.zoom + this.canvas.width / 2; }
   sy(y) { return (y - this.cam.y) * this.zoom + this.canvas.height / 2; }
@@ -423,14 +443,13 @@ export class Game {
     });
     cv.addEventListener('mousedown', (e) => {
       if (e.button !== 0) return;
-      if (!this.myTurn || this.playing || this.over) return;
+      if (this.playing) { this.skipReplay(); return; }
+      if (!this.myTurn || this.over) return;
       const it = this.selectedItem();
-      if (it && (it.aim === 'point' && it.kind !== 'utility' || (it.kind === 'utility' && ['blink', 'grapple'].includes(it.util)))) {
-        // point target fire
-        this.firePoint();
-        return;
+      if (it) {
+        if (it.aim === 'point') { this.firePoint(); return; }
+        if (it.aim === 'self' || it.aim === 'none') return; // fire via the USE button
       }
-      if (it && it.kind === 'utility' && it.util === 'none') return; // use button only
       this.charging = true; this.power = 0; this.chargeDir = 1;
       document.getElementById('powerWrap').classList.remove('hidden');
     });
@@ -455,11 +474,9 @@ export class Game {
     const me = this.players.find(p => p.pid === this.hooks.myId);
     if (!me) return;
     const ch = CHARACTERS[me.char];
-    const used = this.moveUsed || 0;
-    if (used >= ch.stamina) { this.toast('No stamina left this turn'); return; }
-    this.moveUsed = used + 1;
+    if ((this.moveUsed || 0) >= ch.stamina) { this.toast('No stamina left this turn'); return; }
+    this.moveUsed = (this.moveUsed || 0) + 1;
     this.send({ t: 'move', dir, steps: 1 });
-    setTimeout(() => { this.moveUsed = Math.max(0, (this.moveUsed || 1) - 1); }, 400);
   }
   updateAim() {
     const me = this.players.find(p => p.pid === this.hooks.myId);
@@ -480,7 +497,8 @@ export class Game {
     else if (this.weapon.startsWith('i:')) {
       const it = ITEMS[this.weapon.slice(2)];
       if (it.aim === 'ap') this.send({ t: 'item', item: it.id, angle: ang, power: pow });
-      else if (it.util === 'none' || ['bat', 'prod'].includes(it.util)) this.send({ t: 'item', item: it.id });
+      else if (it.aim === 'point') this.send({ t: 'item', item: it.id, targetX: this.mouseWorld.x, targetY: this.mouseWorld.y, angle: ang, power: pow });
+      else this.send({ t: 'item', item: it.id }); // self / none: deploy in place
     } else this.send({ t: 'shot', shot: this.weapon, angle: ang, power: pow });
     this.moveUsed = 0;
   }
@@ -536,13 +554,15 @@ export class Game {
     }
     const hint = document.getElementById('aimHint');
     const it = this.selectedItem();
+    const needsUse = it && it.aim !== 'ap' && it.aim !== 'point';
     if (!this.myTurn) hint.textContent = this.playing ? 'watching replay…' : 'waiting for your turn…';
     else if (it && it.aim === 'point') hint.textContent = `Click a target point to use ${it.name}`;
-    else if (it && ['bat', 'prod'].includes(it.util)) hint.textContent = it.name + ': click the item then USE (melee, must be close)';
-    else if (it && it.util === 'none') hint.textContent = `${it.name}: press USE`;
+    else if (it && ['bat', 'prod'].includes(it.util)) hint.textContent = `${it.name}: press USE (melee — must be close)`;
+    else if (it && it.aim === 'self') hint.textContent = `${it.name}: press USE to deploy at your feet`;
+    else if (it && it.aim === 'none') hint.textContent = `${it.name}: press USE`;
     else hint.textContent = 'Move mouse to aim · hold LEFT MOUSE to charge power · release to fire · A/D to move';
-    if (it && (it.util === 'none' || ['bat', 'prod'].includes(it.util))) {
-      // add a USE button
+    if (needsUse) {
+      // USE button for self/none-aim items
       const use = document.createElement('button');
       use.className = 'wbtn primary';
       use.textContent = 'USE';
@@ -659,6 +679,8 @@ export class Game {
     this.floaters = this.floaters.filter(f => f.t < 1.4);
     for (const f of this.flashes) f.t += dt;
     this.flashes = this.flashes.filter(f => f.t < 0.6);
+    for (const b of this.beams) b.t += dt;
+    this.beams = this.beams.filter(b => b.t < b.ttl);
     this.shake = Math.max(0, this.shake - dt * 26);
   }
 
@@ -683,6 +705,8 @@ export class Game {
     }
     // players
     for (const p of this.players) this.drawPlayer(c, p, time);
+    // live replay visuals (projectile trails, burrows, beams)
+    this.drawLiveFx(c);
     // aim preview (my turn)
     if (this.myTurn && !this.playing && !this.over) this.drawAim(c, time);
     // point target marker
@@ -741,15 +765,69 @@ export class Game {
     c.fillStyle = g;
     c.beginPath(); c.arc(x, y, Math.max(1, r), 0, TAU); c.fill();
   }
+  drawLiveFx(c) {
+    const bf = this.liveFx.burrow;
+    if (bf) {
+      const n = bf.ev.frames.length / 2;
+      const upto = Math.floor(n * Math.min(1, bf.prog));
+      c.fillStyle = '#c9a06688';
+      for (let i = 0; i < upto; i++) { c.beginPath(); c.arc(this.sx(bf.ev.frames[i * 2]), this.sy(bf.ev.frames[i * 2 + 1]), 8 * this.zoom, 0, TAU); c.fill(); }
+    }
+    const tf = this.liveFx.trail;
+    if (tf && tf.ev.frames?.length > 3) {
+      const n = tf.ev.frames.length / 2;
+      const upto = Math.max(2, Math.floor(n * Math.min(1, tf.prog)));
+      c.save();
+      // trail dots
+      for (let i = 1; i < upto; i++) {
+        const x = this.sx(tf.ev.frames[i * 2]), y = this.sy(tf.ev.frames[i * 2 + 1]);
+        c.globalAlpha = 0.25 + 0.45 * (i / upto);
+        c.fillStyle = tf.ev.color || '#FFB347';
+        c.beginPath(); c.arc(x, y, (tf.ev.size || 4) * this.zoom, 0, TAU); c.fill();
+      }
+      // streak: connect the last few frames into a short line
+      const s0 = Math.max(1, upto - 6);
+      c.globalAlpha = 0.8;
+      c.strokeStyle = tf.ev.color || '#FFB347';
+      c.lineWidth = (tf.ev.size || 4) * this.zoom * 1.4;
+      c.lineCap = 'round';
+      c.beginPath();
+      c.moveTo(this.sx(tf.ev.frames[(s0 - 1) * 2]), this.sy(tf.ev.frames[(s0 - 1) * 2 + 1]));
+      for (let i = s0; i < upto; i++) c.lineTo(this.sx(tf.ev.frames[i * 2]), this.sy(tf.ev.frames[i * 2 + 1]));
+      c.stroke();
+      // bright projectile head at the leading edge
+      const hi = Math.min(upto - 1, n - 1);
+      if (hi >= 0) {
+        const hx = this.sx(tf.ev.frames[hi * 2]), hy = this.sy(tf.ev.frames[hi * 2 + 1]);
+        const r = (tf.ev.size || 4) * this.zoom;
+        c.globalAlpha = 0.45;
+        c.fillStyle = tf.ev.color || '#FFB347';
+        c.beginPath(); c.arc(hx, hy, r * 2.4, 0, TAU); c.fill();
+        c.globalAlpha = 1;
+        c.fillStyle = '#fff';
+        c.beginPath(); c.arc(hx, hy, r * 1.15, 0, TAU); c.fill();
+      }
+      c.restore();
+    }
+    for (const b of this.beams) {
+      c.save();
+      c.globalAlpha = Math.max(0, 1 - b.t / b.ttl);
+      this.drawBeam(b.pts, b.color);
+      c.restore();
+    }
+  }
+
   drawBeam(pts, color) {
+    if (!pts || pts.length < 4) return;
     const c = this.ctx;
-    c.strokeStyle = color; c.lineWidth = 4 * this.zoom; c.globalAlpha = 0.9;
+    const base = c.globalAlpha;
+    c.strokeStyle = color; c.lineWidth = 4 * this.zoom; c.globalAlpha = base * 0.9;
     c.beginPath();
     c.moveTo(this.sx(pts[0]), this.sy(pts[1]));
     for (let i = 2; i < pts.length; i += 2) c.lineTo(this.sx(pts[i]), this.sy(pts[i + 1]));
     c.stroke();
     c.strokeStyle = '#fff'; c.lineWidth = 1.5 * this.zoom; c.stroke();
-    c.globalAlpha = 1;
+    c.globalAlpha = base;
   }
 
   drawObjects(c, time) {

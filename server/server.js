@@ -192,6 +192,8 @@ class Match {
     }
     const alive = this.players.filter(p => p.alive);
     if (alive.length === 0) return this.finish();
+    // safety: only bots left alive (and no human who can respawn) → end, don't let bots loop forever
+    if (alive.every(p => p.bot) && !this.players.some(p => !p.bot && (p.alive || p.lives > 0 || p.respawnIn > 0))) return this.finish();
     // round bookkeeping
     if (alive.every(p => p.actedThisRound)) {
       this.endRound();
@@ -370,6 +372,7 @@ class Match {
       // movement is part of the turn; does not end it
       const ch = CHARACTERS[me.char];
       const steps = Math.min(action.steps || 1, ch.stamina);
+      if ((me.turnMoves || 0) + steps > ch.stamina) return send(ws, { t: 'error', msg: 'No stamina left this turn' });
       const ctx = this.ctx();
       runAction(ctx, me, { kind: 'move', dir: action.dir, steps });
       me.facing = action.dir >= 0 ? 1 : -1;

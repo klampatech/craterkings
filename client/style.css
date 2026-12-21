@@ -153,5 +153,5 @@ h3.red { color: #ff6b6b; } h3.blue { color: #6bb5ff; }
 #finalStats { margin-bottom: 20px; font-size: 14px; }
 #finalStats table { border-collapse: collapse; margin: 0 auto; }
 #finalStats td, #finalStats th { padding: 4px 14px; border-bottom: 1px solid #322d4a; }
-.replay-hint { position: absolute; top: 60px; right: 16px; background: #000a; color: #ffd166; padding: 4px 12px; border-radius: 8px; font-size: 12px; }
+.replay-hint { position: absolute; top: 60px; right: 16px; background: #000a; color: #ffd166; padding: 4px 12px; border-radius: 8px; font-size: 12px; pointer-events: none; }
 @media (max-width: 900px) { .bb-right { display: none; } .char-grid { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); } }

@@ -34,18 +34,18 @@ export class Bot {
   fire(match, me, ch, target, forceWeak) {
     const t = match.terrain;
     const ox = me.x + ch.aimDir * 26, oy = me.y - 34;
-    const aimAngle = this.aimAngle(oy - (target.y - 20), Math.abs(target.x - ox));
+    const shot = this.bestShot(match, t, ox, oy, target);
 
     let action = null;
     const myItems = Object.keys(me.loadout).filter(id => me.loadout[id] > 0);
 
     if (!forceWeak && me.ssReady && Math.random() < 0.85) {
-      action = { kind: 'ss', angle: aimAngle, power: this.bestPower(match, t, ox, oy, aimAngle, target), targetX: target.x };
+      action = { kind: 'ss', angle: shot.angle, power: shot.power, targetX: target.x };
     } else if (!forceWeak && myItems.length && Math.random() < 0.5) {
       const itemId = myItems[Math.floor(Math.random() * myItems.length)];
       const it = ITEMS[itemId];
       if (it.kind === 'projectile' && it.hitscan) {
-        action = { kind: 'item', item: itemId, angle: aimAngle };
+        action = { kind: 'item', item: itemId, angle: shot.angle };
       } else if (it.aim === 'point' && it.kind !== 'utility') {
         action = { kind: 'item', item: itemId, targetX: target.x + (Math.random() - 0.5) * 90, targetY: Math.max(20, target.y - 20 + (Math.random() - 0.5) * 60) };
       } else if (it.kind === 'placed') {
@@ -57,7 +57,7 @@ export class Bot {
           action = { kind: 'item', item: itemId }; // only useful up close; wasted otherwise
         } else action = { kind: 'item', item: itemId };
       } else {
-        action = { kind: 'item', item: itemId, angle: aimAngle, power: this.bestPower(match, t, ox, oy, aimAngle, target) };
+        action = { kind: 'item', item: itemId, angle: shot.angle, power: shot.power };
       }
       // don't waste blink/grapple/bat at range
       if (it.kind === 'utility' && ['blink', 'grapple'].includes(it.util) && Math.abs(target.x - me.x) < 200) action = null;
@@ -65,32 +65,32 @@ export class Bot {
 
     if (!action) {
       const useS2 = !forceWeak && Math.random() < 0.35;
-      action = { kind: 'shot', shot: useS2 ? 's2' : 's1', angle: aimAngle, power: this.bestPower(match, t, ox, oy, aimAngle, target) };
+      action = { kind: 'shot', shot: useS2 ? 's2' : 's1', angle: shot.angle, power: shot.power };
     }
     if (process.env.CK_DEBUG) console.log('[bot] dispatch', JSON.stringify(action).slice(0, 120));
     match.handleAction(this.ws(match), action);
   }
 
-  aimAngle(dy, dx) {
-    return Math.max(0.12, Math.min(1.45, Math.atan2(Math.max(25, dy), Math.max(50, dx))));
-  }
-
-  bestPower(match, t, ox, oy, aimAngle, target) {
-    const worldAngle = CHARACTERS ? aimAngle : aimAngle; // aim space; mirror for preview
+  // sweep angle x power like a real player; return the best-fitting shot
+  bestShot(match, t, ox, oy, target) {
     const facing = match.players.find(p => p.pid === this.pid)?.facing ?? 1;
-    // previewTrajectory takes WORLD angles (y-down): up = negative
-    const ang = facing >= 0 ? -aimAngle : Math.PI + aimAngle;
-    let best = 60, bd = 1e9;
-    for (let p = 30; p <= 100; p += 4) {
-      const pts = previewTrajectory(t, match.wind, match.world, ox, oy, ang, p);
-      let d = 1e9;
-      for (let i = 0; i < pts.length; i += 2) {
-        const dd = Math.hypot(pts[i] - target.x, pts[i + 1] - (target.y - 20));
-        if (dd < d) d = dd;
+    const toWorld = (a) => facing >= 0 ? -a : Math.PI + a; // previewTrajectory takes world angles (y-down)
+    let best = { angle: 0.7, power: 65, d: 1e9 };
+    for (let ang = 0.15; ang <= 1.45; ang += 0.09) {
+      const wa = toWorld(ang);
+      for (let p = 30; p <= 100; p += 3) {
+        const pts = previewTrajectory(t, match.wind, match.world, ox, oy, wa, p);
+        let d = 1e9;
+        for (let i = 0; i < pts.length; i += 2) {
+          const dd = Math.hypot(pts[i] - target.x, pts[i + 1] - (target.y - 20));
+          if (dd < d) d = dd;
+        }
+        if (d < best.d) best = { angle: ang, power: p, d };
       }
-      if (d < bd) { bd = d; best = p; }
     }
-    best += (Math.random() - 0.5) * 16; // human-like error
-    return Math.max(20, Math.min(100, best));
+    // human-like error on both axes
+    best.angle = Math.max(0.12, Math.min(1.5, best.angle + (Math.random() - 0.5) * 0.07));
+    best.power = Math.max(20, Math.min(100, best.power + (Math.random() - 0.5) * 10));
+    return best;
   }
 }
