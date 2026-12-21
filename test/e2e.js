@@ -44,22 +44,35 @@ function loadoutFor(charId, n = 6) {
 }
 
 // ballistic aim like a real player using the trajectory preview
+//
+// The search has to cover BOTH angle and power. Picking the straight-line angle
+// and only searching power cannot reach a target that is far away: at 1400 px the
+// straight-line angle is atan2(30, 1400) ~= 0.02 rad, which clamps to the 0.15
+// floor and fires a flat, short shot that lands ~1250 px short of the target.
+//
+// The game itself does this correctly — server/ai.js `bestShot()` sweeps
+// ang 0.15..1.45 x power 30..100 and keeps the pair whose previewed trajectory
+// passes closest to the target. This mirrors that, and uses the same local-angle
+// convention the server expects (see `launch()` in shared/sim.js): the returned
+// angle is local, and previewTrajectory takes the mirrored world angle.
 function aimAt(terrain, wind, worldId, me, foe) {
   const ch = CHARACTERS[me.char];
   const ox = me.x + ch.aimDir * 26, oy = me.y - 34;
-  const aimA = Math.max(0.15, Math.min(1.4, Math.atan2(Math.max(30, oy - (foe.y - 20)), Math.abs(foe.x - ox))));
-  const wa = ch.aimDir === -1 ? Math.PI + aimA : -aimA;
-  let best = 70, bd = 1e9;
-  for (let p = 35; p <= 100; p += 3) {
-    const pts = previewTrajectory(terrain, wind, WORLDS[worldId], ox, oy, wa, p);
-    let d = 1e9;
-    for (let i = 0; i < pts.length; i += 2) {
-      const dd = Math.hypot(pts[i] - foe.x, pts[i + 1] - (foe.y - 20));
-      if (dd < d) d = dd;
+  const toWorld = (a) => (ch.aimDir === 1 ? -a : Math.PI + a);
+  let best = { angle: 0.7, power: 65, d: 1e9 };
+  for (let ang = 0.15; ang <= 1.45; ang += 0.06) {
+    const wa = toWorld(ang);
+    for (let p = 30; p <= 100; p += 3) {
+      const pts = previewTrajectory(terrain, wind, WORLDS[worldId], ox, oy, wa, p);
+      let d = 1e9;
+      for (let i = 0; i < pts.length; i += 2) {
+        const dd = Math.hypot(pts[i] - foe.x, pts[i + 1] - (foe.y - 20));
+        if (dd < d) d = dd;
+      }
+      if (d < best.d) best = { angle: ang, power: p, d };
     }
-    if (d < bd) { bd = d; best = p; }
   }
-  return { angle: aimA, power: best };
+  return { angle: best.angle, power: best.power, closest: best.d };
 }
 
 async function testVsBots() {
