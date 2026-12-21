@@ -35,7 +35,10 @@ try {
   await shot('2-room');
 
   log('3. opening character select');
-  await page.click('#btnReady');
+  await page.evaluate(() => {
+    const btn = [...document.querySelectorAll('.tc-action')].find(b => /Choose fighter|Change fighter/.test(b.textContent));
+    if (btn) btn.click();
+  });
   await page.waitForSelector('#select:not(.hidden)', { timeout: 5000 });
   const cards = await page.$$('.char-card');
   log(`   ${cards.length} character cards ✓`);

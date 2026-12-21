@@ -53,23 +53,28 @@ function pickLoadouts(pool) {
 
 async function startMatch(charId, indices) {
   await page.goto(URL, { waitUntil: 'networkidle0', timeout: 20000 });
+  await page.keyboard.press('Enter'); // dismiss the title screen
   await page.waitForSelector('#menu:not(.hidden)');
   await page.type('#nameInput', 'PT_' + charId.slice(0, 4));
   await page.select('#quickSize', '1');
   await page.click('#btnPractice');
   await page.waitForSelector('#room:not(.hidden)', { timeout: 10000 });
-  await page.click('#btnReady');
+  await page.evaluate(() => {
+    const btn = [...document.querySelectorAll('.tc-action')].find(b => /Choose fighter|Change fighter/.test(b.textContent));
+    if (btn) btn.click();
+  });
   await page.waitForSelector('#select:not(.hidden)');
   await page.evaluate((id) => {
     const card = [...document.querySelectorAll('.char-card')].find(c => c.textContent.toLowerCase().includes(id.slice(0, 5)));
     if (card) card.click();
   }, charId);
-  await page.waitForSelector('#loadoutPicker:not(.hidden)');
+  await page.click('#btnPickChar');
+  await page.waitForSelector('#loadout:not(.hidden)');
   // click the exact pool items by index
   const selected = await page.evaluate((idxs) => {
     const items = [...document.querySelectorAll('.pool-item')];
     for (const i of idxs) { const el = items[i]; if (el) el.click(); }
-    return document.querySelectorAll('.pool-item.sel').length;
+    return document.querySelectorAll('.pool-item.packed').length;
   }, indices);
   if (selected !== 6) log(`   ⚠ ${charId}: only ${selected}/6 loadout items selected`);
   await page.click('#btnSubmitLoadout');
@@ -129,7 +134,7 @@ async function fireAndVerify(charId, tag, spec) {
   const nxt = await waitMyTurn(28000);
   if (nxt === 'TIMEOUT') report.stalls.push(`${charId}/${tag}: TURN STALL (no turn in 28s)`);
 
-  const rej = await g(() => { const t = document.getElementById('toastEl'); return t && !t.classList.contains('hidden') ? t.textContent : ''; });
+  const rej = await g(() => { const t = document.querySelector('.ck-toast'); return t && !t.classList.contains('hidden') ? t.textContent : ''; });
   if (rej) report.rejects.push(`${charId}/${tag}: ${rej}`);
 }
 
