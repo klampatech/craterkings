@@ -518,7 +518,11 @@ function runSS(ctx, pl, action, K) {
   const mk = (o) => projsOut(ctx, [Object.assign(makeProj({ x: originX, y: originY, srcPid: pl.pid }), o)]);
 
   function projsOut(ctx, list) { outProjs.push(...list); }
-  const outProjs = ctx._ssProjs = ctx._ssProjs || [];
+  // NOTE: must be a fresh array per Super Shot. It used to be parked on ctx._ssProjs
+  // (which survives across actions because ctx() only resets events), so every later SS
+  // re-flew AND re-resolved the impacts of all previous SS projectiles — re-exploding
+  // them every turn (runaway explode/craterLog growth => server hang).
+  const outProjs = [];
 
   switch (ssId) {
     case 'hammerfall': {
