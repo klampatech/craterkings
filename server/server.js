@@ -98,7 +98,11 @@ function leaveRoom(ws) {
   if (room.match) abortMatch(room, 'player left');
   if (slot) room.slots.delete(slotKey(room, slot));
   ws.ck.room = null; ws.ck.slot = null;
-  if (roomPlayers(room).length === 0) rooms.delete(room.id);
+  // Bots have no socket, so they can never trigger cleanup on their own. Once the
+  // last human leaves, a bot-only room is a zombie — delete it instead of letting it
+  // linger in the browser forever.
+  const hasHuman = roomPlayers(room).some(s => !s.bot);
+  if (!hasHuman) rooms.delete(room.id);
   else {
     if (room.host === (slot?.id)) { const first = roomPlayers(room)[0]; if (first?.ws) room.host = first.id; }
     sendRoomAll(room);

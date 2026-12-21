@@ -21,8 +21,8 @@ export class Game {
     this.buildSky();
 
     this.W = this.terrain.W; this.H = this.terrain.H;
-    this.zoom = Math.min(this.canvas.width / (this.W + 240), this.canvas.height / (this.H + 300));
-    this.zoom = Math.max(0.3, Math.min(this.zoom, 1.15));
+    this.zoomMult = 1;
+    this.zoom = 0.7;
     this.cam = { x: this.W / 2, y: this.H / 2 };
     this.camTarget = { x: this.W / 2, y: this.H / 2 };
     this.shake = 0;
@@ -124,6 +124,9 @@ export class Game {
 
   onGameOver(m) {
     this.over = true;
+    clearTimeout(this._bannerT);
+    document.getElementById('turnBanner')?.classList.add('hidden');
+    document.getElementById('replayHint')?.classList.add('hidden');
     const el = document.getElementById('gameOver');
     el.classList.remove('hidden');
     const wt = document.getElementById('winnerText');
@@ -423,10 +426,12 @@ export class Game {
     this.canvas.width = window.innerWidth * dpr;
     this.canvas.height = window.innerHeight * dpr;
     this.dpr = dpr;
-    if (this.terrain) {
-      this.zoom = Math.min(this.canvas.width / (this.W + 240), this.canvas.height / (this.H + 300));
-      this.zoom = Math.max(0.35, Math.min(this.zoom, 1.15));
-    }
+    this.applyZoom();
+  }
+  applyZoom() {
+    if (!this.terrain) return;
+    const fit = Math.min(this.canvas.width / (this.W + 240), this.canvas.height / (this.H + 300));
+    this.zoom = Math.max(0.35, Math.min(fit * (this.zoomMult || 1), 3.2));
   }
   sx(x) { return (x - this.cam.x) * this.zoom + this.canvas.width / 2; }
   sy(y) { return (y - this.cam.y) * this.zoom + this.canvas.height / 2; }
@@ -441,6 +446,11 @@ export class Game {
       this.mouseWorld = this.toWorld(px, py);
       this.updateAim();
     });
+    cv.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      this.zoomMult = Math.max(0.5, Math.min(3.2, this.zoomMult * (e.deltaY < 0 ? 1.12 : 0.9)));
+      this.applyZoom();
+    }, { passive: false });
     cv.addEventListener('mousedown', (e) => {
       if (e.button !== 0) return;
       if (this.playing) { this.skipReplay(); return; }
@@ -450,17 +460,15 @@ export class Game {
         if (it.aim === 'point') { this.firePoint(); return; }
         if (it.aim === 'self' || it.aim === 'none') return; // fire via the USE button
       }
-      this.charging = true; this.power = 0; this.chargeDir = 1;
-      document.getElementById('powerWrap').classList.remove('hidden');
+      this.startCharge();
     });
-    window.addEventListener('mouseup', () => {
-      if (!this.charging) return;
-      this.charging = false;
-      document.getElementById('powerWrap').classList.add('hidden');
-      if (this.myTurn && !this.playing && !this.over) this.fireShot();
-    });
+    window.addEventListener('mouseup', () => this.releaseCharge());
     window.addEventListener('keydown', (e) => {
       if (document.activeElement?.tagName === 'INPUT') return;
+      if (e.code === 'Space' || e.key === ' ') {
+        if (this.myTurn && !this.playing && !this.over) { e.preventDefault(); if (!e.repeat) this.startCharge(); }
+        return;
+      }
       if (!this.myTurn || this.playing || this.over) return;
       const k = e.key.toLowerCase();
       if (k === 'a' || k === 'arrowleft') this.move(-1);
@@ -469,6 +477,20 @@ export class Game {
       else if (k === '2') this.setWeapon('s2');
       else if (k === '3') this.setWeapon(this.ssAvailable() ? 'ss' : 's1');
     });
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'Space' || e.key === ' ') this.releaseCharge();
+    });
+  }
+  startCharge() {
+    if (this.charging) return;
+    this.charging = true; this.power = 0; this.chargeDir = 1;
+    document.getElementById('powerWrap').classList.remove('hidden');
+  }
+  releaseCharge() {
+    if (!this.charging) return;
+    this.charging = false;
+    document.getElementById('powerWrap').classList.add('hidden');
+    if (this.myTurn && !this.playing && !this.over) this.fireShot();
   }
   move(dir) {
     const me = this.players.find(p => p.pid === this.hooks.myId);
@@ -560,7 +582,7 @@ export class Game {
     else if (it && ['bat', 'prod'].includes(it.util)) hint.textContent = `${it.name}: press USE (melee — must be close)`;
     else if (it && it.aim === 'self') hint.textContent = `${it.name}: press USE to deploy at your feet`;
     else if (it && it.aim === 'none') hint.textContent = `${it.name}: press USE`;
-    else hint.textContent = 'Move mouse to aim · hold LEFT MOUSE to charge power · release to fire · A/D to move';
+    else hint.textContent = 'Move mouse to aim · hold LEFT MOUSE or SPACE to charge · release to fire · A/D to move · scroll to zoom';
     if (needsUse) {
       // USE button for self/none-aim items
       const use = document.createElement('button');
