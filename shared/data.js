@@ -15,6 +15,7 @@ export const CHARACTERS = {
   colonel: {
     id: 'colonel', name: 'Colonel Brickhaus', archetype: 'Armor', hp: 1150, shield: 0,
     armor: 'Mech', baseDelay: 720, stamina: 4, aimDir: 1,
+    tagline: 'Heavy hands, heavy hitters. Slow and steady wins.',
     passive: 'Heavy Hands: items add +40 delay; explosions x0.9 (Mech).',
     ss: { id: 'hammerfall', name: 'Hammerfall Salvo', delay: 600, desc: 'Three giant shells in a spread, wide craters.' },
     shape: 'walker', palette: { a: '#8A5A2B', b: '#3B3F45', c: '#C8372D', d: '#F2E2B3', o: '#1E1E24' },
@@ -23,6 +24,7 @@ export const CHARACTERS = {
   mirelle: {
     id: 'mirelle', name: 'Mirelle Vance', archetype: 'Mage', hp: 760, shield: 220,
     armor: 'Shield', baseDelay: 700, stamina: 5, aimDir: 1, regenShield: 20,
+    tagline: 'Safe starter. Survives mistakes and cracks other shields.',
     passive: 'Prism Ward: 220 shield, regenerates 20 per round.',
     ss: { id: 'prismBeam', name: 'Prism Beam', delay: 600, desc: 'Precise laser; x2 vs Shield class.' },
     shape: 'witch', palette: { a: '#6B3FA0', b: '#2EC4B6', c: '#F4C95D', d: '#F7F3FF', o: '#221A33' },
@@ -31,6 +33,7 @@ export const CHARACTERS = {
   skitter: {
     id: 'skitter', name: 'Skitter Vex', archetype: 'Nak', hp: 900, shield: 0,
     armor: 'Bio', baseDelay: 710, stamina: 5, aimDir: -1,
+    tagline: 'Strikes from below. Nothing stays buried.',
     passive: 'Tunnel Sense: sees buried mines/walkers nearby.',
     ss: { id: 'undermine', name: 'Undermine', delay: 600, desc: 'Shell burrows along the surface, erupts at the power point.' },
     shape: 'arachnid', palette: { a: '#5A3E2B', b: '#D98E04', c: '#B8B8B8', d: '#D98E04', o: '#2C2C2C' },
@@ -39,6 +42,7 @@ export const CHARACTERS = {
   trix: {
     id: 'trix', name: 'Trixabelle "Trix" Hornsby', archetype: 'Trico', hp: 1300, shield: 0,
     armor: 'Bio', baseDelay: 690, stamina: 3, aimDir: 1, knockbackResist: 50,
+    tagline: 'Thick hide. Hard to put down, harder to ignore.',
     passive: 'Thick Hide: immune to knockback below 50 force.',
     ss: { id: 'tripleHorn', name: 'Triple Horn Volley', delay: 600, desc: 'Three shells; brutal on a clean triple hit.' },
     shape: 'dino', palette: { a: '#2F8F83', b: '#F28C28', c: '#F4EBD0', d: '#9AA5AE', o: '#14302C' },
@@ -47,6 +51,7 @@ export const CHARACTERS = {
   timber: {
     id: 'timber', name: 'Timber Tallulah', archetype: 'Bigfoot', hp: 1100, shield: 0,
     armor: 'Mech', baseDelay: 720, stamina: 4, aimDir: 1,
+    tagline: 'Wide spread. Long-range firepower.',
     passive: 'Wide Spread: rockets/siege split into bonus bursts at long range.',
     ss: { id: 'podSalvo', name: 'Pod Salvo', delay: 600, desc: 'Nine missiles in a fan.' },
     shape: 'sasquatch', palette: { a: '#B5442C', b: '#6D4C3D', c: '#3E7C59', d: '#EBD9A7', o: '#2A1810' },
@@ -55,6 +60,7 @@ export const CHARACTERS = {
   kestrel: {
     id: 'kestrel', name: 'Kestrel Dune', archetype: 'Boomer', hp: 810, shield: 0, // 900 -10% Light Frame
     armor: 'Bio', baseDelay: 680, stamina: 6, aimDir: 1,
+    tagline: 'Light frame. Fast, elusive, hard to pin down.',
     passive: 'Light Frame: +2 Stamina, -10% max HP baked in.',
     ss: { id: 'razorReturn', name: 'Razor Return', delay: 600, desc: 'Boomerang grows blades mid-flight for a far bigger hit.' },
     shape: 'aviator', palette: { a: '#E3A82B', b: '#E8D3A0', c: '#4CA3DD', d: '#C0392B', o: '#2B2113' },
@@ -63,6 +69,7 @@ export const CHARACTERS = {
   marlo: {
     id: 'marlo', name: 'Marlo Tick', archetype: 'Raon Launcher', hp: 1000, shield: 0,
     armor: 'Mech', baseDelay: 700, stamina: 4, aimDir: 1,
+    tagline: "Tinker's magnet. Mine-bots hunt Mech targets.",
     passive: "Tinker's Magnet: placed mine-bots prefer Mech targets.",
     ss: { id: 'swarmPop', name: 'Swarm Pop', delay: 600, desc: 'Shell bursts into three homing mine-bots.' },
     shape: 'tinbot', palette: { a: '#E85D75', b: '#F6C945', c: '#3DA5D9', d: '#F5F0E1', o: '#2B2233' },
@@ -71,6 +78,7 @@ export const CHARACTERS = {
   voltaire: {
     id: 'voltaire', name: 'Voltaire Okoro', archetype: 'Lightning', hp: 800, shield: 300,
     armor: 'Shield', baseDelay: 700, stamina: 4, aimDir: 1,
+    tagline: 'Capacitor. Electric hits fuel his shield.',
     passive: 'Capacitor: 300 shield, no regen, but Electric hits restore it.',
     ss: { id: 'stormcall', name: 'Stormcall', delay: 600, desc: 'Radial lightning; more damage at the outer edge.' },
     shape: 'coil', palette: { a: '#FFD93D', b: '#2D3A8C', c: '#C77B30', d: '#FFFFFF', o: '#10133A' },
@@ -79,6 +87,7 @@ export const CHARACTERS = {
   juno: {
     id: 'juno', name: 'Magna Juno', archetype: 'JD', hp: 1000, shield: 0,
     armor: 'Mech', baseDelay: 690, stamina: 5, aimDir: 1,
+    tagline: 'Polarity. Shots near edges gain knockback.',
     passive: 'Polarity: shots near platform edges add +20% knockback.',
     ss: { id: 'repulsor', name: 'Repulsor Blast', delay: 600, desc: 'Large radial that shoves everything away.' },
     shape: 'junkyard', palette: { a: '#A44A1F', b: '#D62828', c: '#8D99AE', d: '#FFC300', o: '#1B1B1B' },
@@ -87,6 +96,7 @@ export const CHARACTERS = {
   ori: {
     id: 'ori', name: 'Orbit-7 "Ori"', archetype: 'A.Sate', hp: 900, shield: 0,
     armor: 'Mech', baseDelay: 680, stamina: 5, aimDir: 1,
+    tagline: 'Uplink. The satellite marks your targets.',
     passive: 'Uplink: after your turn, the satellite pings the last enemy you hit for 25.',
     ss: { id: 'killSatBeam', name: 'Kill-Sat Beam', delay: 600, desc: 'A sustained beam from orbit.' },
     shape: 'gunship', palette: { a: '#F5F7FA', b: '#1D2B53', c: '#00E5FF', d: '#FF2E93', o: '#0B1020' },
@@ -95,6 +105,7 @@ export const CHARACTERS = {
   mo: {
     id: 'mo', name: 'Mammoth Mo Rumbleton', archetype: 'Ice', hp: 1250, shield: 0,
     armor: 'Bio', baseDelay: 690, stamina: 3, aimDir: 1,
+    tagline: 'Frostbite. Every hit makes them colder.',
     passive: 'Frostbite: each Ice hit adds a Frost stack; each stack = +5% damage taken (max 5).',
     ss: { id: 'glacierBurst', name: 'Glacier Burst', delay: 600, desc: 'Radial blast; everything in range gains 2 Frost stacks.' },
     shape: 'mammoth', palette: { a: '#BEE3F8', b: '#2B6CB0', c: '#F7FAFC', d: '#F0E6D2', o: '#16324F' },
@@ -103,6 +114,7 @@ export const CHARACTERS = {
   arachne: {
     id: 'arachne', name: 'Dame Arachne Thorne', archetype: 'Aduka', hp: 950, shield: 0,
     armor: 'Mech', baseDelay: 710, stamina: 5, aimDir: -1, thorCharge: 0,
+    tagline: 'Thor Charge. Each hit empowers the beam.',
     passive: 'Thor Charge: each Thor Lance hit permanently adds +10% beam power.',
     ss: { id: 'thorsReckoning', name: "Thor's Reckoning", delay: 600, desc: 'Sky beam on the impact point; scales with Thor Charge.' },
     shape: 'duchess', palette: { a: '#4A1942', b: '#1A1A1D', c: '#C9CED6', d: '#5CE1FF', o: '#0D0710' },

@@ -20,7 +20,6 @@
 
   <!-- ============ MAIN MENU ============ -->
   <div id="menu" class="screen hidden">
-    <img class="menu-bg" src="assets/gen/keyart_001.jpg" alt="">
     <img class="menu-logo bob" src="assets/gen/logo.png" alt="Crater Kings">
     <div class="menu-card card">
       <label class="fld">Callsign<input id="nameInput" maxlength="16" placeholder="Guest"></label>
@@ -85,8 +84,8 @@
       <div class="browser-left">
         <img class="browser-logo bob" src="assets/gen/logo.png" alt="Crater Kings">
         <div class="card console quick-card">
-          <div class="quick-title">Quick match</div>
-          <div class="size-row" id="browserSizes">
+          <div class="quick-title pulse">Quick match</div>
+          <div class="sizes" id="browserSizes">
             <button class="btn parchment size-btn" data-size="1">1v1</button>
             <button class="btn brass size-btn sel" data-size="2">2v2</button>
             <button class="btn parchment size-btn" data-size="3">3v3</button>
@@ -152,36 +151,29 @@
 
   <!-- ============ ROOM LOBBY ============ -->
   <div id="room" class="screen hidden">
-    <div class="page-head">
-      <h1 id="roomTitle">Room</h1>
-      <button class="btn parchment" id="btnLeaveRoom">Leave room</button>
-    </div>
-    <div class="room-cols">
-      <div class="card team-card red" id="teamRed">
-        <h2 class="card-title">Red team</h2>
-        <div class="team-slots"></div>
-        <button class="btn parchment join-team-btn hidden" data-team="red">Join red</button>
+    <div class="room-wrap">
+      <div class="room-head">
+        <h1 id="roomTitle">Room</h1>
+        <button class="btn parchment" id="btnLeaveRoom">Leave room</button>
       </div>
-      <div class="card team-card blue" id="teamBlue">
-        <h2 class="card-title">Blue team</h2>
-        <div class="team-slots"></div>
-        <button class="btn parchment join-team-btn hidden" data-team="blue">Join blue</button>
-      </div>
-      <div class="room-side">
-        <div class="card panel-card room-settings-card">
-          <div id="roomSettings"></div>
-          <div class="room-actions">
-            <button class="btn brass pulse" id="btnReady">Ready up</button>
-            <button class="btn parchment hidden" id="btnAddBot">Add bot</button>
-            <button class="btn blast hidden big2" id="btnStart">Start match</button>
+      <div class="room-grid">
+        <div class="team-card red" id="teamRed"></div>
+        <div class="card room-mid" id="roomMid">
+          <div class="rm-top">
+            <div class="world-preview" id="roomWorldPreview"></div>
+            <div id="roomSettings"></div>
           </div>
-          <div id="roomStatus" class="room-status">Waiting for players to ready up</div>
+          <div class="rm-bottom">
+            <button class="btn" id="btnReady">Ready up</button>
+            <b id="roomStatus">Waiting for players to pick fighters</b>
+          </div>
         </div>
-        <div class="card panel-card chat-card">
-          <h2 class="card-title">Room chat</h2>
-          <div id="chatLog" class="chat-log"></div>
-          <div class="chat-input"><input id="chatInput" maxlength="200" placeholder="Say something..."><button class="btn parchment chat-send" id="btnChatSend">➤</button></div>
-        </div>
+        <div class="team-card blue" id="teamBlue"></div>
+      </div>
+      <div class="card room-chat-card">
+        <h2 class="card-title room-chat-title">Room chat</h2>
+        <div id="chatLog" class="chat-log" role="log"></div>
+        <div class="chat-input"><input id="chatInput" maxlength="200" placeholder="Say something…" aria-label="Chat message"><button class="btn parchment" id="btnChatSend">Send</button></div>
       </div>
     </div>
   </div>
