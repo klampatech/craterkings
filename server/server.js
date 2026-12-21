@@ -122,7 +122,10 @@ class Match {
     this.seed = Math.floor(rnd() * 1e9);
     this.terrain = genTerrain(this.worldId, this.seed, this.size);
     this.world = WORLDS[this.worldId];
-    this.spawns = findSpawns(this.terrain, this.size, this.seed);
+    // findSpawns expects the TOTAL player count (it splits into two sides via ceil(n/2)).
+    // room.size is PER-TEAM, so passing this.size under-spawns and crashes when
+    // players.length > spawns.length (e.g. 2v2 = 4 players but only 2 spawns). Use players.length.
+    this.spawns = findSpawns(this.terrain, players.length, this.seed);
     this.rnd = mulberry32(this.seed ^ 0xBEEF);
     this.craterLog = [];
     this.objects = [];
