@@ -526,6 +526,8 @@ export class Game {
       const k = e.key.toLowerCase();
       if (k === 'a' || k === 'arrowleft') this.move(-1);
       else if (k === 'd' || k === 'arrowright') this.move(1);
+      else if (k === 'q') this.face(-1);
+      else if (k === 'e') this.face(1);
       else if (k === '1') this.setWeapon('s1');
       else if (k === '2') this.setWeapon('s2');
       else if (k === '3') this.setWeapon(this.ssAvailable() ? 'ss' : 's1');
@@ -553,12 +555,20 @@ export class Game {
     this.moveUsed = (this.moveUsed || 0) + 1;
     this.send({ t: 'move', dir, steps: 1 });
   }
+  // Turning is free in stamina — only moving costs stamina (CK-006).
+  face(dir) {
+    if (!this.myTurn || this.playing || this.over) return;
+    this.send({ t: 'face', dir: dir >= 0 ? 1 : -1 });
+  }
   updateAim() {
     const me = this.players.find(p => p.pid === this.hooks.myId);
     if (!me) return;
-    const ch = CHARACTERS[me.char];
-    const ox = me.x, oy = me.y - 34;
-    const dx = (this.mouseWorld.x - ox) * (ch.aimDir === -1 ? -1 : 1);
+    // Aim relative to the PLAYER's aim direction, not the character's constant.
+    // The muzzle sits 26px in front of the machine, on the side being aimed at —
+    // the same origin the sim launches from (shared/sim.js `launch()`).
+    const aimDir = me.aimDir ?? me.facing ?? 1;
+    const ox = me.x + aimDir * 26, oy = me.y - 34;
+    const dx = (this.mouseWorld.x - ox) * (aimDir === -1 ? -1 : 1);
     const dy = oy - this.mouseWorld.y;
     let a = Math.atan2(Math.max(-40, dy), Math.max(6, dx));
     this.aimAngle = Math.max(-0.25, Math.min(1.55, a));
@@ -591,6 +601,8 @@ export class Game {
   bindUI() {
     document.getElementById('btnMoveL').onclick = () => this.move(-1);
     document.getElementById('btnMoveR').onclick = () => this.move(1);
+    document.getElementById('btnFaceL').onclick = () => this.face(-1);
+    document.getElementById('btnFaceR').onclick = () => this.face(1);
     const fire = document.getElementById('btnFire');
     fire.addEventListener('mousedown', (e) => { e.preventDefault(); if (this.myTurn && !this.playing && !this.over) this.startCharge(); });
     document.getElementById('btnSkipTurn').onclick = () => {
@@ -1059,10 +1071,11 @@ export class Game {
     // aim barrel for current actor
     if (p.pid === this.currentPid && !this.playing) {
       const a = (p.pid === this.hooks.myId && this.myTurn) ? this.aimAngle : 0.6;
+      const aimDir = p.aimDir ?? p.facing ?? 1;
       // world angle (y-down): right = -a, left = PI + a
-      const wa = ch.aimDir === -1 ? Math.PI + a : -a;
+      const wa = aimDir === -1 ? Math.PI + a : -a;
       c.save();
-      c.translate(face * 14 * z, -30 * z);
+      c.translate(aimDir * 14 * z, -30 * z);
       c.rotate(wa);
       c.fillStyle = '#14182B';
       c.fillRect(0, -3 * z, 24 * z, 6 * z);
@@ -1101,6 +1114,17 @@ export class Game {
       c.fillStyle = '#FFC53D';
       c.fillRect(bx, by - 4 * this.dpr, barW * Math.min(1, p.shield / Math.max(1, p.shieldMax)), 3 * this.dpr);
     }
+    // facing indicator — which way the machine's gun points (CK-006)
+    {
+      const aimDir = p.aimDir ?? p.facing ?? 1;
+      const ax = x + aimDir * (barW / 2 + 11 * this.dpr), ay = by + barH / 2;
+      c.fillStyle = '#14182B';
+      c.strokeStyle = '#FFC53D'; c.lineWidth = 2 * this.dpr;
+      c.beginPath();
+      if (aimDir >= 0) { c.moveTo(ax + 6 * this.dpr, ay); c.lineTo(ax - 3 * this.dpr, ay - 5.5 * this.dpr); c.lineTo(ax - 3 * this.dpr, ay + 5.5 * this.dpr); }
+      else { c.moveTo(ax - 6 * this.dpr, ay); c.lineTo(ax + 3 * this.dpr, ay - 5.5 * this.dpr); c.lineTo(ax + 3 * this.dpr, ay + 5.5 * this.dpr); }
+      c.closePath(); c.fill(); c.stroke();
+    }
     // status icons
     let sx = x - 12 * z;
     c.font = `${10 * this.dpr}px sans-serif`;
@@ -1121,10 +1145,10 @@ export class Game {
   drawAim(c, time) {
     const me = this.players.find(p => p.pid === this.hooks.myId);
     if (!me || !me.alive) return;
-    const ch = CHARACTERS[me.char];
-    const ox = me.x + ch.aimDir * 26, oy = me.y - 34;
+    const aimDir = me.aimDir ?? me.facing ?? 1;
+    const ox = me.x + aimDir * 26, oy = me.y - 34;
     // world angle for preview (y-down)
-    const wa = ch.aimDir === -1 ? Math.PI + this.aimAngle : -this.aimAngle;
+    const wa = aimDir === -1 ? Math.PI + this.aimAngle : -this.aimAngle;
     const it = this.selectedItem();
     // trajectory preview for angle-power weapons
     if (!it || it.aim === 'ap') {

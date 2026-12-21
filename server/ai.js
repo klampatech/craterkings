@@ -33,7 +33,12 @@ export class Bot {
 
   fire(match, me, ch, target, forceWeak) {
     const t = match.terrain;
-    const ox = me.x + ch.aimDir * 26, oy = me.y - 34;
+    // The muzzle origin must follow the PLAYER's aim direction, exactly like the
+    // launch in shared/sim.js. Using the character's constant here meant the bot
+    // previewed a trajectory from a different place than it actually shot from,
+    // so its aim was wrong whenever the two disagreed (CK-006).
+    const aimDir = me.aimDir ?? me.facing ?? ch.aimDir;
+    const ox = me.x + aimDir * 26, oy = me.y - 34;
     const shot = this.bestShot(match, t, ox, oy, target);
 
     let action = null;
@@ -52,7 +57,7 @@ export class Bot {
         action = { kind: 'item', item: itemId };
       } else if (it.kind === 'utility') {
         if (it.util === 'blink' || it.util === 'grapple') {
-          action = { kind: 'item', item: itemId, targetX: Math.max(40, Math.min(t.W - 40, me.x - ch.aimDir * (140 + Math.random() * 260))), targetY: Math.max(30, me.y - 100 - Math.random() * 100) };
+          action = { kind: 'item', item: itemId, targetX: Math.max(40, Math.min(t.W - 40, me.x - aimDir * (140 + Math.random() * 260))), targetY: Math.max(30, me.y - 100 - Math.random() * 100) };
         } else if (it.util === 'bat' || it.util === 'prod') {
           action = { kind: 'item', item: itemId }; // only useful up close; wasted otherwise
         } else action = { kind: 'item', item: itemId };
@@ -73,8 +78,11 @@ export class Bot {
 
   // sweep angle x power like a real player; return the best-fitting shot
   bestShot(match, t, ox, oy, target) {
-    const facing = match.players.find(p => p.pid === this.pid)?.facing ?? 1;
-    const toWorld = (a) => facing >= 0 ? -a : Math.PI + a; // previewTrajectory takes world angles (y-down)
+    // The world angle mapping must use the same aim direction the server launches
+    // with, or the bot previews a trajectory it never takes (CK-006).
+    const aimDir = match.players.find(p => p.pid === this.pid)?.aimDir
+      ?? match.players.find(p => p.pid === this.pid)?.facing ?? 1;
+    const toWorld = (a) => aimDir >= 0 ? -a : Math.PI + a; // previewTrajectory takes world angles (y-down)
     let best = { angle: 0.7, power: 65, d: 1e9 };
     for (let ang = 0.15; ang <= 1.45; ang += 0.09) {
       const wa = toWorld(ang);
