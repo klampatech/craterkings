@@ -10,92 +10,177 @@
 <body>
 <div id="app">
 
+  <!-- ============ TITLE ============ -->
+  <div id="title" class="screen hidden">
+    <img class="title-art" src="assets/gen/keyart_001.jpg" alt="">
+    <img class="title-logo bob" src="assets/gen/logo.png" alt="Crater Kings">
+    <button id="btnStart" class="btn blast title-press">Press any key to start</button>
+    <div class="title-version">v1.0.0</div>
+  </div>
+
   <!-- ============ MAIN MENU ============ -->
-  <div id="menu" class="screen">
-    <div class="menu-inner">
-      <h1 class="logo">CRATER<span>KINGS</span></h1>
-      <p class="tagline">Angle. Power. Wind. Delay. Craters.</p>
-      <div class="menu-name">
-        <label>Callsign</label>
-        <input id="nameInput" maxlength="16" placeholder="Guest">
-      </div>
-      <div class="menu-buttons">
-        <button class="btn big" id="btnQuick">⚡ Quick Match</button>
-        <button class="btn big" id="btnPractice">🤖 Practice vs Bots</button>
-        <button class="btn" id="btnBrowse">🌐 Room Browser</button>
-        <button class="btn" id="btnCreate">➕ Create Room</button>
-      </div>
+  <div id="menu" class="screen hidden">
+    <img class="menu-bg" src="assets/gen/keyart_001.jpg" alt="">
+    <img class="menu-logo bob" src="assets/gen/logo.png" alt="Crater Kings">
+    <div class="menu-card card">
+      <label class="fld">Callsign<input id="nameInput" maxlength="16" placeholder="Guest"></label>
+      <button class="btn blast pulse menu-quick" id="btnQuick">Quick match</button>
+      <button class="btn brass" id="btnPractice">Practice vs bots</button>
+      <button class="btn parchment" id="btnBrowse">Room browser</button>
+      <button class="btn parchment" id="btnCreate">Create room</button>
       <div class="menu-row">
-        <label>Mode</label>
-        <select id="quickMode">
+        <label class="fld grow">Mode<select id="quickMode">
           <option value="score">Score (team lives)</option>
           <option value="solo">Solo (one life)</option>
           <option value="beacon">Beacon (drone race to 100)</option>
           <option value="quick">Crate Rush (casual)</option>
-        </select>
-        <label>Team size</label>
-        <select id="quickSize"><option value="1">1v1</option><option value="2">2v2</option><option value="3">3v3</option><option value="4">4v4</option></select>
+        </select></label>
+        <label class="fld">Team size<select id="quickSize"><option value="1">1v1</option><option value="2">2v2</option><option value="3">3v3</option><option value="4">4v4</option></select></label>
       </div>
       <div id="queueStatus" class="queue-status hidden"></div>
-      <div class="menu-foot">Server-authoritative · destructible terrain · 12 characters · 34 items · 8 worlds</div>
+    </div>
+    <button class="btn parchment settings-fab" id="btnSettingsOpen">Settings</button>
+  </div>
+
+  <!-- ============ SETTINGS ============ -->
+  <div id="settings" class="screen hidden">
+    <div class="page-head"><h1>Settings</h1></div>
+    <div class="settings-cols">
+      <div class="settings-col">
+        <div class="card panel-card">
+          <h2 class="card-title">Sound</h2>
+          <label class="set-row">Master<input type="range" id="setMaster" min="0" max="100" value="80"></label>
+          <label class="set-row">Music<input type="range" id="setMusic" min="0" max="100" value="60"></label>
+          <label class="set-row">Effects<input type="range" id="setEffects" min="0" max="100" value="80"></label>
+        </div>
+        <div class="card panel-card">
+          <h2 class="card-title">Display</h2>
+          <label class="set-row">Screen shake<input type="checkbox" id="setShake" checked></label>
+          <label class="set-row">Reduce motion<input type="checkbox" id="setReduceMotion"></label>
+          <label class="set-row">Team markers by shape<input type="checkbox" id="setTeamShapes"></label>
+        </div>
+      </div>
+      <div class="card panel-card">
+        <h2 class="card-title">Controls</h2>
+        <div class="set-row bordered"><span>Move</span><b>A / D or arrows</b></div>
+        <div class="set-row bordered"><span>Charge and fire</span><b>Space or left mouse</b></div>
+        <div class="set-row bordered"><span>Shots and super shot</span><b>1, 2, 3</b></div>
+        <div class="set-row bordered"><span>Items</span><b>4 to 9</b></div>
+        <div class="set-row bordered"><span>Zoom</span><b>Scroll wheel</b></div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn blast" id="btnSettingsSave">Save settings</button>
+      <button class="btn parchment" id="btnSettingsBack">Back</button>
     </div>
   </div>
 
   <!-- ============ ROOM BROWSER ============ -->
   <div id="browser" class="screen hidden">
-    <div class="panel">
-      <div class="panel-head"><h2>Room Browser</h2><button class="btn small" id="btnBackFromBrowser">← Back</button></div>
-      <table class="room-table">
-        <thead><tr><th>Room</th><th>Mode</th><th>Size</th><th>World</th><th>Players</th><th></th></tr></thead>
-        <tbody id="roomTableBody"></tbody>
-      </table>
-      <p class="hint">Rooms with bots can be joined for instant fun. Practice rooms auto-start.</p>
+    <div class="page-head">
+      <h1>Game rooms</h1>
+      <div class="card chip" id="rankChip"><img class="rank-emblem" src="assets/gen/emblem_001.png" alt=""> <span id="rankName">Recruit</span>&nbsp; <b id="goldAmt">0 Gold</b></div>
+    </div>
+    <div class="browser-cols">
+      <div class="browser-left">
+        <img class="browser-logo bob" src="assets/gen/logo.png" alt="Crater Kings">
+        <div class="card console quick-card">
+          <div class="quick-title">Quick match</div>
+          <div class="size-row" id="browserSizes">
+            <button class="btn parchment size-btn" data-size="1">1v1</button>
+            <button class="btn brass size-btn sel" data-size="2">2v2</button>
+            <button class="btn parchment size-btn" data-size="3">3v3</button>
+            <button class="btn parchment size-btn" data-size="4">4v4</button>
+          </div>
+          <button class="btn blast pulse big2" id="btnFindMatch">Find match</button>
+        </div>
+        <img class="browser-mascot bob" src="assets/gen/mascot_001.png" alt="">
+      </div>
+      <div class="browser-right">
+        <div class="channel-row" id="channelRow">
+          <button class="btn parchment channel-btn" data-ch="ranked">Ranked</button>
+          <button class="btn brass channel-btn sel" data-ch="casual">Casual</button>
+          <button class="btn parchment channel-btn" data-ch="custom">Custom</button>
+          <button class="btn parchment channel-btn" data-ch="practice">Practice</button>
+        </div>
+        <div class="card list-card">
+          <div id="roomList" class="room-list"></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn parchment" id="btnCreateFromBrowser">Create room</button>
+          <button class="btn parchment" id="btnRefreshRooms">Refresh list</button>
+          <span class="grow"></span>
+          <button class="btn blast" id="btnBackFromBrowser">Back</button>
+        </div>
+      </div>
     </div>
   </div>
 
   <!-- ============ CREATE ROOM ============ -->
   <div id="createRoom" class="screen hidden">
-    <div class="panel narrow">
-      <div class="panel-head"><h2>Create Room</h2><button class="btn small" id="btnBackFromCreate">← Back</button></div>
-      <div class="form-grid">
-        <label>Name <input id="crName" maxlength="32" placeholder="My Room"></label>
-        <label>Mode
-          <select id="crMode"><option value="score">Score</option><option value="solo">Solo</option><option value="beacon">Beacon</option><option value="quick">Crate Rush</option></select>
-        </label>
-        <label>Team size
-          <select id="crSize"><option value="1">1v1</option><option value="2">2v2</option><option value="3">3v3</option><option value="4">4v4</option></select>
-        </label>
-        <label>World
-          <select id="crWorld"><option value="random">Random</option></select>
-        </label>
-        <label>Lives (Score) <input id="crLives" type="number" min="1" max="9" value="3"></label>
-        <label>Password <input id="crPw" maxlength="20" placeholder="(optional)"></label>
-        <label class="check"><input id="crWind" type="checkbox" checked> Wind enabled</label>
+    <div class="page-head"><h1>Create room</h1></div>
+    <div class="create-cols">
+      <div class="card panel-card create-card">
+        <div class="form-grid2">
+          <label class="fld">Room name<input id="crName" maxlength="32" placeholder="My room"></label>
+          <label class="fld">Password<input id="crPw" maxlength="20" placeholder="Optional"></label>
+          <label class="fld">Mode<select id="crMode"><option value="score">Score</option><option value="solo">Solo</option><option value="beacon">Beacon</option><option value="quick">Crate Rush</option></select></label>
+          <label class="fld">Team size<select id="crSize"><option value="1">1v1</option><option value="2">2v2</option><option value="3">3v3</option><option value="4">4v4</option></select></label>
+          <label class="fld">World<select id="crWorld"><option value="random">Random</option></select></label>
+          <label class="fld">Lives (Score)<input id="crLives" type="number" min="1" max="9" value="3"></label>
+          <label class="fld">Turn timer<input id="crTurn" type="number" min="10" max="90" value="30"></label>
+          <label class="fld">Wind<select id="crWindSel"><option value="on">On</option><option value="off">Off</option></select></label>
+        </div>
+        <h2 class="card-title">Items allowed</h2>
+        <div class="size-row" id="itemToggles">
+          <button class="btn brass item-toggle sel" data-items="all">All items</button>
+          <button class="btn parchment item-toggle" data-items="noteleport">No teleport</button>
+          <button class="btn parchment item-toggle" data-items="noult">No ultimates</button>
+          <button class="btn parchment item-toggle" data-items="custom">Custom</button>
+        </div>
+        <div class="btn-row">
+          <button class="btn blast" id="btnDoCreate">Create room</button>
+          <button class="btn parchment" id="btnBackFromCreate">Cancel</button>
+        </div>
       </div>
-      <button class="btn big" id="btnDoCreate">Create</button>
+      <div class="card world-preview-card">
+        <img id="crWorldPreview" src="assets/gen/worlds/verdant_001.jpg" alt="World preview">
+        <div class="world-preview-name" id="crWorldName">Verdant Ruins</div>
+      </div>
     </div>
   </div>
 
   <!-- ============ ROOM LOBBY ============ -->
   <div id="room" class="screen hidden">
-    <div class="panel wide">
-      <div class="panel-head"><h2 id="roomTitle">Room</h2><button class="btn small danger" id="btnLeaveRoom">Leave</button></div>
-      <div class="room-body">
-        <div class="teams">
-          <div class="team-col" id="teamRed"><h3 class="red">RED</h3><div class="team-slots"></div></div>
-          <div class="team-col" id="teamBlue"><h3 class="blue">BLUE</h3><div class="team-slots"></div></div>
-        </div>
-        <div class="room-side">
-          <div id="roomSettings" class="room-settings"></div>
+    <div class="page-head">
+      <h1 id="roomTitle">Room</h1>
+      <button class="btn parchment" id="btnLeaveRoom">Leave room</button>
+    </div>
+    <div class="room-cols">
+      <div class="card team-card red" id="teamRed">
+        <h2 class="card-title">Red team</h2>
+        <div class="team-slots"></div>
+        <button class="btn parchment join-team-btn hidden" data-team="red">Join red</button>
+      </div>
+      <div class="card team-card blue" id="teamBlue">
+        <h2 class="card-title">Blue team</h2>
+        <div class="team-slots"></div>
+        <button class="btn parchment join-team-btn hidden" data-team="blue">Join blue</button>
+      </div>
+      <div class="room-side">
+        <div class="card panel-card room-settings-card">
+          <div id="roomSettings"></div>
           <div class="room-actions">
-            <button class="btn" id="btnReady">Ready</button>
-            <button class="btn hidden" id="btnAddBot">+ Add Bot</button>
-            <button class="btn big hidden" id="btnStart">▶ Start Match</button>
+            <button class="btn brass pulse" id="btnReady">Ready up</button>
+            <button class="btn parchment hidden" id="btnAddBot">Add bot</button>
+            <button class="btn blast hidden big2" id="btnStart">Start match</button>
           </div>
-          <div class="chat-box">
-            <div id="chatLog" class="chat-log"></div>
-            <div class="chat-input"><input id="chatInput" maxlength="200" placeholder="Say something..."><button class="btn small" id="btnChatSend">➤</button></div>
-          </div>
+          <div id="roomStatus" class="room-status">Waiting for players to ready up</div>
+        </div>
+        <div class="card panel-card chat-card">
+          <h2 class="card-title">Room chat</h2>
+          <div id="chatLog" class="chat-log"></div>
+          <div class="chat-input"><input id="chatInput" maxlength="200" placeholder="Say something..."><button class="btn parchment chat-send" id="btnChatSend">➤</button></div>
         </div>
       </div>
     </div>
@@ -103,21 +188,47 @@
 
   <!-- ============ CHARACTER SELECT ============ -->
   <div id="select" class="screen hidden">
-    <div class="select-wrap">
-      <div class="select-left">
-        <h2>Pick your fighter</h2>
-        <div id="charGrid" class="char-grid"></div>
-        <div id="selectStatus" class="select-status"></div>
+    <div class="page-head">
+      <h1>Pick your fighter</h1>
+      <div class="head-right">
+        <button class="btn parchment" id="btnBackToRoom2">Back to room</button>
+        <div class="card chip" id="selectCount">Locked in 0 of 0</div>
       </div>
-      <div class="select-right">
-        <div id="charInfo" class="char-info"><p class="hint">Select a character to see stats and their private armory pool.</p></div>
-        <div id="loadoutPicker" class="hidden">
-          <h3>Loadout <span id="loadoutCount">0/6</span></h3>
-          <p class="hint">Pick 6 items. Max 1 Ultimate (U). ★ = signature.</p>
-          <div id="poolGrid" class="pool-grid"></div>
-          <button class="btn big" id="btnSubmitLoadout" disabled>Submit Loadout</button>
-          <button class="btn small" id="btnReselect">← Change character</button>
-        </div>
+    </div>
+    <div class="select-cols">
+      <div id="charGrid" class="char-grid"></div>
+      <div class="card select-detail" id="charDetail">
+        <div class="hint-detail">Select a fighter to see their story.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ LOADOUT ============ -->
+  <div id="loadout" class="screen hidden">
+    <div class="page-head">
+      <h1>Build your loadout</h1>
+      <div class="head-right">
+        <div class="step-chip done">1. Fighter ✓</div>
+        <div class="step-chip active">2. Loadout</div>
+        <div class="step-chip">3. Battle</div>
+        <div class="card timer-chip" id="prepTimer">0:45</div>
+      </div>
+    </div>
+    <div class="loadout-cols">
+      <div class="card panel-card loadout-fighter">
+        <img id="loPortrait" src="" alt="">
+        <h2 class="card-title" id="loCharName">—</h2>
+        <div class="lo-stats" id="loStats"></div>
+        <button class="btn parchment" id="btnReselect">Change fighter</button>
+      </div>
+      <div class="card panel-card loadout-pool">
+        <div id="poolGroups"></div>
+      </div>
+      <div class="card console loadout-slots-card">
+        <div class="slots-head"><h2 class="card-title light">Your loadout</h2><b id="loadoutCount">0/6</b></div>
+        <div class="slots-note">Keys 1–3 are your shots and super shot, always included.</div>
+        <div id="loadoutSlots"></div>
+        <button class="btn locked" id="btnSubmitLoadout" disabled>Pick 6 to lock in</button>
       </div>
     </div>
   </div>
@@ -125,41 +236,95 @@
   <!-- ============ GAME ============ -->
   <div id="game" class="screen hidden">
     <canvas id="gameCanvas"></canvas>
-    <div id="topbar">
-      <div id="turnTimeline" class="turn-timeline"></div>
-      <div id="windBox" class="wind-box"><span class="wind-label">WIND</span><canvas id="windArrow" width="120" height="34"></canvas></div>
-      <div id="roundBox" class="round-box">ROUND 1</div>
-      <div id="timerBox" class="timer-box">30</div>
+
+    <!-- top-left: turn order -->
+    <div id="turnOrderPanel" class="card console hud-card hud-turnorder">
+      <div class="hud-title">Turn order</div>
+      <div id="turnTimeline"></div>
     </div>
+
+    <!-- top-middle: wind + round + timer -->
+    <div class="hud-topmid">
+      <div class="card console hud-wind">
+        <div class="hud-title" id="windLabel">Wind 0</div>
+        <svg id="windArrowSvg" class="wind" width="120" height="56" viewBox="0 0 120 56" role="img" aria-label="Wind">
+          <path d="M12 20H70V8L110 28L70 48V36H12Z" fill="#FFC53D" stroke="#14182B" stroke-width="3"/>
+        </svg>
+      </div>
+      <div class="card hud-round" id="roundBox">Round 1</div>
+      <div class="hud-timer-wrap"><div class="hud-timer" id="timerBox">30</div></div>
+    </div>
+
+    <!-- top-right: team panels -->
+    <div class="hud-teampanels">
+      <div class="card team-score red" id="teamRedPanel">
+        <span class="ts-name">Red</span>
+        <span class="ts-bar"><span class="ts-fill" id="redFill"></span></span>
+        <b id="redTotal">0</b>
+      </div>
+      <div class="card team-score blue" id="teamBluePanel">
+        <span class="ts-name">Blue</span>
+        <span class="ts-bar"><span class="ts-fill" id="blueFill"></span></span>
+        <b id="blueTotal">0</b>
+      </div>
+    </div>
+
     <div id="turnBanner" class="turn-banner hidden"></div>
+    <div id="replayHint" class="replay-hint hidden">⏩ replaying… click to skip</div>
+
+    <!-- quick action buttons above bottom bar -->
+    <div class="hud-move-btns">
+      <button class="btn parchment small" id="btnMoveL">A: move left</button>
+      <button class="btn parchment small" id="btnMoveR">D: move right</button>
+    </div>
+    <div class="hud-hint"><div class="card hud-hint-chip" id="aimHint">Aim with the mouse, hold Space to charge, release to fire, scroll to zoom</div></div>
+    <div class="hud-quickchat" id="tauntBox"></div>
+
+    <!-- bottom bar -->
     <div id="bottombar">
-      <div class="bb-left">
-        <div id="myStats" class="my-stats"></div>
-        <div class="move-controls">
-          <button class="btn small" id="btnMoveL">◀ Move</button>
-          <button class="btn small" id="btnMoveR">Move ▶</button>
-          <span id="staminaBox" class="stamina"></span>
+      <div class="bb-angle">
+        <div class="bb-angle-val" id="angleVal">52°</div>
+        <svg width="120" height="96" viewBox="0 0 120 96" role="img" aria-label="Aim angle">
+          <path d="M8 88A52 52 0 0 1 112 88Z" fill="#FFF3D6" stroke="#14182B" stroke-width="4"/>
+          <line id="angleNeedle" x1="60" y1="88" x2="92" y2="47" stroke="#C9371A" stroke-width="7" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="bb-middle">
+        <div id="weaponBar" class="weapon-bar"></div>
+        <div id="powerWrap" class="power-wrap hidden">
+          <span class="pw-tick" style="left:0%">0</span><span class="pw-tick" style="left:25%">1</span><span class="pw-tick" style="left:50%">2</span><span class="pw-tick" style="left:75%">3</span><span class="pw-tick" style="right:0%">4</span>
+          <div id="powerMeter"></div>
+          <div id="powerNeedle"></div>
+          <span id="powerVal"></span>
         </div>
       </div>
-      <div class="bb-center">
-        <div id="weaponBar" class="weapon-bar"></div>
-        <div id="powerWrap" class="power-wrap hidden"><div id="powerMeter"></div><span id="powerVal"></span></div>
-        <div id="aimHint" class="aim-hint"></div>
-      </div>
       <div class="bb-right">
-        <div id="tauntBox" class="taunt-box"></div>
-        <div id="chatLogGame" class="chat-log game"></div>
-        <div class="chat-input"><input id="chatInputGame" maxlength="200" placeholder="chat..."><button class="btn small" id="btnChatSendGame">➤</button></div>
+        <div class="bb-stamina">Stamina<span class="ts-bar dark"><span class="ts-fill turf" id="staminaFill"></span></span></div>
+        <button class="btn blast pulse fire-btn" id="btnFire">Hold Space to fire</button>
+        <button class="btn parchment" id="btnSkipTurn">Skip turn</button>
       </div>
     </div>
-    <div id="gameOver" class="gameover hidden">
-      <div class="gameover-card">
-        <h1 id="winnerText">RED WINS</h1>
-        <div id="finalStats"></div>
-        <button class="btn big" id="btnBackToRoom">Back to lobby</button>
+
+    <!-- in-game chat -->
+    <div id="gameChat" class="game-chat hidden">
+      <div id="chatLogGame" class="chat-log"></div>
+      <div class="chat-input"><input id="chatInputGame" maxlength="200" placeholder="chat..."><button class="btn parchment chat-send" id="btnChatSendGame">➤</button></div>
+    </div>
+
+    <!-- results overlay -->
+    <div id="results" class="results hidden">
+      <h1 id="winnerText" class="rise">Red team wins!</h1>
+      <div class="results-body">
+        <img id="victoryArt" class="bob" src="" alt="">
+        <div class="card results-card">
+          <div id="finalStats"></div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn blast" id="btnPlayAgain">Play again</button>
+        <button class="btn brass" id="btnBackToRooms">Back to rooms</button>
       </div>
     </div>
-    <div id="replayHint" class="replay-hint hidden">⏩ replaying… click to skip</div>
   </div>
 
 </div>

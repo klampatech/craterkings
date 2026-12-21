@@ -17,25 +17,67 @@ Open `http://localhost:3702` (or the tailscale URL of the host).
 
 ## Screenshots
 
-| | | |
-|---|---|---|
-| ![Main menu](test/screenshots/01-menu.png) | ![Room browser](test/screenshots/02-browser.png) | ![Create room](test/screenshots/03-create-room.png) |
-| ![Lobby](test/screenshots/04-lobby.png) | ![Character select](test/screenshots/05-character-select.png) | ![Loadout picker](test/screenshots/06-loadout.png) |
-| ![Match start](test/screenshots/07-game-start.png) | ![Charging a shot](test/screenshots/08-charging.png) | ![Projectile in flight](test/screenshots/09-projectile-in-flight.png) |
-| ![Explosion](test/screenshots/10-explosion.png) | ![Game over](test/screenshots/11-game-over.png) | |
+| | | | |
+|---|---|---|---|
+| ![Title](test/screenshots/00-title.png) | ![Main menu](test/screenshots/01-menu.png) | ![Room browser](test/screenshots/02-browser.png) | ![Create room](test/screenshots/03-create-room.png) |
+| ![Lobby](test/screenshots/04-lobby.png) | ![Fighter select](test/screenshots/05-character-select.png) | ![Loadout](test/screenshots/06-loadout.png) | ![Match start](test/screenshots/07-game-start.png) |
+| ![Charging](test/screenshots/08-charging.png) | ![Shot in flight](test/screenshots/09-projectile-in-flight.png) | ![Explosion](test/screenshots/10-explosion.png) | ![Results](test/screenshots/11-game-over.png) |
+
+## UI design system
+
+The whole client is styled after the **“Crater Kings: UI theme, design system and HUD”**
+bundle (chunky arcade-board look):
+
+- **Palette:** Ink `#14182B` · Console `#2F4C7C` · Sky `#8AD4F4` · Brass `#FFC53D` ·
+  Blast `#C9371A` · Turf `#6DBB3C` · Parchment `#FFF3D6` · Red team `#C62F35` ·
+  Blue team `#1F66C9` · Ultimate `#6A2E6E`.
+- **Type:** Lilita One (display) + Barlow Semi Condensed (body), bundled in `client/assets/fonts/`.
+- **Components:** 3 px ink outlines, 5 px hard drop shadows (no soft shadows), radius 8/12/14,
+  spacing 4/8/12/16/24/40. Console blue holds controls, parchment holds reading.
+  Brass = selected, Blast = firing/damage. Press drops 3 px; animations respect
+  `prefers-reduced-motion` and the in-game Settings → Reduce motion toggle.
+
+## Generated art pipeline (mmx CLI)
+
+All game art in `client/assets/gen/` was generated with the MiniMax CLI
+(`mmx image generate`, model `image-01`). The first character (Colonel Brickhaus)
+was generated as a style template; every other character was generated with
+`--subject-ref` against it so the roster stays on-theme.
+
+```
+client/assets/gen/
+  batch.mjs     # regenerate/complete the batch (skips existing files)
+  keyit.py      # flood-fill chroma keyer (JPG -> transparent PNG)
+  finalize.py   # re-key + rewrite manifest.json (run after any batch)
+  portraits/    # 12× 512px fighter-select portraits
+  cards/        # 12× lobby-card hero art
+  sprites/      # 11× in-game battle sprites (chroma-keyed PNG)
+  items/        # 34× armory icons (chroma-keyed PNG)
+  worlds/       # 8×  1920×1080 parallax backgrounds
+  terrain/      # 8×  ground textures overlaid on destructible terrain
+  logo/keyart/mascot/vfx/emblem
+```
+
+`manifest.json` lists what exists; the client skips (and falls back to procedural
+canvas art for) anything missing, so a pending generation never breaks a screen.
+
+> Note: Mirelle's battle sprite is still pending (generation quota); she renders
+> with the procedural fallback until `batch.mjs` + `finalize.py` are re-run.
 
 ## Controls
 
 | Input | Action |
 |---|---|
-| Move mouse | Aim (angle + trajectory preview) |
-| Hold **left mouse** or **spacebar** | Charge the shot bar (oscillating power) |
+| Move mouse | Aim (angle + trajectory preview, angle dial in the HUD) |
+| Hold **left mouse**, **spacebar**, or the **Hold Space to fire** button | Charge the power bar (oscillating) |
 | Release | Fire |
 | **A** / **D** (or ←/→) | Move (costs stamina per turn) |
-| **1** / **2** / **3** | Standard shot / heavy shot / Super Shot |
+| **1** / **2** / **3** | Standard shot 1 / shot 2 / Super Shot |
+| **4–9** area buttons | Armory items (plus a USE button for placed items) |
+| **Skip turn** button | Pass the turn (small delay penalty) |
 | **Mouse wheel** | Zoom in / out |
 | **Click** during a replay | Skip to the end of the replay |
-| Item with a **USE** button | Self/placed items (mines, turrets, planks, etc.) |
+| **GG / Nice / Oops** | Quick chat; **Chat** opens the match chat box |
 
 ## What's in the box
 

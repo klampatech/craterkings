@@ -170,6 +170,44 @@ export const SHOTS = {
   s2: { id:'s2', name:'Shot 2', delay:240, dmg:170, type:'explosive', radius:75, ammo:Infinity },
 };
 
+// Short flavor line per item (loadout screen).
+export const ITEM_BLURBS = {
+  siegeRocket: 'Flies with the wind',
+  lobber: 'Timed bounce',
+  hailburst: 'Splits into five',
+  peelOutBomb: 'Splits into five, big',
+  blazeFlask: 'Leaves a fire patch',
+  seekerRocket: 'Steers to your mark',
+  hallowedCharge: 'Huge blast',
+  buckshot: 'Fires two pellets',
+  chillCloud: 'Frost on impact',
+  fuseStick: 'Timed charge',
+  proxMine: 'Waits for a victim',
+  sentryTurret: 'Auto-fires at foes',
+  idolOfFavor: 'Blesses nearby allies',
+  pulseMagnet: 'Pulls foes and loot',
+  woolWalker: 'Sheep that explodes',
+  skyWool: 'Steerable flying sheep',
+  burrowFerrets: 'Three surface huggers',
+  spiderlings: 'Climb ceilings, poison',
+  stampedeBeast: 'Chain-explodes on death',
+  barrageRun: 'Five missiles from the sky',
+  emberRun: 'Fire from the sky',
+  toxinRun: 'Poison cloud for 4 rounds',
+  bunkerCracker: 'Digs deep',
+  monolithDrop: 'Smashes columns',
+  cataclysm: 'Meteors rain everywhere',
+  grappleLine: 'Swing to high ground',
+  boostPack: 'Jetpack fuel burst',
+  blink: 'Teleport, ends turn',
+  bridgePlank: 'Place a steel plank',
+  tunnelDrill: 'Dig straight down',
+  torch: 'Cut sideways',
+  glideCloth: 'Cancels fall damage',
+  swatBat: 'Huge knockback, up close',
+  shockProd: 'Zap a neighbor',
+};
+
 // ---------------------------------------------------------------- WORLDS
 export const WORLDS = {
   verdant:  { id:'verdant',  name:'Verdant Ruins',        gravity:1.0, wind:'steady',

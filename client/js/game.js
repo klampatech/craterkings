@@ -1,6 +1,7 @@
 // Crater Kings — in-match renderer, input, and replay engine.
 import { CHARACTERS, ITEMS, WORLDS, CELL } from '../../shared/data.js';
 import { genTerrain, findSpawns, solidAt, surfaceY, previewTrajectory, makeProj, powerToSpeed, mulberry32 } from '../../shared/sim.js';
+import { ASSET, loadImage, loadedImage, preload, manifestP, hasAsset } from './assets.js';
 
 const TAU = Math.PI * 2;
 
@@ -19,6 +20,7 @@ export class Game {
     this.applyCraters(matchInfo.craterLog || []);
     this.buildTerrainCanvas();
     this.buildSky();
+    this.loadGeneratedArt();
 
     this.W = this.terrain.W; this.H = this.terrain.H;
     this.zoomMult = 1;
@@ -80,8 +82,7 @@ export class Game {
       }
       case 'droneDown': this.floatText('🎯 +10!', { x: m.x, y: m.y }, '#00e5ff'); this.spawnBurst(m.x, m.y, '#00e5ff', 24); break;
       case 'respawn': { const p = this.players.find(q => q.pid === m.pid); if (p) { p.x = m.x; p.y = m.y; p.alive = true; p.hp = p.hpMax; } break; }
-      case 'taunt': this.floatText(TAUNTS[m.i] || '💬', null, '#fff', m.pid); break;
-      case 'gameover': this.onGameOver(m); break;
+      case 'taunt': this.floatText(TAUNTS[m.i] || '💬', null, '#fff', m.pid); break;      case 'gameover': this.onGameOver(m); break;
     }
   }
 
@@ -127,17 +128,25 @@ export class Game {
     clearTimeout(this._bannerT);
     document.getElementById('turnBanner')?.classList.add('hidden');
     document.getElementById('replayHint')?.classList.add('hidden');
-    const el = document.getElementById('gameOver');
+    const el = document.getElementById('results');
     el.classList.remove('hidden');
     const wt = document.getElementById('winnerText');
     if (m.winner) {
-      wt.textContent = `${m.winner.toUpperCase()} WINS!`;
-      wt.className = m.winner;
-    } else { wt.textContent = 'MATCH ABORTED'; wt.className = ''; }
-    const rows = (m.stats || []).map(s =>
-      `<tr><td style="color:${s.team === 'red' ? '#ff6b6b' : '#6bb5ff'}">${s.name}${s.bot ? ' 🤖' : ''}</td><td>${CHARACTERS[s.char]?.name.split('"')[0] || s.char}</td><td>${s.dealt}</td><td>${s.kills}</td><td>${s.ringouts || 0}</td></tr>`).join('');
-    document.getElementById('finalStats').innerHTML =
-      `<table><tr><th>Player</th><th>Fighter</th><th>Dmg</th><th>KOs</th><th>ROs</th></tr>${rows}</table>`;
+      wt.textContent = m.winner === 'red' ? 'Red team wins!' : m.winner === 'blue' ? 'Blue team wins!' : 'Match over!';
+      const winner = (m.stats || []).find(s => s.team === m.winner);
+      const art = document.getElementById('victoryArt');
+      if (winner) { art.src = ASSET.card(winner.char); art.style.display = ''; }
+      else art.style.display = 'none';
+    } else { wt.textContent = 'Match aborted'; document.getElementById('victoryArt').style.display = 'none'; }
+    const rows = (m.stats || []).map(s => {
+      const gold = 50 + s.kills * 50 + (s.ringouts || 0) * 30 + Math.round(s.dealt / 20);
+      return `<div class="res-row"><span class="res-teambar ${s.team}"></span>
+        <img src="${ASSET.portrait(s.char)}" alt="" onerror="this.style.opacity=.25">
+        <b class="rname">${s.name}${s.bot ? ' 🤖' : ''} (${s.team})</b>
+        <span class="rdmg">${s.dealt} dmg</span><span class="rko">${s.kills} KOs · ${s.ringouts || 0} ROs</span>
+        <b class="rgold">+${gold} Gold</b></div>`;
+    }).join('');
+    document.getElementById('finalStats').innerHTML = rows || '<div class="res-row">No stats</div>';
   }
 
   // ---------------------------------------------------- replay
@@ -147,6 +156,9 @@ export class Game {
     const m = job.m;
     this.playing = true;
     this.liveFx.trail = null; this.liveFx.burrow = null;
+    // remember which projectile art to draw for this replay
+    this.pendingProjIcon = null;
+    if (job.kind === 'shot' && m.t === 'item' && ITEMS[m.item]) this.pendingProjIcon = ASSET.item(m.item);
     document.getElementById('replayHint').classList.remove('hidden');
     this.curAnim = { events: m.events || [], idx: 0, t: 0, final: m };
     // pre-apply move events immediately for snappiness
@@ -380,12 +392,53 @@ export class Game {
     this.terrainDirty = true;
   }
 
+  // ---------------------------------------------------- generated art
+  loadGeneratedArt() {
+    const w = this.terrain.world;
+    this.worldBgUrl = ASSET.world(w.id);
+    this.terrainTexUrl = ASSET.terrain(w.id);
+    this.vfxUrl = ASSET.vfx();
+    manifestP.then((man) => {
+      const urls = [];
+      if ((man.worlds || []).includes(w.id)) urls.push(this.worldBgUrl);
+      if ((man.terrain || []).includes(w.id)) urls.push(this.terrainTexUrl);
+      if ((man.misc || []).includes('vfx')) urls.push(this.vfxUrl);
+      for (const ch of Object.values(CHARACTERS)) if ((man.sprites || []).includes(ch.id)) urls.push(ASSET.sprite(ch.id));
+      for (const id of Object.keys(ITEMS)) if ((man.items || []).includes(id)) urls.push(ASSET.item(id));
+      return preload(urls);
+    }).then(() => { this.applyTerrainTexture(); this.drawSkyCanvas(w); });
+  }
+  applyTerrainTexture() {
+    const img = loadedImage(this.terrainTexUrl);
+    if (!img || !this.tcan) return;
+    const t = this.terrain;
+    const c = this.tctx;
+    c.save();
+    c.globalCompositeOperation = 'source-atop';
+    c.globalAlpha = 0.28;
+    const pat = c.createPattern(img, 'repeat');
+    if (pat) { c.fillStyle = pat; c.fillRect(0, 0, t.W, t.H); }
+    c.restore();
+  }
+
   // ---------------------------------------------------- sky
   buildSky() {
     const w = this.terrain.world;
     this.sky = document.createElement('canvas');
     this.sky.width = 2000; this.sky.height = 1200;
+    this.drawSkyCanvas(w);
+  }
+  drawSkyCanvas(w) {
     const c = this.sky.getContext('2d');
+    const img = loadedImage(this.worldBgUrl);
+    if (img) {
+      // cover-fit the generated parallax background
+      const s = Math.max(2000 / img.width, 1200 / img.height);
+      const dw = img.width * s, dh = img.height * s;
+      c.drawImage(img, (2000 - dw) / 2, (1200 - dh) / 2, dw, dh);
+      return;
+    }
+    // fallback: procedural gradient sky
     const g = c.createLinearGradient(0, 0, 0, 1200);
     g.addColorStop(0, w.sky[0]); g.addColorStop(1, w.sky[1]);
     c.fillStyle = g; c.fillRect(0, 0, 2000, 1200);
@@ -509,6 +562,7 @@ export class Game {
     const dy = oy - this.mouseWorld.y;
     let a = Math.atan2(Math.max(-40, dy), Math.max(6, dx));
     this.aimAngle = Math.max(-0.25, Math.min(1.55, a));
+    this.updateAngleDial();
   }
   selectedItem() { return this.weapon.startsWith('i:') ? ITEMS[this.weapon.slice(2)] : null; }
   ssAvailable() { const me = this.players.find(p => p.pid === this.hooks.myId); return !!(me?.ssReady); }
@@ -537,14 +591,27 @@ export class Game {
   bindUI() {
     document.getElementById('btnMoveL').onclick = () => this.move(-1);
     document.getElementById('btnMoveR').onclick = () => this.move(1);
-    document.getElementById('btnBackToRoom').onclick = () => this.send({ t: 'spectate' });
+    const fire = document.getElementById('btnFire');
+    fire.addEventListener('mousedown', (e) => { e.preventDefault(); if (this.myTurn && !this.playing && !this.over) this.startCharge(); });
+    document.getElementById('btnSkipTurn').onclick = () => {
+      if (!this.myTurn || this.playing || this.over) return;
+      this.send({ t: 'pass' });
+      this.banner('Turn skipped');
+    };
+    document.getElementById('btnPlayAgain').onclick = () => { document.getElementById('results').classList.add('hidden'); this.send({ t: 'spectate' }); };
+    document.getElementById('btnBackToRooms').onclick = () => { this.send({ t: 'leaveRoom' }); };
     const tauntBox = document.getElementById('tauntBox');
-    TAUNTS.forEach((t, i) => {
+    for (const [label, kind] of QUICK_CHAT) {
       const b = document.createElement('button');
-      b.textContent = t; b.title = t;
-      b.onclick = () => this.send({ t: 'taunt', i });
+      b.className = 'btn parchment small';
+      b.textContent = label;
+      if (kind === 'chat') {
+        b.onclick = () => document.getElementById('gameChat').classList.toggle('hidden');
+      } else {
+        b.onclick = () => this.send({ t: 'chat', text: label });
+      }
       tauntBox.appendChild(b);
-    });
+    }
     this.updateWeaponBar();
     this.drawWindArrow();
   }
@@ -558,36 +625,40 @@ export class Game {
     const bar = document.getElementById('weaponBar');
     bar.innerHTML = '';
     const me = this.players.find(p => p.pid === this.hooks.myId);
-    const mk = (id, label, ammo, cls = '') => {
+    let key = 1;
+    const mk = (id, name, meta, iconUrl, cls = '') => {
       const b = document.createElement('button');
       b.className = `wbtn ${cls} ${this.weapon === id ? 'sel' : ''}`;
-      b.innerHTML = label + (ammo !== undefined && ammo !== null ? `<span class="wb-ammo">${ammo}</span>` : '');
+      b.innerHTML = `<span class="wb-inner"><b>${key++}</b>${iconUrl ? `<img src="${iconUrl}" alt="" onerror="this.style.display='none'">` : ''}<span class="wb-name">${name}</span><span class="wb-meta">${meta}</span></span>`;
       b.onclick = () => this.setWeapon(id);
-      if (!this.myTurn || this.playing || ammo === 0) b.disabled = true;
+      if (!this.myTurn || this.playing) b.disabled = true;
       bar.appendChild(b);
+      return b;
     };
-    mk('s1', '🔶 S1 <small>(1)</small>');
-    mk('s2', '🔥 S2 <small>(2)</small>');
-    mk('ss', '⚡ SS', null, 'ss' + (this.ssAvailable() ? ' ready' : ''));
+    mk('s1', 'Shot 1', '+50', ASSET.item('siegeRocket'));
+    mk('s2', 'Shot 2', '+240', ASSET.item('lobber'));
+    const ssReady = this.ssAvailable();
+    const ssBtn = mk('ss', CHARACTERS[me?.char]?.ss.name.split(' ')[0] || 'Super', 'SS +600', ASSET.item('hallowedCharge'), 'ss' + (ssReady ? ' ssready' : ''));
+    if (!ssReady) ssBtn.disabled = true;
     if (me) for (const [id, ammo] of Object.entries(me.loadout || {})) {
       const it = ITEMS[id];
       if (!it) continue;
-      mk('i:' + id, `${it.icon} ${it.name}${it.ultimate ? ' U' : ''}`, ammo);
+      const b = mk('i:' + id, it.name, `×${ammo} +${it.delay}`, ASSET.item(id), (it.ultimate ? 'ult' : '') + (ammo === 0 ? ' out' : ''));
+      if (ammo === 0) b.disabled = true;
     }
     const hint = document.getElementById('aimHint');
     const it = this.selectedItem();
     const needsUse = it && it.aim !== 'ap' && it.aim !== 'point';
-    if (!this.myTurn) hint.textContent = this.playing ? 'watching replay…' : 'waiting for your turn…';
+    if (!this.myTurn) hint.textContent = this.playing ? 'Watching replay…' : 'Waiting for your turn…';
     else if (it && it.aim === 'point') hint.textContent = `Click a target point to use ${it.name}`;
     else if (it && ['bat', 'prod'].includes(it.util)) hint.textContent = `${it.name}: press USE (melee — must be close)`;
     else if (it && it.aim === 'self') hint.textContent = `${it.name}: press USE to deploy at your feet`;
     else if (it && it.aim === 'none') hint.textContent = `${it.name}: press USE`;
-    else hint.textContent = 'Move mouse to aim · hold LEFT MOUSE or SPACE to charge · release to fire · A/D to move · scroll to zoom';
+    else hint.textContent = 'Aim with the mouse, hold Space to charge, release to fire, scroll to zoom';
     if (needsUse) {
-      // USE button for self/none-aim items
       const use = document.createElement('button');
-      use.className = 'wbtn primary';
-      use.textContent = 'USE';
+      use.className = 'wbtn ult sel primary';
+      use.innerHTML = `<span class="wb-inner"><b>USE</b><span class="wb-name">${it.name.split(' ')[0]}</span><span class="wb-meta">deploy</span></span>`;
       use.onclick = () => { this.send({ t: 'item', item: it.id }); this.moveUsed = 0; };
       bar.appendChild(use);
     }
@@ -598,44 +669,61 @@ export class Game {
     tb.textContent = Math.max(0, Math.ceil(this.timer));
     tb.classList.toggle('urgent', this.timer <= 5 && this.myTurn);
     // round
-    document.getElementById('roundBox').textContent = `ROUND ${this.roundNum}`;
-    // timeline
+    document.getElementById('roundBox').textContent = `Round ${this.roundNum}`;
+    // turn order timeline
     const tl = document.getElementById('turnTimeline');
     tl.innerHTML = '';
-    for (const t of this.turnOrder.slice(0, 6)) {
+    for (const t of this.turnOrder.slice(0, 5)) {
+      const ch = CHARACTERS[t.char];
       const d = document.createElement('div');
-      d.className = 'tt-item' + (t.pid === this.currentPid ? ' current' : '');
-      d.innerHTML = `<img src="assets/ports/${CHARACTERS[t.char]?.id}_001.jpg" onerror="this.style.display='none'"><div class="tt-due">${Math.round(t.due)}</div>`;
+      d.className = 'tt-row' + (t.pid === this.currentPid ? ' current' : '');
+      d.innerHTML = `<img src="${ASSET.portrait(t.char)}" alt="" onerror="this.style.opacity=.25"><span>${ch ? ch.name.split('"')[0] : t.char}</span><b>${Math.round(t.due)}</b>`;
       tl.appendChild(d);
     }
-    // my stats
+    // team score panels (alive HP totals)
+    const totals = { red: 0, blue: 0, redMax: 0, blueMax: 0 };
+    for (const p of this.players) {
+      totals[p.team] += Math.max(0, p.hp || 0);
+      totals[p.team + 'Max'] += p.hpMax || 0;
+    }
+    const fmt = (n) => n >= 10000 ? (n / 1000).toFixed(1) + 'k' : String(Math.round(n));
+    document.getElementById('redTotal').textContent = fmt(totals.red);
+    document.getElementById('blueTotal').textContent = fmt(totals.blue);
+    document.getElementById('redFill').style.width = totals.redMax ? (totals.red / totals.redMax * 100) + '%' : '0%';
+    document.getElementById('blueFill').style.width = totals.blueMax ? (totals.blue / totals.blueMax * 100) + '%' : '0%';
+    // stamina
     const me = this.players.find(p => p.pid === this.hooks.myId);
     if (me) {
       const ch = CHARACTERS[me.char];
-      const hpPct = Math.max(0, me.hp / me.hpMax * 100);
-      document.getElementById('myStats').innerHTML = `
-        <b>${me.name}</b> — ${ch.name.split('"')[0]}${me.alive ? '' : ' 💀'}
-        <div class="hpbar"><div class="hpfill" style="width:${hpPct}%"></div></div>
-        ${me.shieldMax ? `<div class="hpbar" style="height:5px"><div class="shfill" style="width:${me.shield / me.shieldMax * 100}%"></div></div>` : ''}
-        <small>HP ${Math.round(me.hp)}/${me.hpMax}${me.shield ? ` · 🛡 ${Math.round(me.shield)}` : ''}${me.frost ? ` · ❄${me.frost}` : ''}${me.burn ? ' · 🔥' : ''}${me.poison ? ' · ☠' : ''}${me.lives ? ` · ❤${me.lives}` : ''}</small>`;
-      document.getElementById('staminaBox').textContent = `⚡ stamina ${Math.max(0, ch.stamina - (this.moveUsed || 0))}/${ch.stamina}`;
+      const stam = Math.max(0, ch.stamina - (this.moveUsed || 0));
+      document.getElementById('staminaFill').style.width = (stam / ch.stamina * 100) + '%';
     }
     this.updateWeaponBar();
     this.drawWindArrow();
+    this.updateAngleDial();
+  }
+  updateAngleDial() {
+    const a = this.aimAngle;
+    document.getElementById('angleVal').textContent = Math.round(a * 180 / Math.PI) + '°';
+    const needle = document.getElementById('angleNeedle');
+    const len = 45;
+    needle.setAttribute('x2', String(60 + Math.cos(a) * len));
+    needle.setAttribute('y2', String(88 - Math.sin(a) * len));
   }
   drawWindArrow() {
-    const c = document.getElementById('windArrow').getContext('2d');
-    c.clearRect(0, 0, 120, 34);
+    const svg = document.getElementById('windArrowSvg');
     const w = this.wind;
-    c.fillStyle = '#9a94b8'; c.font = '11px sans-serif'; c.textAlign = 'center';
-    if (Math.abs(w) < 0.05) { c.fillText('calm', 60, 22); return; }
-    const len = 12 + Math.abs(w) * 4.4;
-    const x0 = 60 - Math.sign(w) * len / 2, x1 = 60 + Math.sign(w) * len / 2;
-    c.strokeStyle = Math.abs(w) > 6 ? '#ff6b6b' : '#ffd166'; c.lineWidth = 3;
-    c.beginPath(); c.moveTo(x0, 17); c.lineTo(x1, 17); c.stroke();
-    c.beginPath(); c.moveTo(x1, 17); c.lineTo(x1 - Math.sign(w) * 8, 11); c.lineTo(x1 - Math.sign(w) * 8, 23); c.closePath();
-    c.fillStyle = c.strokeStyle; c.fill();
-    c.fillText(Math.abs(w).toFixed(1), 60, 32);
+    const calm = Math.abs(w) < 0.05;
+    document.getElementById('windLabel').textContent = calm ? 'Wind calm' : `Wind ${Math.abs(w).toFixed(0)}`;
+    const path = svg.querySelector('path');
+    if (calm) { path.setAttribute('d', 'M30 28H90'); path.setAttribute('fill', 'none'); svg.style.opacity = .45; return; }
+    svg.style.opacity = 1;
+    path.setAttribute('fill', '#FFC53D');
+    path.setAttribute('d', 'M12 20H70V8L110 28L70 48V36H12Z');
+    // mirror for leftward wind, scale length with strength
+    const sx = w < 0 ? -1 : 1;
+    const k = 0.45 + Math.min(1, Math.abs(w) / 10) * 0.55;
+    path.setAttribute('transform', `translate(60 28) scale(${sx * k} 1) translate(-60 -28)`);
   }
   banner(text) {
     const b = document.getElementById('turnBanner');
@@ -673,6 +761,7 @@ export class Game {
       if (this.power >= 100) { this.power = 100; this.chargeDir = -1; }
       if (this.power <= 0) { this.power = 0; this.chargeDir = 1; }
       document.getElementById('powerMeter').style.width = this.power + '%';
+      document.getElementById('powerNeedle').style.left = this.power + '%';
       document.getElementById('powerVal').textContent = Math.round(this.power);
     }
     // timer countdown (local, for display)
@@ -709,7 +798,7 @@ export class Game {
   draw(time, dt) {
     const c = this.ctx, cw = this.canvas.width, chh = this.canvas.height;
     c.save();
-    if (this.shake > 0.3) c.translate((Math.random() - 0.5) * this.shake * this.dpr, (Math.random() - 0.5) * this.shake * this.dpr);
+    if (this.shake > 0.3 && window.__ckShake !== false) c.translate((Math.random() - 0.5) * this.shake * this.dpr, (Math.random() - 0.5) * this.shake * this.dpr);
     // sky
     c.drawImage(this.sky, 0, 0, 2000, 1200, 0, 0, cw, chh);
     // terrain
@@ -750,9 +839,10 @@ export class Game {
     for (const f of this.floaters) {
       const a = 1 - f.t / 1.4;
       c.globalAlpha = a;
-      c.font = `bold ${16 * this.dpr}px Trebuchet MS`;
+      c.font = `${16 * this.dpr}px 'Lilita One', sans-serif`;
       c.textAlign = 'center';
-      c.fillStyle = '#000'; c.fillText(f.text, this.sx(f.x) + 2, this.sy(f.y) - f.t * 40 + 2);
+      c.strokeStyle = '#14182B'; c.lineWidth = 3 * this.dpr; c.lineJoin = 'round';
+      c.strokeText(f.text, this.sx(f.x), this.sy(f.y) - f.t * 40);
       c.fillStyle = f.color; c.fillText(f.text, this.sx(f.x), this.sy(f.y) - f.t * 40);
     }
     c.globalAlpha = 1;
@@ -781,6 +871,19 @@ export class Game {
       return;
     }
     const r = f.r * (0.3 + f.t * 2.2) * this.zoom;
+    const vfx = loadedImage(this.vfxUrl);
+    if (vfx && !f.storm && !f.magnet) {
+      // generated explosion VFX sheet
+      const fade = Math.max(0, 1 - f.t / 0.6);
+      const size = Math.max(8, f.r * 2.4) * this.zoom * (0.55 + f.t * 1.1);
+      c.save();
+      c.globalAlpha = fade;
+      c.translate(x, y);
+      c.rotate((f.t * 2) % TAU * 0.15);
+      c.drawImage(vfx, -size / 2, -size / 2, size, size);
+      c.restore();
+      return;
+    }
     const g = c.createRadialGradient(x, y, 0, x, y, Math.max(1, r));
     const col = f.storm ? '#5CE1FF' : f.magnet ? '#C9CED6' : '#FFD166';
     g.addColorStop(0, '#fff'); g.addColorStop(0.35, col + 'cc'); g.addColorStop(1, col + '00');
@@ -822,12 +925,26 @@ export class Game {
       if (hi >= 0) {
         const hx = this.sx(tf.ev.frames[hi * 2]), hy = this.sy(tf.ev.frames[hi * 2 + 1]);
         const r = (tf.ev.size || 4) * this.zoom;
-        c.globalAlpha = 0.45;
-        c.fillStyle = tf.ev.color || '#FFB347';
-        c.beginPath(); c.arc(hx, hy, r * 2.4, 0, TAU); c.fill();
-        c.globalAlpha = 1;
-        c.fillStyle = '#fff';
-        c.beginPath(); c.arc(hx, hy, r * 1.15, 0, TAU); c.fill();
+        const icon = loadedImage(this.pendingProjIcon || '');
+        if (icon) {
+          // generated projectile sprite for item shots
+          c.save();
+          c.globalAlpha = 1;
+          c.translate(hx, hy);
+          const vx = tf.ev.frames[Math.min(hi + 1, n - 1) * 2] - tf.ev.frames[Math.max(0, hi - 1) * 2];
+          const vy = tf.ev.frames[Math.min(hi + 1, n - 1) * 2 + 1] - tf.ev.frames[Math.max(0, hi - 1) * 2 + 1];
+          c.rotate(Math.atan2(vy, vx));
+          const s = Math.max(28, r * 6);
+          c.drawImage(icon, -s / 2, -s / 2, s, s);
+          c.restore();
+        } else {
+          c.globalAlpha = 0.45;
+          c.fillStyle = tf.ev.color || '#FFB347';
+          c.beginPath(); c.arc(hx, hy, r * 2.4, 0, TAU); c.fill();
+          c.globalAlpha = 1;
+          c.fillStyle = '#fff';
+          c.beginPath(); c.arc(hx, hy, r * 1.15, 0, TAU); c.fill();
+        }
       }
       c.restore();
     }
@@ -908,14 +1025,36 @@ export class Game {
     const z = this.zoom * 1.15;
     const face = p.facing >= 0 ? 1 : -1;
     const bob = p.grounded !== false ? Math.sin(time * 2.2 + p.x * 0.1) * 1.5 * z : 0;
+    const teamColor = p.team === 'red' ? '#C62F35' : '#1F66C9';
 
     c.save();
     c.translate(x, y + bob);
-    // team ring
-    c.fillStyle = p.team === 'red' ? 'rgba(255,80,80,.55)' : 'rgba(80,150,255,.55)';
-    c.beginPath(); c.ellipse(0, 2 * z, 20 * z, 5 * z, 0, 0, TAU); c.fill();
+    // team marker: ring (or shape when the setting is on)
+    if (window.__ckTeamShapes) {
+      c.fillStyle = teamColor;
+      c.strokeStyle = '#14182B'; c.lineWidth = 2 * this.dpr;
+      c.beginPath();
+      const r = 7 * this.dpr;
+      if (p.team === 'red') c.arc(0, 6 * this.dpr, r, 0, TAU);
+      else { c.moveTo(0, 6 * this.dpr - r); c.lineTo(r, 6 * this.dpr + r * .8); c.lineTo(-r, 6 * this.dpr + r * .8); c.closePath(); }
+      c.fill(); c.stroke();
+    } else {
+      c.fillStyle = p.team === 'red' ? 'rgba(198,47,53,.45)' : 'rgba(31,102,201,.45)';
+      c.beginPath(); c.ellipse(0, 2 * z, 20 * z, 5 * z, 0, 0, TAU); c.fill();
+    }
 
-    drawCharacterBody(c, ch, pal, face, z, time, p);
+    const sprite = loadedImage(ASSET.sprite(ch.id));
+    if (sprite) {
+      // generated battle sprite (faces right; mirrored by facing)
+      const h = 92 * z;
+      const w = h * (sprite.width / sprite.height);
+      c.save();
+      if (face < 0) c.scale(-1, 1);
+      c.drawImage(sprite, -w / 2, -h, w, h);
+      c.restore();
+    } else {
+      drawCharacterBody(c, ch, pal, face, z, time, p);
+    }
 
     // aim barrel for current actor
     if (p.pid === this.currentPid && !this.playing) {
@@ -925,39 +1064,57 @@ export class Game {
       c.save();
       c.translate(face * 14 * z, -30 * z);
       c.rotate(wa);
-      c.fillStyle = pal.o;
+      c.fillStyle = '#14182B';
       c.fillRect(0, -3 * z, 24 * z, 6 * z);
-      c.fillStyle = pal.c;
+      c.fillStyle = '#FFC53D';
       c.fillRect(18 * z, -4 * z, 6 * z, 8 * z);
       c.restore();
     }
     c.restore();
 
-    // name + hp
-    const top = y - 64 * z;
-    c.textAlign = 'center';
-    c.font = `bold ${11 * this.dpr}px Trebuchet MS`;
-    c.fillStyle = '#000a'; c.fillRect(x - 34 * z, top - 2, 68 * z, 5);
-    const pct = Math.max(0, p.hp / p.hpMax);
-    c.fillStyle = pct > 0.5 ? '#66ff88' : pct > 0.25 ? '#ffd166' : '#ff6b6b';
-    c.fillRect(x - 33 * z, top - 1, 66 * z * pct, 3.4);
-    if (p.shield > 0) { c.fillStyle = '#7ecbff'; c.fillRect(x - 33 * z, top - 6, 66 * z * (p.shield / Math.max(1, p.shieldMax)), 3); }
-    c.font = `${10 * this.dpr}px Trebuchet MS`;
-    c.fillStyle = p.team === 'red' ? '#ffb3b3' : '#b3d1ff';
+    // ---- nameplate: team-color pill + HP bar (design system)
+    const top = y - (sprite ? 92 * z : 64 * z) - 14 * this.dpr;
     const label = p.name + (p.bot ? ' 🤖' : '');
-    c.fillText(label, x, top - 9);
+    const hpPct = Math.max(0, p.hp / p.hpMax);
+    const barW = Math.max(64 * z, 70 * this.dpr), barH = 8 * this.dpr;
+    c.textAlign = 'center';
+    c.font = `${13 * this.dpr}px 'Lilita One', sans-serif`;
+    const tw = c.measureText(label).width + 16 * this.dpr;
+    const pillH = 20 * this.dpr;
+    const px = x - tw / 2, py = top - pillH;
+    // pill
+    c.fillStyle = teamColor;
+    c.strokeStyle = '#14182B'; c.lineWidth = 2.5 * this.dpr;
+    roundRect(c, px, py, tw, pillH, 7 * this.dpr);
+    c.fill(); c.stroke();
+    c.fillStyle = '#fff';
+    c.fillText(label, x, py + pillH - 5.5 * this.dpr);
+    // hp bar (ink track, turf fill)
+    const bx = x - barW / 2, by = top + 2 * this.dpr;
+    c.fillStyle = '#14182B';
+    roundRect(c, bx - 2 * this.dpr, by - 2 * this.dpr, barW + 4 * this.dpr, barH + 4 * this.dpr, 5 * this.dpr);
+    c.fill();
+    c.fillStyle = hpPct > 0.25 ? '#6DBB3C' : '#C9371A';
+    if (hpPct > 0) { roundRect(c, bx, by, barW * hpPct, barH, 3 * this.dpr); c.fill(); }
+    // shield sliver (brass)
+    if (p.shield > 0) {
+      c.fillStyle = '#FFC53D';
+      c.fillRect(bx, by - 4 * this.dpr, barW * Math.min(1, p.shield / Math.max(1, p.shieldMax)), 3 * this.dpr);
+    }
     // status icons
     let sx = x - 12 * z;
-    c.font = `${9 * this.dpr}px sans-serif`;
-    if (p.frost) { c.fillText('❄' + p.frost, sx, top + 12); sx += 14 * z; }
-    if (p.burn) { c.fillText('🔥', sx, top + 12); sx += 12 * z; }
-    if (p.poison) { c.fillText('☠', sx, top + 12); }
-    // current actor marker
+    c.font = `${10 * this.dpr}px sans-serif`;
+    if (p.frost) { c.fillText('❄' + p.frost, sx, by + barH + 12 * this.dpr); sx += 14 * z; }
+    if (p.burn) { c.fillText('🔥', sx, by + barH + 12 * this.dpr); sx += 12 * z; }
+    if (p.poison) { c.fillText('☠', sx, by + barH + 12 * this.dpr); }
+    // current actor marker (brass triangle)
     if (p.pid === this.currentPid) {
-      c.fillStyle = '#ffd166';
+      c.fillStyle = '#FFC53D';
+      c.strokeStyle = '#14182B'; c.lineWidth = 2 * this.dpr;
       c.beginPath();
-      const my = top - 24 + Math.sin(time * 5) * 3;
-      c.moveTo(x, my + 8); c.lineTo(x - 6, my); c.lineTo(x + 6, my); c.closePath(); c.fill();
+      const my = py - 10 * this.dpr + Math.sin(time * 5) * 3;
+      c.moveTo(x, my + 9 * this.dpr); c.lineTo(x - 7 * this.dpr, my); c.lineTo(x + 7 * this.dpr, my); c.closePath();
+      c.fill(); c.stroke();
     }
   }
 
@@ -1003,9 +1160,21 @@ export class Game {
 }
 
 const TAUNTS = ['😂', '😱', '🤣', '😤', '🎉', '💀'];
+const QUICK_CHAT = [['GG', 'gg'], ['Nice', 'nice'], ['Oops', 'oops'], ['Chat', 'chat']];
 const BOOM_COLORS = { explosive: '#FFB347', electric: '#5CE1FF', arcane: '#c77dff', impact: '#c9c5dd', fire: '#FF6B35', poison: '#7CB342', frost: '#AEE6FF' };
 
 function ch_h(game) { return game.H; }
+
+function roundRect(c, x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  c.beginPath();
+  c.moveTo(x + r, y);
+  c.arcTo(x + w, y, x + w, y + h, r);
+  c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r);
+  c.arcTo(x, y, x + w, y, r);
+  c.closePath();
+}
 
 function shade(hex, amt) {
   const n = parseInt(hex.slice(1), 16);
