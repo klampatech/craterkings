@@ -214,12 +214,15 @@ class Match {
     this.timer = this.room.turnTime || TURN_TIME;
     this.broadcastState();
     this.startTimer();
-    // notify
-    for (const p of this.players) {
-      if (p.bot) continue;
-      const ws = this.findWs(p.pid);
-      if (ws) send(ws, { t: 'yourTurn', pid: actor.pid, turnTime: this.timer });
-    }
+    // notify — only the ACTOR gets a yourTurn.
+    //
+    // This used to loop over every human player and send each one a `yourTurn`
+    // carrying the ACTOR's pid. The non-acting player was therefore told "it is your
+    // turn", acted on it, and was rejected by handleAction() with "Not your turn".
+    // In a two-human match both players fired at each other on every turn: the real
+    // actor's shot landed, the spoofer's was refused, and the match never settled.
+    const actorWs = this.findWs(actor.pid);
+    if (actorWs) send(actorWs, { t: 'yourTurn', pid: actor.pid, turnTime: this.timer });
     if (actor.bot && this.bots.size) {
       const bot = this.bots.get(actor.pid);
       if (bot) setTimeout(() => {
