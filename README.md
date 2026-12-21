@@ -15,6 +15,17 @@ Open `http://localhost:3702` (or the tailscale URL of the host).
 - `PORT=8080 npm start` to change the port.
 - The server is fully self-contained (no database): static file host + `ws` rooms.
 
+## Documentation
+
+| Document | What it is |
+|---|---|
+| [`docs/BACKLOG.md`](docs/BACKLOG.md) | The playable backlog — every open bug and feature, triaged, with acceptance criteria and file pointers. Start here. |
+| [`docs/specs/controls-and-aiming.md`](docs/specs/controls-and-aiming.md) | Facing, keyboard control and the aiming indicator. |
+| [`docs/specs/abilities.md`](docs/specs/abilities.md) | The per-machine ability set (GunBound borrowings). |
+| [`docs/specs/avatar-machine.md`](docs/specs/avatar-machine.md) | Decoupling the avatar from the machine; cosmetics; the art regeneration plan. |
+| [`docs/specs/matchmaking-and-shop.md`](docs/specs/matchmaking-and-shop.md) | Automatic matchmaking, profiles, gold and the shop. |
+| [`Crater Kings Game Spec (Working Title).md`](./Crater%20Kings%20Game%20Spec%20(Working%20Title).md) | The original design spec. |
+
 ## Screenshots
 
 | | | | |
