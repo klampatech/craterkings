@@ -182,20 +182,38 @@ export function armorMult(armorClass, dmgType, opts = {}) {
 // applies damage through shield; returns {hpLost, shieldLost}
 export function applyDamageChar(p, amount, dmgType, opts = {}) {
   const ch = CHARACTERS[p.char];
+  
+  // Apply base damage multiplier from armor class and frost stacks
   let amt = amount * armorMult(ch.armor, dmgType, { frostStacks: p.frost || 0 });
+  
   let hpLost = 0, shieldLost = 0;
+  
   if (ch.armor === 'Shield' && p.shield > 0) {
-    let shieldDmg = amt * (dmgType === 'arcane' ? (opts.isSS ? 2 : 1.5) : 1);
-    shieldLost = Math.min(p.shield, shieldDmg);
-    p.shield -= shieldLost;
-    amt -= shieldDmg;
+    // For Shield armor, arcane damage gets a special multiplier against the shield
+    const arcaneMultiplier = dmgType === 'arcane' ? (opts.isSS ? 2 : 1.5) : 1;
+    
+    // The multiplier increases the damage the shield must absorb
+    const effectiveShieldDmg = amt * arcaneMultiplier;
+    
+    // The shield absorbs damage up to its capacity
+    const actualShieldDmg = Math.min(p.shield, effectiveShieldDmg);
+    shieldLost = actualShieldDmg;
+    p.shield -= actualShieldDmg;
+    
+    // Reduce the remaining damage by what the shield actually absorbed
+    // But don't let it go negative
+    amt = Math.max(0, amt - actualShieldDmg);
   }
+  
   // Voltaire capacitor: electric restores shield
   if (dmgType === 'electric' && p.shieldMax > 0 && !p.shieldRegen && amt > 0) {
     p.shield = Math.min(p.shieldMax, p.shield + shieldLost + amt * 0.3);
   }
+  
   hpLost = Math.min(p.hp, amt);
   p.hp -= hpLost;
+  
+  // Return total damage actually dealt (shield + HP)
   return { hpLost, shieldLost, total: hpLost + shieldLost };
 }
 

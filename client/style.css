@@ -199,29 +199,28 @@ body.reduce-motion * { animation: none !important; transition: none !important; 
 .world-preview-name { font-family: var(--font-display); font-size: 22px; text-align: center; }
 
 /* ============ ROOM LOBBY (v2) ============ */
-#room { overflow: hidden; }
-.room-wrap { display: flex; flex-direction: column; gap: 16px; height: 100%; box-sizing: border-box; padding: 20px 24px 26px; }
+.room-wrap { display: flex; flex-direction: column; gap: 16px; min-height: 100%; box-sizing: border-box; padding: 20px 24px 26px; }
 .room-head { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex: none; }
 .room-head h1 { font-family: var(--font-display); font-weight: 400; font-size: 40px; margin: 0; }
-.room-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 340px 1fr; grid-template-rows: 100%; gap: 18px; }
+.room-grid { flex: 1; display: grid; grid-template-columns: 1fr 340px 1fr; gap: 18px; }
 .team-card {
   border: 3px solid var(--ink); border-radius: 14px; box-shadow: var(--card-shadow);
-  box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; padding: 16px; min-height: 0; color: #fff;
+  box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; padding: 16px; color: #fff;
 }
 .team-card.red { background: var(--red); }
 .team-card.blue { background: var(--blue); }
 .tc-head { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex: none; }
 .tc-name { font-family: var(--font-display); font-weight: 400; font-size: 28px; margin: 0; }
 .tc-count { font-size: 16px; font-weight: 700; }
-.tc-art { flex: 1; min-height: 0; display: flex; }
-.tc-art img { width: 100%; height: 100%; object-fit: cover; object-position: top; border: 3px solid var(--ink); border-radius: 12px; background: var(--slot-bg); }
-.tc-art .art-empty { width: 100%; display: flex; align-items: center; justify-content: center; border: 3px solid var(--ink); border-radius: 12px; background: var(--slot-bg); color: var(--ink); font-weight: 700; font-size: 18px; }
+.tc-art { flex: 1; position: relative; min-height: 180px; }
+.tc-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; border: 3px solid var(--ink); border-radius: 12px; background: var(--slot-bg); }
+.tc-art .art-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; border: 3px solid var(--ink); border-radius: 12px; background: var(--slot-bg); color: var(--ink); font-weight: 700; font-size: 18px; }
 .tc-players { display: flex; flex-direction: column; gap: 6px; flex: none; }
 .tc-row { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
 .tc-row .tc-pname { font-family: var(--font-display); font-weight: 400; font-size: 26px; margin: 0; }
 .tc-row .tc-badge { background: var(--parchment); color: var(--ink); border-radius: 8px; padding: 3px 12px; font-weight: 700; font-size: 14px; }
 .tc-action { width: 100%; font-size: 26px; min-height: 60px; flex: none; }
-.room-mid { display: flex; flex-direction: column; justify-content: space-between; gap: 10px; padding: 16px; min-height: 0; }
+.room-mid { display: flex; flex-direction: column; justify-content: space-between; gap: 10px; padding: 16px; }
 .rm-top { display: flex; flex-direction: column; gap: 6px; }
 .world-preview { width: 100%; aspect-ratio: 16/9; object-fit: cover; object-position: center; border: 3px solid var(--ink); border-radius: 12px; background: var(--slot-bg); display: block; }
 #roomSettings .row { display: flex; gap: 12px; align-items: center; }

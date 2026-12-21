@@ -30,6 +30,7 @@ await page.evaluateOnNewDocument(() => {
   const OrigWS = window.WebSocket;
   window.WebSocket = function (...args) {
     const ws = new OrigWS(...args);
+    window.__ws = ws; // capture so the test can drive the protocol directly
     ws.addEventListener('message', (ev) => {
       try { const m = JSON.parse(ev.data); window.__wsLog.push({ dir: 'in', t: m.t, m: String(ev.data).slice(0, 160) }); } catch {}
     });
@@ -135,9 +136,13 @@ try {
   await page.evaluate(() => { document.getElementById('crLives').value = '9'; });
   await page.click('#btnDoCreate');
   await page.waitForSelector('#room:not(.hidden)');
-  await page.click('#btnAddBot');
+  // the v2 room screen has no "add bot" button — drive the protocol directly
+  await g(() => window.__ws.send(JSON.stringify({ t: 'addBot' })));
   await sleep(300);
-  await page.click('#btnReady');
+  await page.evaluate(() => {
+    const btn = [...document.querySelectorAll('.tc-action')].find(b => /Choose fighter|Change fighter/.test(b.textContent));
+    if (btn) btn.click();
+  });
   await page.waitForSelector('#select:not(.hidden)');
   await page.evaluate(() => {
     const c = [...document.querySelectorAll('.char-card')].find(c => c.textContent.includes('Mirelle'));

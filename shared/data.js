@@ -148,13 +148,13 @@ export const ITEMS = {
   // --- placed
   fuseStick:     { id:'fuseStick',     name:'Fuse Stick',     kind:'placed', aim:'self', dmg:220, type:'explosive', radius:85,  delay:250, ammo:2, icon:'🧨', fuse:2.5 },
   proxMine:      { id:'proxMine',      name:'Proximity Mine', kind:'placed', aim:'self', dmg:150, type:'explosive', radius:75,  delay:200, ammo:3, icon:'⚙️', proximity:true },
-  sentryTurret:  { id:'sentryTurret',  name:'Sentry Turret',  kind:'placed', aim:'self', dmg:30,  type:'impact',    radius:20,  delay:300, ammo:1, icon:'🗼', ultimate:true, signature:true, turret:true },
+  sentryTurret:  { id:'sentryTurret',  name:'Sentry Turret',  kind:'placed', aim:'self', dmg:30,  type:'electric',  radius:20,  delay:300, ammo:1, icon:'🗼', ultimate:true, signature:true, turret:true },
   idolOfFavor:   { id:'idolOfFavor',   name:'Idol of Favor',  kind:'placed', aim:'self', dmg:0,   type:'arcane',    radius:0,   delay:250, ammo:1, icon:'🗿', signature:true, idol:true },
-  pulseMagnet:   { id:'pulseMagnet',   name:'Pulse Magnet',   kind:'placed', aim:'self', dmg:0,   type:'impact',    radius:0,   delay:250, ammo:2, icon:'🧲', signature:true, magnet:true },
+  pulseMagnet:   { id:'pulseMagnet',   name:'Pulse Magnet',   kind:'placed', aim:'self', dmg:0,   type:'electric',  radius:0,   delay:250, ammo:2, icon:'🧲', signature:true, magnet:true },
   // --- walkers
   woolWalker:    { id:'woolWalker',    name:'Wool Walker',    kind:'walker', aim:'point', dmg:150, type:'explosive', radius:70, delay:300, ammo:2, icon:'🐑', walkSpeed:60 },
   skyWool:       { id:'skyWool',       name:'Sky Wool',        kind:'walker', aim:'point', dmg:140, type:'explosive', radius:65, delay:350, ammo:2, icon:'🎈', fly:true, walkSpeed:90 },
-  burrowFerrets: { id:'burrowFerrets', name:'Burrow Ferrets', kind:'walker', aim:'point', dmg:60,  type:'impact',    radius:45, delay:300, ammo:2, icon:'🦡', count:3, walkSpeed:80 },
+  burrowFerrets: { id:'burrowFerrets', name:'Burrow Ferrets', kind:'walker', aim:'point', dmg:60,  type:'electric',  radius:45, delay:300, ammo:2, icon:'🦡', count:3, walkSpeed:80 },
   spiderlings:   { id:'spiderlings',   name:'Spiderlings',    kind:'walker', aim:'point', dmg:50,  type:'poison',    radius:40, delay:300, ammo:2, icon:'🕷️', count:3, walkSpeed:70, signature:true, poison:true },
   stampedeBeast: { id:'stampedeBeast', name:'Stampede Beast', kind:'walker', aim:'point', dmg:100, type:'explosive', radius:80, delay:400, ammo:1, icon:'🦬', ultimate:true, signature:true, chain:true },
   // --- strikes (aim: point on map)
@@ -172,8 +172,8 @@ export const ITEMS = {
   tunnelDrill:   { id:'tunnelDrill',   name:'Tunnel Drill',   kind:'utility', aim:'none',  util:'drill',   delay:150, ammo:3, icon:'🕳️', signature:true },
   torch:         { id:'torch',         name:'Torch',          kind:'utility', aim:'none',  util:'torch',   delay:150, ammo:3, icon:'🔦' },
   glideCloth:    { id:'glideCloth',    name:'Glide Cloth',    kind:'utility', aim:'none',  util:'glide',   delay:50,  ammo:3, icon:'🪂' },
-  swatBat:       { id:'swatBat',       name:'Swat Bat',       kind:'utility', aim:'none',  util:'bat',     delay:200, ammo:2, icon:'🏏', signature:true, dmg:20, kb:500 },
-  shockProd:     { id:'shockProd',     name:'Shock Prod',     kind:'utility', aim:'none',  util:'prod',    delay:100, ammo:3, icon:'⚡', dmg:25, kb:250 },
+  swatBat:       { id:'swatBat',       name:'Swat Bat',       kind:'utility', aim:'none',  util:'bat',     delay:200, ammo:2, icon:'🏏', signature:true, dmg:20, type:'impact', kb:500 },
+  shockProd:     { id:'shockProd',     name:'Shock Prod',     kind:'utility', aim:'none',  util:'prod',    delay:100, ammo:3, icon:'⚡', dmg:25, type:'electric', kb:250 },
 };
 
 // Standard shots (always available)
