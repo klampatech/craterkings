@@ -324,8 +324,15 @@ Two defects:
 
 ### CK-006 · Free facing — turn to face either direction without spending stamina
 
-**Type** feature · **Priority** P1 · **Size** M · **Source** 3
+**Type** bug · **Priority** **P0** · **Size** M · **Source** 3
 **Spec:** [`specs/controls-and-aiming.md`](specs/controls-and-aiming.md)
+
+> **This is a P0, not a feature.** It was filed as P1 and re-rated after being
+> reproduced. Ten of the twelve characters have `aimDir = 1` — they fire right,
+> forever. In a 1v1 the blue-side player is **physically unable to damage the
+> red-side player**: the shot launches the wrong way. Measured in a two-human
+> score match — 176 turns, 356 shots, **0 damage events**, `winner=undefined`.
+> The match can never end.
 
 #### Problem
 
@@ -339,6 +346,30 @@ Facing is not a player choice today.
   `shared/sim.js:446-453` (the actual launch). For `skitter` and `arachne` that constant
   is `-1` — they fire backward — and for everyone else it is `+1`, forever.
 - So if you end up on the wrong side of the opponent, **there is no way to shoot them.**
+
+#### Reproduced
+
+```
+CHARACTERS.aimDir:  colonel=1 mirelle=1 skitter=-1 trix=1 timber=1 kestrel=1
+                    marlo=1 voltaire=1 juno=1 ori=1 mo=1 arachne=-1
+
+two-human score match, blue side (aimDir=1) firing at the red side:
+  alice: id=p22 turns=176 shots=356 errors=0 gameover=NONE
+  bob:   id=p23 turns=180 shots=356 errors=0 gameover=NONE
+  hp 1150/1150 and 1000/1000 throughout — never took a point of damage
+```
+
+Two separate defects stack here:
+
+1. **The launch uses the wrong field.** `shared/sim.js:447` reads `ch.aimDir`
+   (a per-character constant) instead of `pl.facing` (which the server already
+   sets per team at `server/server.js:144`, `facing: p.team === 'red' ? 1 : -1`).
+   Switching the launch to `pl.facing` alone makes every 1v1 playable.
+2. **The bot's preview is mirrored relative to its own shot.**
+   `server/ai.js:76` previews with `p.facing`, but the server launches with
+   `ch.aimDir`. When a character's `aimDir` disagrees with its `facing`, the bot
+   aims at a trajectory it never takes — which is why the practice match against
+   a bot is world-dependent and flaky.
 
 #### Fix
 
