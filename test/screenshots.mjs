@@ -61,18 +61,19 @@ try {
   await sleep(200);
   await shot('03-create-room');
 
-  // 4. LOBBY — create our own room, add a bot, show the room screen
-  await page.type('#crName', 'Screenshot Demo');
-  await page.select('#crMode', 'score');
-  await page.select('#crSize', '1');
-  await page.click('#btnDoCreate');
+  // 4. LOBBY — create a practice room vs bots, show the room screen
+  await page.click('#btnBackFromCreate');
+  await page.waitForSelector('#menu:not(.hidden)');
+  await page.click('#btnPractice');
   await page.waitForSelector('#room:not(.hidden)');
-  await page.click('#btnAddBot');
   await sleep(500);
   await shot('04-lobby');
 
-  // 5. CHARACTER SELECT grid
-  await page.click('#btnReady');
+  // 5. CHARACTER SELECT grid — click the team's "Choose fighter" action
+  await page.evaluate(() => {
+    const btn = [...document.querySelectorAll('.tc-action')].find(b => /Choose fighter|Change fighter/.test(b.textContent));
+    if (btn) btn.click();
+  });
   await page.waitForSelector('#select:not(.hidden)');
   await sleep(400);
   await shot('05-character-select');

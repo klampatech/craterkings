@@ -15,6 +15,35 @@ function show(name) {
   for (const s of screens) $(s).classList.toggle('hidden', s !== name);
 }
 
+// ---------------------------------------------------------------- background layers (design system v2)
+// Menu shares the title screen's key-art background; the lobby screens
+// (browser/create/room/select/loadout/settings) use the streaming diagonal
+// pattern and results gets falling confetti.
+const BG_DIAG = '<svg aria-hidden="true" width="2400" height="1600" class="bgl-diag"><defs><pattern id="ckpt" width="160" height="160" patternUnits="userSpaceOnUse"><path d="M20 54L14 22L30 36L42 14L54 36L70 22L64 54Z" fill="#14182B"/><path d="M95 100H120Q142 112 120 124H95Z" fill="#14182B"/><circle cx="40" cy="120" r="16" fill="none" stroke="#14182B" stroke-width="6" stroke-dasharray="14 8"/></pattern></defs><rect width="2400" height="1600" fill="url(#ckpt)"/></svg>';
+const BG_CONFETTI = '<svg aria-hidden="true" width="1280" height="900" class="bgl-confetti"><defs><g id="ckcf"><rect x="20" y="30" width="9" height="18" rx="2" fill="#FFC53D" transform="rotate(30 20 30)"/><rect x="90" y="150" width="9" height="18" rx="2" fill="#fff" transform="rotate(-40 90 150)"/><rect x="150" y="60" width="9" height="18" rx="2" fill="#C62F35" transform="rotate(65 150 60)"/><rect x="200" y="200" width="9" height="18" rx="2" fill="#6DBB3C" transform="rotate(15 200 200)"/><rect x="60" y="215" width="9" height="18" rx="2" fill="#8AD4F4" transform="rotate(-20 60 215)"/><rect x="215" y="95" width="9" height="18" rx="2" fill="#FFC53D" transform="rotate(-60 215 95)"/></g></defs><use href="#ckcf" x="0"/><use href="#ckcf" x="320"/><use href="#ckcf" x="640"/><use href="#ckcf" x="960"/><use href="#ckcf" x="20" y="300"/><use href="#ckcf" x="340" y="300"/><use href="#ckcf" x="660" y="300"/><use href="#ckcf" x="980" y="300"/></svg>';
+
+function bgLayer(kind) {
+  const wrap = document.createElement('div');
+  wrap.className = 'bg-fx';
+  if (kind === 'art') wrap.innerHTML = '<img class="bg-art" src="assets/gen/keyart_001.jpg" alt="">';
+  else if (kind === 'diag') wrap.innerHTML = BG_DIAG;
+  else if (kind === 'confetti') wrap.innerHTML = BG_CONFETTI;
+  return wrap;
+}
+
+// screen id -> background kind
+const SCREEN_BG = {
+  menu: 'art', browser: 'diag', createRoom: 'diag', room: 'diag',
+  settings: 'diag', loadout: 'diag', select: 'diag',
+};
+function injectBackgrounds() {
+  for (const [id, kind] of Object.entries(SCREEN_BG)) {
+    const el = $(id);
+    if (!el || el.querySelector('.bg-fx')) continue;
+    el.prepend(bgLayer(kind));
+  }
+}
+
 // ---------------------------------------------------------------- settings
 const SETTINGS_KEY = 'ck_settings';
 let settings = { master: 80, music: 60, effects: 80, shake: true, reduceMotion: false, teamShapes: false };
@@ -219,59 +248,78 @@ function renderRoom() {
   if (!currentRoom) return;
   $('roomTitle').textContent = currentRoom.name + (currentRoom.hasPassword ? ' 🔒' : '');
   renderTeam('teamRed', 'red'); renderTeam('teamBlue', 'blue');
-  const isHost = currentRoom.host === myId;
-  $('btnAddBot').classList.toggle('hidden', !isHost);
-  $('btnStart').classList.toggle('hidden', !isHost);
-  const allPicked = currentRoom.players.every(p => p.char);
-  const humans = currentRoom.players.filter(p => !p.bot);
-  $('btnStart').disabled = !(allPicked && humans.length);
-  $('btnStart').textContent = allPicked ? 'Start match' : 'Players must pick fighters';
-  $('roomStatus').textContent = humans.every(p => p.char)
-    ? (isHost ? 'All fighters picked — start when ready!' : 'Everyone picked. Waiting for the host to start.')
-    : 'Waiting for players to pick fighters';
   const s = m_settings(currentRoom);
+  const worldImg = s.world === 'random' ? ASSET.world('verdant') : ASSET.world(s.world);
+  $('roomWorldPreview').innerHTML = `<img src="${worldImg}" alt="World preview" style="width:100%;height:100%;object-fit:cover;border-radius:9px">`;
   $('roomSettings').innerHTML = [
     ['Mode', modeName(s.mode)], ['Team size', `${s.size}v${s.size}`],
-    ['World', s.world === 'random' ? '🎲 Random' : (WORLDS[s.world]?.name || '?')],
+    ['World', s.world === 'random' ? 'Random' : (WORLDS[s.world]?.name || '?')],
     ['Lives', s.lives], ['Wind', s.wind === false ? 'Off' : 'On'], ['Turn timer', `${s.turnTime || 30} s`],
   ].map(([k, v]) => `<div class="row"><span>${k}</span><b>${v}</b></div>`).join('');
+  // ready / start buttons live in the middle column footer
+  const humans = currentRoom.players.filter(p => !p.bot);
+  const allPicked = humans.length && humans.every(p => p.char);
+  const btn = $('btnReady');
+  btn.textContent = allPicked ? 'Start match' : 'Ready up';
+  btn.disabled = !allPicked;
+  btn.className = 'btn ' + (allPicked ? 'brass' : 'locked') + (allPicked ? ' pulse' : '');
+  btn.style.width = '100%'; btn.style.fontSize = '26px'; btn.style.minHeight = '60px';
+  $('roomStatus').textContent = allPicked
+    ? 'All fighters picked — start when ready!'
+    : 'Choose a fighter to ready up';
 }
 let lastSettings = {};
 function m_settings(room) { return Object.assign({ mode: room.mode, size: room.size, world: room.world, lives: room.lives, wind: room.windOn, turnTime: room.turnTime }, lastSettings); }
 
 function renderTeam(elId, team) {
-  const el = $(elId).querySelector('.team-slots');
-  el.innerHTML = '';
+  const el = $(elId);
   const ps = currentRoom.players.filter(p => p.team === team);
   const me = currentRoom.players.find(p => p.id === myId);
-  const joinBtn = $(elId).querySelector('.join-team-btn');
-  joinBtn.classList.toggle('hidden', !(me && me.team !== team && ps.length < currentRoom.size));
-  for (let i = 0; i < currentRoom.size; i++) {
-    const p = ps[i];
-    const div = document.createElement('div');
-    div.className = 'slot-row';
-    if (p) {
-      const isHost = currentRoom.host === p.id;
-      const ch = p.char ? CHARACTERS[p.char] : null;
-      div.innerHTML = `${ch ? `<img class="face" src="${ASSET.portrait(ch.id)}" alt="">` : '<span class="face-empty">?</span>'}
-        <b>${esc(p.name)}${p.bot ? ' 🤖' : ''}${ch ? ` — ${esc(ch.name.split('"')[0])}` : ''}</b>
-        ${isHost ? '<span class="tag">Host</span>' : ''}${p.ready ? '<span class="tag">Ready</span>' : ''}${p.char ? '<span class="tag">✓</span>' : ''}`;
-      if (currentRoom.host === myId && p.id !== myId) {
-        const kick = document.createElement('span'); kick.className = 'kick'; kick.textContent = '✕';
-        kick.onclick = () => send({ t: 'kick', pid: p.id });
-        div.appendChild(kick);
-      }
-    } else {
-      div.innerHTML = '<span class="face-empty">?</span><b style="color:#8b8874">Open seat</b>';
-    }
-    el.appendChild(div);
+  const isHost = currentRoom.host === myId;
+  let html = `<div class="tc-head"><div class="tc-name">${team === 'red' ? 'Red' : 'Blue'} team</div><b>${ps.length} / ${currentRoom.size}</b></div>`;
+  // art area: the team's picked fighter (first human's pick, else first bot's)
+  const primary = ps.find(p => !p.bot && p.char) || ps.find(p => p.char);
+  html += `<div class="tc-art">${primary ? `<img src="${ASSET.portrait(primary.char)}" alt="">` : '<div class="art-empty">Open seat</div>'}</div>`;
+  html += '<div class="tc-players">';
+  for (const p of ps) {
+    const badge = p.ready ? 'Ready ✓' : (p.char ? 'Picking' : 'Open');
+    html += `<div class="tc-row"><div class="tc-pname">${esc(p.name)}${p.bot ? ' 🤖' : ''}</div><b class="tc-badge">${badge}</b></div>`;
   }
+  for (let i = ps.length; i < currentRoom.size; i++) {
+    html += `<div class="tc-row"><div class="tc-pname" style="color:#8b8874">Open seat</div></div>`;
+  }
+  html += '</div>';
+  el.innerHTML = html;
+  // action button: choose fighter (you, if on this team) / remove bot / join team
+  const action = document.createElement('button');
+  action.className = 'btn tc-action';
+  if (me && me.team === team) {
+    action.classList.add(me.char ? 'brass' : 'brass', 'pulse');
+    action.textContent = me.char ? 'Change fighter' : 'Choose fighter';
+    action.onclick = () => openSelect(null);
+  } else if (me && me.team !== team && ps.length < currentRoom.size) {
+    action.classList.add('parchment');
+    action.textContent = `Join ${team === 'red' ? 'red' : 'blue'}`;
+    action.onclick = () => toast('Teams are assigned when you join — ask the host to move you.');
+  } else if (isHost && ps.some(p => p.bot)) {
+    action.classList.add('parchment');
+    action.textContent = 'Remove bot';
+    const bot = ps.find(p => p.bot);
+    action.onclick = () => send({ t: 'kick', pid: bot.id });
+  } else {
+    action.classList.add('parchment');
+    action.textContent = 'Open seat';
+    action.disabled = true;
+  }
+  el.appendChild(action);
 }
-$('btnReady').onclick = () => { openSelect(null); };
-$('btnAddBot').onclick = () => send({ t: 'addBot' });
-$('btnStart').onclick = () => { send({ t: 'startMatch' }); };
 $('btnLeaveRoom').onclick = () => send({ t: 'leaveRoom' });
-document.querySelectorAll('.join-team-btn').forEach(b => b.addEventListener('click', () => toast('Teams are assigned when you join — ask the host to move you.')));
+$('btnReady').onclick = () => {
+  if (!currentRoom) return;
+  const humans = currentRoom.players.filter(p => !p.bot);
+  const allPicked = humans.length && humans.every(p => p.char);
+  if (allPicked && currentRoom.host === myId) send({ t: 'startMatch' });
+};
 
 function appendChat(m) {
   for (const id of ['chatLog', 'chatLogGame']) {
@@ -549,5 +597,6 @@ handle = function (m) {
 };
 
 // ---------------------------------------------------------------- boot
+injectBackgrounds();
 connect();
 setTitle();
