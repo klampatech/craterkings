@@ -121,6 +121,8 @@ async function fireWeapon(w, aim) {
 try {
   log('== boot ==');
   await page.goto(URL, { waitUntil: 'networkidle0', timeout: 20000 });
+  await page.waitForSelector('#title:not(.hidden)');
+  await page.keyboard.press('Enter'); // dismiss title screen
   await page.waitForSelector('#menu:not(.hidden)');
   await page.type('#nameInput', 'PlayTester');
 
@@ -141,9 +143,11 @@ try {
     const c = [...document.querySelectorAll('.char-card')].find(c => c.textContent.includes('Mirelle'));
     c.click();
   });
-  await page.waitForSelector('#loadoutPicker:not(.hidden)');
-  const pool = await page.$$('.pool-item');
-  for (let i = 0; i < 6; i++) await pool[i].click();
+  await page.click('#btnPickChar');
+  await page.waitForSelector('#loadout:not(.hidden)');
+  await page.evaluate(() => {
+    [...document.querySelectorAll('.pool-item')].filter(b => !b.classList.contains('disabled')).slice(0, 6).forEach(b => b.click());
+  });
   await page.click('#btnSubmitLoadout');
   await page.waitForSelector('#game:not(.hidden)', { timeout: 15000 });
   await sleep(2000);
@@ -344,7 +348,7 @@ try {
   const fin = await getState();
   check('survived 8+ turns of play', turns >= 8 || fin?.over, `turns=${turns} over=${fin?.over}`);
   if (fin?.over) {
-    const goVisible = await page.$eval('#gameOver', el => !el.classList.contains('hidden')).catch(() => false);
+    const goVisible = await page.$eval('#results', el => !el.classList.contains('hidden')).catch(() => false);
     check('game-over screen shown', goVisible);
     await shot('7-gameover');
   } else await shot('7-late');

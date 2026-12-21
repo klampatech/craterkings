@@ -20,6 +20,8 @@ async function shot(name) { await page.screenshot({ path: `/tmp/ck-${name}.png` 
 try {
   log('1. loading', URL);
   await page.goto(URL, { waitUntil: 'networkidle0', timeout: 20000 });
+  await page.waitForSelector('#title:not(.hidden)');
+  await page.keyboard.press('Enter'); // dismiss title screen
   await page.waitForSelector('#menu:not(.hidden)');
   log('   menu visible ✓');
   await shot('1-menu');
@@ -46,11 +48,14 @@ try {
     const c = cards.find(c => c.textContent.includes('Mirelle'));
     c.click();
   });
-  await page.waitForSelector('#loadoutPicker:not(.hidden)', { timeout: 5000 });
+  await page.click('#btnPickChar');
+  await page.waitForSelector('#loadout:not(.hidden)', { timeout: 5000 });
   const poolItems = await page.$$('.pool-item');
   log(`   ${poolItems.length} pool items shown`);
-  // pick first 6
-  for (let i = 0; i < 6; i++) await poolItems[i].click();
+  // pick first 6 enabled
+  await page.evaluate(() => {
+    [...document.querySelectorAll('.pool-item')].filter(b => !b.classList.contains('disabled')).slice(0, 6).forEach(b => b.click());
+  });
   await page.click('#btnSubmitLoadout');
   log('   loadout submitted ✓');
   await shot('4-loadout');
@@ -70,7 +75,7 @@ try {
     while (Date.now() - t0 < 40000) {
       myTurn = await page.evaluate(() => {
         const h = document.getElementById('aimHint');
-        return h && (h.textContent.includes('charge power') || h.textContent.includes('Click a target'));
+        return h && (h.textContent.includes('charge') || h.textContent.includes('Click a target'));
       });
       if (myTurn) break;
       await new Promise(r => setTimeout(r, 400));
@@ -92,8 +97,8 @@ try {
   const hud = await page.evaluate(() => ({
     timeline: document.getElementById('turnTimeline').children.length,
     weapons: document.getElementById('weaponBar').children.length,
-    wind: !!document.getElementById('windArrow'),
-    stats: document.getElementById('myStats').textContent.slice(0, 80),
+    wind: !!document.getElementById('windArrowSvg'),
+    stats: document.getElementById('redTotal').textContent,
     round: document.getElementById('roundBox').textContent,
   }));
   log('   HUD:', JSON.stringify(hud));

@@ -72,7 +72,7 @@ function createRoom(hostWs, opts = {}) {
     id, name: opts.name || `${hostWs.ck.name}'s Room`, host: hostWs.ck.id,
     mode: opts.mode || 'score', size: opts.size || 1, world: opts.world || 'random',
     locked: !!opts.locked, pw: opts.pw || null, lives: opts.lives ?? 3, windOn: opts.windOn !== false,
-    turnTime: TURN_TIME, channel: opts.channel || 'casual', slots: new Map(), match: null, createdAt: now(),
+    turnTime: Math.max(10, Math.min(90, +opts.turnTime || TURN_TIME)), channel: opts.channel || 'casual', slots: new Map(), match: null, createdAt: now(),
   };
   rooms.set(id, room);
   return room;
@@ -389,6 +389,15 @@ class Match {
 
     clearTimeout(this.timerHandle);
     const timeSpent = Math.min(60, (now() - this.turnStart) / 1000);
+
+    if (action.kind === 'pass') {
+      // skip turn: no action, small delay penalty like spending time
+      me.actedThisRound = true;
+      me.due += 10 * Math.min(30, timeSpent);
+      this.broadcastState();
+      this.beginTurn();
+      return;
+    }
 
     // validate offensive
     if (action.kind === 'shot') {
@@ -726,11 +735,12 @@ function handle(ws, m) {
       // auto-pick loadout if user hasn't yet; they must select, then host start
       break;
     }
-    case 'move': case 'shot': case 'ss': case 'item': {
+    case 'move': case 'shot': case 'ss': case 'item': case 'pass': {
       const room = ws.ck.room;
       if (!room?.match) break;
       let action;
-      if (m.t === 'move') action = { kind: 'move', dir: m.dir, steps: m.steps };
+      if (m.t === 'pass') action = { kind: 'pass' };
+      else if (m.t === 'move') action = { kind: 'move', dir: m.dir, steps: m.steps };
       else if (m.t === 'shot' && m.shot === 'ss') action = { kind: 'ss', angle: +m.angle || 0.6, power: +m.power || 60, targetX: m.targetX };
       else if (m.t === 'shot') action = { kind: 'shot', shot: m.shot === 's2' ? 's2' : 's1', angle: +m.angle || 0.6, power: +m.power || 50 };
       else if (m.t === 'ss') action = { kind: 'ss', angle: +m.angle || 0.6, power: +m.power || 60, targetX: m.targetX };

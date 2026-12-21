@@ -36,8 +36,12 @@ const g = (fn, ...a) => page.evaluate(fn, ...a);
 async function shot(name) { await page.screenshot({ path: OUT + name + '.png' }); console.log('  📸', name); }
 
 try {
-  // 1. MENU
+  // 1. TITLE + MENU
   await page.goto(BASE, { waitUntil: 'networkidle0', timeout: 20000 });
+  await page.waitForSelector('#title:not(.hidden)');
+  await sleep(600);
+  await shot('00-title');
+  await page.keyboard.press('Enter');
   await page.waitForSelector('#menu:not(.hidden)');
   await page.type('#nameInput', 'CraterKing');
   await sleep(300);
@@ -73,15 +77,18 @@ try {
   await sleep(400);
   await shot('05-character-select');
 
-  // 6. LOADOUT picker — pick a character to reveal the item pool
+  // 6. LOADOUT picker — pick a character, then the loadout screen
   await page.evaluate(() => [...document.querySelectorAll('.char-card')].find(c => c.textContent.includes('Mirelle')).click());
-  await page.waitForSelector('#loadoutPicker:not(.hidden)');
+  await sleep(300);
+  await page.click('#btnPickChar');
+  await page.waitForSelector('#loadout:not(.hidden)');
   await sleep(300);
   await shot('06-loadout');
 
   // 7-10. GAME states — submit loadout, start the match
-  const pool = await page.$$('.pool-item');
-  for (let i = 0; i < 6; i++) await pool[i].click();
+  await page.evaluate(() => {
+    [...document.querySelectorAll('.pool-item')].filter(b => !b.classList.contains('disabled')).slice(0, 6).forEach(b => b.click());
+  });
   await page.click('#btnSubmitLoadout');
   await page.waitForSelector('#game:not(.hidden)', { timeout: 15000 });
   await sleep(1800);
