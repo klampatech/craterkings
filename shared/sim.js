@@ -461,8 +461,14 @@ export function runAction(ctx, pl, action) {
 
   // all offensive actions: settle player first
   if (!pl.airborne) { pl.y = surfaceY(t, pl.x); }
-  const originX = pl.x + ch.aimDir * 26, originY = pl.y - 34;
-  const facing = ch.aimDir;
+  // The shot leaves the PLAYER's aim direction, not the character's constant.
+  // `ch.aimDir` is a per-character constant: 10 of the 12 fighters carry +1, so
+  // they fire right forever. In a 1v1 the blue-side player was then physically
+  // unable to damage the red-side player — the shot launched the wrong way.
+  // The server seeds `aimDir` from the player's team and the `face` action lets
+  // the player change it mid-turn (see CK-006).
+  const facing = pl.aimDir ?? ch.aimDir;
+  const originX = pl.x + facing * 26, originY = pl.y - 34;
 
   const launch = (opts) => {
     const sp = powerToSpeed(opts.power ?? 60);
@@ -530,7 +536,7 @@ function runSS(ctx, pl, action, K) {
   const { launch, doShot, originX, originY } = K;
   const aim = action.angle ?? 0.6;
   const power = action.power ?? 60;
-  const facing = ch.aimDir;
+  const facing = pl.aimDir ?? ch.aimDir;
   const wa = facing === 1 ? -aim : Math.PI + aim; // world angle
   const ssId = ch.ss.id;
   const mk = (o) => projsOut(ctx, [Object.assign(makeProj({ x: originX, y: originY, srcPid: pl.pid }), o)]);
@@ -691,7 +697,7 @@ function runItem(ctx, pl, it, action, K) {
         color: it.color || '#FFB347', kb: it.kb,
       };
       if (it.hitscan) {
-        const facing = CHARACTERS[pl.char].aimDir;
+        const facing = pl.aimDir ?? CHARACTERS[pl.char].aimDir;
         const wa = facing === 1 ? -(action.angle ?? 0.4) : Math.PI + (action.angle ?? 0.4);
         for (let s = 0; s < (it.shots || 1); s++) {
           hitscan(ctx, pl, wa + (s - 0.5) * 0.1, it.dmg, it.type, false);

@@ -142,6 +142,12 @@ class Match {
       frost: 0, burn: 0, poison: 0,
       x: this.spawns[i].x, y: this.spawns[i].y, vx: 0, vy: 0,
       grounded: true, airborne: false, facing: p.team === 'red' ? 1 : -1,
+      // The aim direction is the PLAYER's, not the character's constant. It seeds
+      // from the team so both sides can hit from the first shot, and the `face`
+      // action changes it mid-turn. `ch.aimDir` is deliberately NOT used here:
+      // 10 of the 12 characters carry +1, which made the blue side unable to
+      // damage the red side at all (CK-006).
+      aimDir: p.team === 'red' ? 1 : -1,
       alive: true, glide: false, boost: false,
       loadout: Array.isArray(p.loadout)
         ? Object.fromEntries(p.loadout.map(id => [id, ITEMS[id]?.ammo ?? 3]))
@@ -355,7 +361,7 @@ class Match {
           hp: Math.max(0, Math.round(q.hp)), hpMax: q.hpMax, shield: Math.round(q.shield), shieldMax: q.shieldMax,
           frost: q.frost, burn: q.burn, poison: q.poison,
           x: Math.round(q.x), y: Math.round(q.y), grounded: q.grounded, alive: q.alive,
-          facing: q.facing, stamina: CHARACTERS[q.char].stamina,
+          facing: q.facing, aimDir: q.aimDir ?? q.facing, stamina: CHARACTERS[q.char].stamina,
           lives: q.lives, beaconScore: q.beaconScore || 0,
           ssReady: q.ssReady, due: q.due, loadout: q.loadout,
         })),
@@ -378,6 +384,17 @@ class Match {
     if (this.phase !== 'play' || this.over) return;
     if (this.currentPid !== slot.id) return send(ws, { t: 'error', msg: 'Not your turn' });
 
+    if (action.kind === 'face') {
+      // Turning is free in stamina — only moving costs stamina. It costs a small
+      // delay so it is not free in the delay economy (CK-006).
+      me.facing = action.dir >= 0 ? 1 : -1;
+      me.aimDir = me.facing;
+      me.turnDelay = (me.turnDelay || 0) + 15;
+      this.broadcast({ t: 'events', events: [{ k: 'face', pid: me.pid, dir: me.facing }], replayOnly: true });
+      this.broadcastState();
+      return;
+    }
+
     if (action.kind === 'move') {
       // movement is part of the turn; does not end it
       const ch = CHARACTERS[me.char];
@@ -385,7 +402,8 @@ class Match {
       if ((me.turnMoves || 0) + steps > ch.stamina) return send(ws, { t: 'error', msg: 'No stamina left this turn' });
       const ctx = this.ctx();
       runAction(ctx, me, { kind: 'move', dir: action.dir, steps });
-      me.facing = action.dir >= 0 ? 1 : -1;
+      // Moving no longer changes where you face. You face first, then move —
+      // otherwise a step would undo the turn you just made (CK-006).
       me.turnDelay = (me.turnDelay || 0) + 30 * steps;
       me.turnMoves = (me.turnMoves || 0) + steps;
       this.broadcast({ t: 'events', events: ctx.events, replayOnly: true });
@@ -487,7 +505,7 @@ class Match {
       t: 'shot',
       action: { kind: action.kind, shot: action.shot, item: action.item, pid: me.pid },
       events: ctx.events,
-      players: this.players.map(q => ({ pid: q.pid, hp: Math.max(0, Math.round(q.hp)), shield: Math.round(q.shield), x: Math.round(q.x), y: Math.round(q.y), alive: q.alive, frost: q.frost, burn: q.burn, poison: q.poison, grounded: q.grounded, beaconScore: q.beaconScore || 0 })),
+      players: this.players.map(q => ({ pid: q.pid, hp: Math.max(0, Math.round(q.hp)), shield: Math.round(q.shield), x: Math.round(q.x), y: Math.round(q.y), alive: q.alive, frost: q.frost, burn: q.burn, poison: q.poison, grounded: q.grounded, beaconScore: q.beaconScore || 0, facing: q.facing, aimDir: q.aimDir ?? q.facing })),
       wind: this.wind, objects: this.objects.map(o => ({ id: o.id, kind: o.kind, x: o.x, y: o.y, w: o.w, owner: o.owner })),
       drones: this.drones || null,
     };
@@ -741,11 +759,12 @@ function handle(ws, m) {
       // auto-pick loadout if user hasn't yet; they must select, then host start
       break;
     }
-    case 'move': case 'shot': case 'ss': case 'item': case 'pass': {
+    case 'move': case 'face': case 'shot': case 'ss': case 'item': case 'pass': {
       const room = ws.ck.room;
       if (!room?.match) break;
       let action;
       if (m.t === 'pass') action = { kind: 'pass' };
+      else if (m.t === 'face') action = { kind: 'face', dir: m.dir >= 0 ? 1 : -1 };
       else if (m.t === 'move') action = { kind: 'move', dir: m.dir, steps: m.steps };
       else if (m.t === 'shot' && m.shot === 'ss') action = { kind: 'ss', angle: +m.angle || 0.6, power: +m.power || 60, targetX: m.targetX };
       else if (m.t === 'shot') action = { kind: 'shot', shot: m.shot === 's2' ? 's2' : 's1', angle: +m.angle || 0.6, power: +m.power || 50 };
