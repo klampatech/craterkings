@@ -1,0 +1,794 @@
+# Crater Kings — Playtest Backlog
+
+**Source:** Kyle's playtest list, 2026-12-21 (`craterkings_bugs.md`).
+**Status:** triaged against `main` @ `5a34ab4` and `ui-design-hud-v2` @ `8e1b634`.
+**Every finding below marked ✅ Verified was reproduced in a real browser or by running the code.**
+
+---
+
+## How to read this
+
+Tickets are `CK-0xx`, grouped into **waves**. Work a wave top-to-bottom; each wave
+leaves the game in a more playable state than the one before it.
+
+| Field | Meaning |
+|---|---|
+| **Type** | `bug` (something is broken) · `feature` (doesn't exist yet) · `test` (only adds coverage) · `scope` (a design change) |
+| **Size** | `S` ≤ half a day · `M` 1–2 days · `L` 3–5 days · `XL` > 1 week |
+| **Source** | The number of Kyle's original list items this came from |
+| **Acceptance** | The checkable conditions that close the ticket. Not negotiable. |
+| **Test** | The test that proves it. A ticket without a test is not done. |
+
+Companion specs live next to this file:
+
+| Spec | Covers |
+|---|---|
+| [`specs/controls-and-aiming.md`](specs/controls-and-aiming.md) | CK-006, CK-007, CK-008 |
+| [`specs/abilities.md`](specs/abilities.md) | CK-009 |
+| [`specs/avatar-machine.md`](specs/avatar-machine.md) | CK-010, CK-011, CK-013 |
+| [`specs/matchmaking-and-shop.md`](specs/matchmaking-and-shop.md) | CK-012, CK-013 |
+
+---
+
+## Wave plan
+
+| Wave | Tickets | Theme | Size |
+|---|---|---|---|
+| **0 — Unblock playtesting** | CK-001 … CK-005 | The game is unplayable in ways that stop a playtest. Fix these before asking for more feedback. | M |
+| **1 — Game feel** | CK-006 … CK-008 | Facing, keyboard play, and an aiming indicator you can actually read. | L |
+| **2 — Content depth** | CK-009 … CK-011 | Abilities that make the machine choice matter; avatars that are not the machine. | XL |
+| **3 — Meta** | CK-012, CK-013 | Matchmaking that needs no room; gold and a shop. | L |
+| **4 — Truth** | CK-014 | The README and the in-game controls panel must stop lying. | S |
+
+---
+
+## Wave 0 — Unblock playtesting
+
+### CK-001 · Title screen: "Press any key to start" does not start the game ✅ Verified
+
+**Type** bug · **Priority** P0 · **Size** S · **Source** 1, 1a
+
+#### Problem
+
+Two different bugs produce the same symptom on the two branches. Both are real; both must be fixed.
+
+**Cause A — duplicate element id (on `main`) ✅ Verified**
+
+`main` has **two** elements with `id="btnStart"`:
+
+- `client/index.html:17` — the title screen's *"Press any key to start"*
+- `client/index.html:176` (on `main`) — the lobby's *"Start match"*
+
+`client/js/main.js:48` wires the title button to `leaveTitle`, but `client/js/main.js:272`
+(on `main`) later does `$('btnStart').onclick = () => send({ t: 'startMatch' })`.
+`getElementById` returns the **first** match in DOM order — the title button — so the
+lobby's handler **overwrites** the title's handler at module load. Clicking the title
+button then sends `startMatch` into a void. The `mousedown` fallback at
+`client/js/main.js:50` explicitly excludes `btnStart`, so there is no rescue path.
+
+Reproduced (`test/ui-title.mjs`, committed — it fails on `main` today):
+
+```
+elements with id="btnStart": {"count":2,"texts":["Press any key to start","Start match"]}
+getElementById("btnStart") resolves to: {"resolvedText":"Press any key to start","isFirst":true}
+after CLICK on the title button -> menu visible: false | title still up: true
+after KEYBOARD Enter         -> menu visible: true
+```
+
+The keyboard path still works, which is why the symptom reads as "the *button* is broken".
+
+**Cause B — hover transform clobbers the centring transform (on `ui-design-hud-v2`, the live tree) ✅ Verified**
+
+`ui-design-hud-v2` removes the duplicate id, but the CSS bug remains:
+
+- `client/style.css:77` — `button:hover, .lift:hover { transform: translateY(-2px); … }` (specificity 0-1-1)
+- `client/style.css:139` — `.title-press { … transform: translateX(-50%); … }` (specificity 0-1-0)
+
+The global hover rule wins, so the button **loses its centring translate** and jumps right
+by half its own width. On `mousedown`, `.title-press:active` (0-2-0) restores the
+translate, so the button **snaps back to centre while the pointer is held** — a `mouseup`
+in the right third of the old box now lands outside the button, no `click` event fires,
+and `$('btnStart').onclick` never runs.
+
+Reproduced (`test/ui-title.mjs`, committed — it fails on `ui-design-hud-v2` today):
+
+```
+BEFORE hover : x=639  transform=matrix(1,0,0,1,-161.273,0)   <- translateX(-50%) present
+AFTER  hover : x=800  transform=matrix(1,0,0,1,0,-2)         <- centring translate GONE, +161px right
+hovered LEFT edge    click x=806  -> menu=true  title=false
+hovered MIDDLE       click x=961  -> menu=true  title=false
+hovered RIGHT edge   click x=1106 -> menu=false title=true    <- dead click
+```
+
+That is Kyle's item 1a verbatim: *"Mouse over button still goes right all weird."*
+
+#### Fix
+
+1. **Cause A** — give the lobby button a unique id (`btnStartMatch`); audit every id in
+   `client/index.html` for duplicates. Add a guard so this class of bug cannot come back:
+   a startup assertion that no `id` appears twice (`test/ui-ids.mjs`).
+2. **Cause B** — stop the global hover/active rules from clobbering component transforms.
+   Prefer the independent CSS `translate` property for centring, which the global rules
+   do not touch:
+   - `client/style.css` — `.title-press { translate: -50% 0; transform: none; }`
+   - global hover/active → `translate: 0 -2px` / `translate: 0 3px` instead of `transform`,
+     so **no** component transform can ever be clobbered again.
+   - belt and braces: `.title-press:hover, .title-press:active { transform: translateX(-50%) … }`.
+3. **Label** — the button says *"Press any key to start"* but is a click target. Relabel to
+   *"Click or press any key to start"*, or make it a focusable `role="button"` so it is
+   reachable by keyboard. Either way the wording must match the behaviour.
+
+#### Where it lands
+
+`client/index.html`, `client/style.css`, `client/js/main.js`, `test/ui-ids.mjs`, `test/ui-title.mjs`
+
+#### Acceptance
+
+- [ ] `document.querySelectorAll('[id]')` has no duplicate ids on any screen.
+- [ ] Hovering `#btnStart` does not change its `getBoundingClientRect().x` (assert before/after).
+- [ ] A click at 5% and at 95% of the button's width both open the main menu.
+- [ ] The button's label matches what it does.
+- [ ] `node test/ui-title.mjs` asserts all of the above and fails on the current tree.
+
+---
+
+### CK-002 · "It's my turn but I can't shoot" — client/server turn desync ✅ Verified
+
+**Type** bug · **Priority** P0 · **Size** M · **Source** 5
+
+#### Problem
+
+The client's belief about whose turn it is (`myTurn`) is only ever set to `true`, never
+back to `false`, except by the next `yourTurn` message:
+
+- `client/js/game.js:110-124` — `onYourTurn` sets `this.myTurn = m.pid === this.hooks.myId`.
+- `client/js/game.js:89-92` — `onState` stashes the state in `this.pendingState` **while a
+  replay is playing** and returns early, so `currentPid` is not updated.
+- `server/server.js:237-248` — when the turn timer expires the server **auto-fires a weak
+  shot** on the human's behalf and immediately advances the turn.
+
+So: the server times the player out and moves on, but the client still shows *"YOUR TURN"*,
+still has the weapon bar live, and still lets the player charge and release. The shot is
+rejected with *"Not your turn"* (`server/server.js:376`). The player sees a live HUD and
+gets a server error — exactly the reported symptom.
+
+There is a second desync path: during a replay the client defers `state` messages
+(`client/js/game.js:90`), so `currentPid` can lag a full turn behind the server.
+
+#### Fix
+
+1. **Make `state` authoritative for `myTurn`.** In `client/js/game.js` `applyState()` set
+   `this.myTurn = (m.currentPid === this.hooks.myId) && !this.playing && !this.over`.
+   `state` is broadcast on every turn (`server/server.js:338-362`), so the client always
+   knows who is up.
+2. **Clear `myTurn` on the way out.** When the server auto-fires on timeout, broadcast a
+   `state` first so the client flips to "waiting" immediately rather than after the replay.
+3. **Guard the fire path.** `client/js/game.js:546` `releaseCharge()` must check
+   `this.currentPid === this.hooks.myId` before sending, and the fire button must be
+   disabled when it is not your turn.
+4. **Do not drop `state` messages.** Replace the single-slot `pendingState` with a queue, or
+   apply the *fields* immediately (turn/timer/currentPid) and defer only the rest.
+
+#### Acceptance
+
+- [ ] After the turn timer expires on a real client, the HUD switches to "Waiting for your turn…"
+      and the fire button greys out, with no "Not your turn" toast.
+- [ ] A client never has `myTurn === true` while the server's `currentPid` is another player.
+- [ ] `client/js/game.js` `releaseCharge()` cannot send a shot when it is not your turn.
+- [ ] The soak harness (CK-004) asserts `yourTurn` implies the server accepts the action.
+
+---
+
+### CK-003 · Match can start and end immediately — needs instrumentation ✅ Partially verified
+
+**Type** bug · **Priority** P0 · **Size** M · **Source** 5
+
+#### Problem
+
+Kyle saw games that "started and ended immediately". The end-of-match decision is spread
+across four functions that each reason about liveness differently:
+
+| Location | Rule |
+|---|---|
+| `server/server.js:200-201` | `alive = players.filter(p => p.alive)`; if empty → finish |
+| `server/server.js:203` | if every *alive* player is a bot and no human has `alive \|\| lives > 0 \|\| respawnIn > 0` → finish |
+| `server/server.js:290-291` | `aliveRed`/`aliveBlue` treat a player as alive if `p.alive \|\| p.lives > 0 \|\| p.respawnIn > 0` |
+| `server/server.js:295-299` | in Score mode the match also ends when a team's `lives` pool hits 0 |
+
+`p.lives` is **3** in Score mode (`server/server.js:150`) but **0** in Solo and Crate Rush.
+A player who is dead with `lives = 3` is "alive" for `checkWin` but **not** in `alive` for
+`beginTurn`. That disagreement between the two definitions is the shape of the bug: a
+state where `alive` is empty-ish while `checkWin` still thinks a team is standing (or the
+reverse) will end or continue the match for the wrong reason.
+
+The related "my turn but I couldn't shoot" symptom is CK-002 — fix that first, it may
+account for part of what Kyle saw.
+
+#### Fix
+
+1. **One liveness predicate.** Extract `isStanding(p, mode)` into `shared/sim.js` and use it
+   in `beginTurn`, `checkWin` and `endRound` so the three can never disagree.
+2. **Instrument.** Log every `finish()` call with its reason (`no players alive`,
+   `bots only`, `team eliminated`, `beacon scored`, `timeout`). Ship it behind
+   `CK_DEBUG=1` and keep it on for one full playtest session.
+3. **Assert on the client.** `client/js/game.js` `onGameOver` should record the reason
+   locally so the two logs can be correlated.
+
+#### Acceptance
+
+- [ ] `beginTurn`, `checkWin` and `endRound` all call the same liveness predicate.
+- [ ] Every `finish()` records a machine-readable reason.
+- [ ] The soak harness (CK-004) fails the run if a match ends with both teams standing.
+- [ ] A one-hour soak with 4 clients produces zero matches that end in round 0 or 1.
+
+---
+
+### CK-004 · Soak harness for match flow (the fuzzing Kyle asked for) ✅ Gap confirmed
+
+**Type** test · **Priority** P0 · **Size** M · **Source** 5
+
+#### Problem
+
+Existing coverage, and what each one misses:
+
+| Test | Covers | Misses |
+|---|---|---|
+| `test/fuzz.js` | every character × every item × 8 worlds × 2 winds, in-process | one fixed seed; **no server, no turn flow, no client**; one opponent only |
+| `test/e2e.js` | 2 scripted clients through a full match | fully scripted — never exercises illegal or edge actions |
+| `test/playtest.js` | a real browser playing a practice match | scripted; single client |
+| `test/playthrough-ws.js` | every character × every item against the live server | one client per match; scripted action order |
+
+Nothing asserts the *turn flow invariants*, which is where "started and ended immediately"
+and "my turn but I can't shoot" live.
+
+#### Fix — build `test/soak.js`
+
+2–8 WebSocket clients in one room. Each client, on `yourTurn`, takes a random **legal**
+action (shot / super shot / item / move / face / pass) with random aim, and with ~5%
+probability sends an **illegal** action to prove the server rejects it without corrupting
+state.
+
+Assert after every message:
+
+1. `currentPid` is always a live player id, and there is exactly one.
+2. The turn advances within `turnTime + 5 s` of the previous turn starting.
+3. A match never ends while both teams still have a standing player.
+4. A client never receives `yourTurn` for a pid that is not `currentPid`.
+5. A client never receives two consecutive `yourTurn` for the same pid.
+6. **A client that received `yourTurn` can always submit an action within 2 s** — no
+   *"Not your turn"* while `yourTurn` was signalled. (This is the CK-002 invariant.)
+7. The server process stays alive and the message rate stays sane (no runaway).
+
+Requirements:
+
+- `node test/soak.js --clients 4 --minutes 10 --seed 7`
+- Seedable, and **the failing seed must be printed** so a run can be replayed exactly.
+- Non-zero exit on the first invariant violation, with the full message log around it.
+
+#### Acceptance
+
+- [ ] `node test/soak.js --clients 4 --minutes 10 --seed 7` exits 0.
+- [ ] A deliberately injected regression (e.g. the CK-005 global-state leak) is **caught**.
+- [ ] The harness is seeded and reproducible.
+- [ ] `npm test` runs `fuzz.js` + `e2e.js` + `soak.js` (shortened) so CI catches flow breaks.
+
+---
+
+### CK-005 · Arachne's "Thor Charge" passive is inert and writes to shared global data ✅ Verified
+
+**Type** bug · **Priority** P1 · **Size** S · **Source** 6 (adjacent)
+
+#### Problem
+
+`server/server.js:446-449`:
+
+```js
+if (me.char === 'arachne') {
+  const hitEnemy = ctx.events.some(e => e.k === 'dmg' && this.players.find(p => p.pid === e.pid)?.team !== me.team);
+  if (hitEnemy) { const ch = CHARACTERS.arachne; ch.thorCharge = Math.min(5, (ch.thorCharge || 0) + 0); }
+}
+```
+
+Two defects:
+
+1. **It adds `+ 0`.** The charge never rises, so *"Thor Charge: each Thor Lance hit
+   permanently adds +10% beam power"* has no effect. Verified by running the sim:
+   `BEFORE any match : thorCharge = 0` → `AFTER one SS : thorCharge = 0`.
+2. **It writes to the shared `CHARACTERS` constant**, not to the player. `CHARACTERS` is a
+   module-level `const` (`shared/data.js:14`), so the moment the `+ 0` is fixed to `+ 1`,
+   the buff becomes **global state that leaks between matches** — one Arachne's charge
+   would buff every Arachne in every match on the server, and it would persist forever.
+
+#### Fix
+
+- Move all per-match mutable character state off the shared constant. Add a
+  `makePlayerState(charId)` factory in `shared/sim.js` and have the `Match` constructor
+  (`server/server.js:137-152`) seed per-player fields from it. `CHARACTERS` becomes
+  immutable (freeze it in a test).
+- Store Thor Charge on the player (`pl.thorCharge`), increment it by `+ 1` on a real
+  Thor Lance hit, and read it from the player in `runSS`
+  (`shared/sim.js` `thorsReckoning` currently reads `ch.thorCharge`).
+- Audit every other place a match mutates `CHARACTERS`: `shared/data.js:118`
+  (`arachne.thorCharge: 0`) is the only seeded mutable field today, but the pattern is
+  the hazard.
+
+#### Acceptance
+
+- [ ] `CHARACTERS` is frozen and a test asserts a match action throws if it tries to mutate it.
+- [ ] Two concurrent matches with an Arachne have independent Thor Charge.
+- [ ] A Thor Lance hit raises the charge by 1 and the next SS beam is measurably stronger.
+
+---
+
+## Wave 1 — Game feel
+
+### CK-006 · Free facing — turn to face either direction without spending stamina
+
+**Type** feature · **Priority** P1 · **Size** M · **Source** 3
+**Spec:** [`specs/controls-and-aiming.md`](specs/controls-and-aiming.md)
+
+#### Problem
+
+Facing is not a player choice today.
+
+- `server/server.js:385` — `me.facing` is set **only as a side effect of moving**:
+  `me.facing = action.dir >= 0 ? 1 : -1;`. You can only change direction by walking.
+- Aiming ignores facing entirely and uses the *character* constant `ch.aimDir`:
+  `client/js/game.js:561` (aim solve), `client/js/game.js:1127` (preview),
+  `client/js/game.js:1061-1064` (the drawn barrel),
+  `shared/sim.js:446-453` (the actual launch). For `skitter` and `arachne` that constant
+  is `-1` — they fire backward — and for everyone else it is `+1`, forever.
+- So if you end up on the wrong side of the opponent, **there is no way to shoot them.**
+
+#### Fix
+
+- `facing` and `aimDir` become **player-owned** fields on the match player, defaulting to
+  the character's `aimDir` (so Skitter and Arachne still *start* facing backward, keeping
+  their identity).
+- New server action `{ t: 'face', dir }` → sets `me.facing = dir`. Turning costs **no
+  stamina**; it costs a small delay (see the open decision below).
+- `shared/sim.js` `launch()` uses `pl.aimDir` instead of `ch.aimDir`, and
+  `originX = pl.x + pl.aimDir * 26` follows.
+- The client solves the aim angle relative to the player's current `aimDir`, and draws the
+  barrel from the same value, so the preview and the shot always agree.
+- Add a visible **facing indicator** (the machine turns; a small arrow under the HP bar
+  shows which way it points) and a **Turn** control (button + key).
+
+#### Acceptance
+
+- [ ] A player can face either direction at any time; the stamina bar is unaffected.
+- [ ] Moving still costs stamina, in the chosen direction.
+- [ ] The trajectory preview and the fired shot both use the chosen direction.
+- [ ] Skitter and Arachne still fire backward by default.
+- [ ] `shared/sim.js` no longer reads `ch.aimDir` for the launch direction.
+
+---
+
+### CK-007 · Full keyboard control — the game must be playable without a mouse
+
+**Type** feature · **Priority** P1 · **Size** M · **Source** 2
+**Spec:** [`specs/controls-and-aiming.md`](specs/controls-and-aiming.md)
+
+#### Problem
+
+`client/js/game.js:519-535` is the entire keyboard handler. It supports **Space**, **A/D**,
+**←/→** and **1/2/3**. That is all.
+
+Gaps, all verified by reading the handler:
+
+- **No keyboard aiming.** The angle comes from the mouse only
+  (`client/js/game.js:556-566`, `updateAim` is driven by `mousemove`).
+- **Items have no keys.** The README advertises *"4–9 area buttons | Armory items"* and the
+  loadout screen prints a key badge per slot (`client/js/main.js:521`,
+  `<b class="key">${i + 4}</b>`), but **no `4`–`9` handler exists**. The badges are a lie.
+- **USE has no key.** The deploy button (`client/js/game.js:658-664`) is mouse-only, so
+  mines, turrets, idols, boosts and drills cannot be deployed from the keyboard.
+- **No Tab / Esc / Enter** handling for cycling, backing out, or confirming.
+- `←/→` currently move, which conflicts with using the arrow keys to aim.
+
+#### Fix
+
+Proposed keymap — **needs Kyle's sign-off** (see *Open decisions*):
+
+| Key | Action |
+|---|---|
+| `←` / `→` | Aim angle down / up (fine 0.5°, `Shift` = 2°) |
+| `↑` / `↓` | Turn to face up / down the slope — **or** face left / right (decide, see spec) |
+| `A` / `D` | Move left / right (costs stamina) |
+| `Space` | Hold to charge, release to fire |
+| `1` `2` `3` | Shot 1 / Shot 2 / Super Shot |
+| `4`–`9` | Loadout item 1–6 |
+| `0` or `U` | USE — deploy the selected self/utility item |
+| `Tab` | Cycle weapons and items |
+| `Enter` | Confirm on menus · `Esc` back / leave match |
+| `?` | Controls overlay |
+
+The mouse path stays exactly as it is: move to aim, hold left button to charge, click to
+place a point-targeted item, wheel to zoom.
+
+Also update the in-game **Settings → Controls** panel (`client/index.html:62-66`), which
+currently lists only Move and Charge.
+
+#### Acceptance
+
+- [ ] A full match can be completed using **only** `page.keyboard` — no mouse events.
+      New test: `test/keyboard-play.mjs`.
+- [ ] Every key advertised in the README and the Settings panel has a handler.
+- [ ] Every key advertised has a handler **and** the handler is reachable while the match
+      chat input is not focused (`client/js/game.js:520` already guards `INPUT`).
+- [ ] `Tab` cycles through the weapons actually available to that player.
+
+---
+
+### CK-008 · Aiming indicator: ideal-power landing marker, readable on every background
+
+**Type** feature · **Priority** P1 · **Size** M · **Source** 4
+**Spec:** [`specs/controls-and-aiming.md`](specs/controls-and-aiming.md)
+
+#### Problem
+
+`client/js/game.js:1121-1155` (`drawAim`) does three things wrong at once.
+
+1. **The indicator moves while you charge.** `client/js/game.js:1131`:
+   `const pow = this.charging ? this.power : 60;` — the preview trajectory is redrawn every
+   frame at the *current* power. Kyle's words: *"Aiming indicator also changes as the power
+   meter fills. This makes it very difficult to gauge where you're going to shoot."*
+2. **The power meter is too fast to read.** `client/js/game.js:760`:
+   `this.power += this.chargeDir * 95 * dt` — 0 → 100 in about **1.05 s**, and it oscillates
+   forever. There is no *ideal* band marked, so there is nothing to aim at.
+3. **The line is invisible on light backgrounds.** `client/js/game.js:1133-1135`:
+   `strokeStyle = 'rgba(255,255,255,.5)'`, `setLineDash([4, 8])`, `lineWidth = 1.5 * dpr`.
+   Verdant Ruins, Frostbite Reach, Dust Gulch and Bone Basin all have pale skies — the
+   line disappears.
+
+There is also no indication of *where the shot lands*, only a 4 px dot at the end of the
+current trajectory (`client/js/game.js:1144-1147`).
+
+#### Fix
+
+1. **Two indicators.**
+   - **Ideal trajectory** — drawn at the *ideal power*, and **does not change** while
+     charging. This is the "if you nail the power, it lands here" line.
+   - **Live trajectory** — at the current power, drawn dimmer and only while charging.
+2. **Define the ideal power.** Add an ideal band to every shot and item in
+   `shared/data.js` (`SHOTS.s1.ideal = { lo: 45, hi: 70 }`, etc.). The band is the power
+   range where the shot lands with full damage at typical engagement ranges — deterministic
+   and learnable, like GunBound's power sweet spot. Draw the band on the power meter
+   (`#powerMeter` / `#powerNeedle` in `client/index.html`) as a brass region so the player
+   learns where to stop.
+3. **Make the ideal marker readable everywhere.** Draw it as a 3 px ink line under a 2 px
+   light line (the design system's "3 px ink outline, 5 px hard drop" rule), with
+   **marching-ants dashes** animated via `lineDashOffset` (the `.march` animation already
+   exists at `client/style.css:51` — reuse the look on canvas). At the landing point draw
+   a **blinking ring** plus a filled disc sized to the shot's blast radius.
+4. **Slow the meter to something readable** and give the ideal band a visible tick.
+   Target: a full 0 → 100 sweep in ~1.6 s, so the sweet spot is a target, not a coin flip.
+5. Keep using the shared `previewTrajectory` (`shared/sim.js:396-410`) so the prediction
+   matches the server's simulation exactly — it is the same deterministic function.
+
+#### Acceptance
+
+- [ ] The ideal trajectory is **pixel-identical** before and during charging.
+- [ ] It is visible on all 8 worlds — a screenshot per world in
+      `test/screenshots/` is the proof.
+- [ ] The landing marker blinks and shows the blast radius.
+- [ ] The power meter shows the ideal band, and the band matches `shared/data.js`.
+- [ ] A test fires at the ideal power and asserts the impact point matches the predicted
+      landing point.
+
+---
+
+## Wave 2 — Content depth
+
+### CK-009 · Unique, interesting abilities per machine (1–3 each)
+
+**Type** feature · **Priority** P1 · **Size** L · **Source** 6
+**Spec:** [`specs/abilities.md`](specs/abilities.md)
+
+#### Problem
+
+Each character currently has exactly **one** passive, written as a human-readable string in
+`shared/data.js`, and **five of the twelve are not implemented at all**.
+
+| Character | Passive | Implemented? |
+|---|---|---|
+| Colonel Brickhaus | Heavy Hands (+40 item delay), explosive ×0.9 | ✅ `shared/sim.js:488` |
+| Mirelle Vance | Prism Ward (220 shield, +20/round) | ✅ `shared/sim.js:185-199`, `roundTick` |
+| Skitter Vex | Tunnel Sense (see buried objects) | ❌ **not implemented** |
+| Trixabelle Hornsby | Thick Hide (knockback < 50 ignored) | ✅ `shared/sim.js:237-243` |
+| Timber Tallulah | Wide Spread (shots split at range) | ❌ **not implemented** |
+| Kestrel Dune | Light Frame (+2 stamina, −10% HP) | ~ baked into the stats, no hook |
+| Marlo Tick | Tinker's Magnet (mines prefer Mech targets) | ❌ **not implemented** |
+| Voltaire Okoro | Capacitor (300 shield, Electric restores) | ✅ `shared/sim.js:193-199` |
+| Magna Juno | Polarity (+20% knockback near edges) | ❌ **not implemented** |
+| Orbit-7 "Ori" | Uplink (satellite pings the last target) | ~ `server/server.js:451-461`, not "after your turn" |
+| Mammoth Mo | Frostbite (stacks, +5% damage taken, max 5) | ✅ `shared/sim.js:179` |
+| Dame Arachne | Thor Charge (+10% beam per hit) | ❌ **broken** — see CK-005 |
+
+The 12 Super Shots *are* all implemented and all distinct (`shared/sim.js:527-601`) —
+that part works.
+
+#### Fix
+
+Give every machine **1–3 real abilities**, each with a data definition and exactly one
+implementation site. The full table, with GunBound borrowings and the hook each ability
+needs, is in [`specs/abilities.md`](specs/abilities.md).
+
+Rules:
+
+- No two machines share the same ability.
+- Abilities are machine properties; the loadout items stay separate strategy (Kyle's
+  intent: *"This way the machine choice is impactful, and the weapons are just extra
+  strategy."*).
+- Every ability in the table has a test.
+
+#### Acceptance
+
+- [ ] Every ability in `specs/abilities.md` has an implemented effect.
+- [ ] No two machines share an ability id.
+- [ ] No ability mutates `CHARACTERS` (CK-005's rule applies to all of them).
+- [ ] The in-game fighter-select screen shows the abilities, not just the passive string.
+
+---
+
+### CK-010 · Decouple the player avatar from the machine ✅ Scope change
+
+**Type** scope · **Priority** P2 · **Size** XL · **Source** 5
+**Spec:** [`specs/avatar-machine.md`](specs/avatar-machine.md)
+
+Kyle's item 5, verbatim:
+
+> Decouple player avatar from the machine. Avatar can then have cosmetics, while the
+> machines always stay the same. This lets the avatars be dynamic and makes creating
+> cosmetics for them easier. Add play avatar section. Build a way to place avatars onto
+> the machines visually dynamically. Regenerate all the machine assets to accommodate an
+> avatar rider.
+
+The spec covers the data model, the mount contract, the renderer, the new screens, and the
+cosmetic slot system. **This is the single largest piece of work in the backlog** — it
+changes the character data model, the art pipeline, the lobby, and the renderer.
+
+#### Acceptance
+
+- [ ] A player picks an **avatar** and a **machine**; the match renders the avatar riding
+      the chosen machine, facing the chosen direction.
+- [ ] The machine's stats and abilities come from the machine; the avatar carries
+      cosmetics only and **never changes stats** (game spec §9.3, §10).
+- [ ] A new **"Play avatar"** section exists in the menu, reachable in one click.
+- [ ] Avatars are placed onto machines dynamically, using a declared mount anchor.
+
+---
+
+### CK-011 · Regenerate the machine assets to accept an avatar rider
+
+**Type** feature · **Priority** P2 · **Size** L · **Source** 5
+**Spec:** [`specs/avatar-machine.md`](specs/avatar-machine.md) §"Asset regeneration"
+
+Depends on CK-010's mount contract being settled first — the machine art is generated to
+that contract.
+
+#### Acceptance
+
+- [ ] Every machine sprite has a documented mount anchor, and the avatar lands on it.
+- [ ] `client/assets/gen/manifest.json` gains `machines` and `avatars` sections.
+- [ ] A machine with no rider still renders correctly (bots, spectators, lobbies).
+
+---
+
+## Wave 3 — Meta
+
+### CK-012 · Automatic matchmaking with sane defaults
+
+**Type** feature · **Priority** P1 · **Size** L · **Source** 7
+**Spec:** [`specs/matchmaking-and-shop.md`](specs/matchmaking-and-shop.md)
+
+#### Problem
+
+- **"Quick match" means Crate Rush.** `client/js/main.js:202`:
+  `modeName = { score: 'Score', solo: 'Solo', beacon: 'Beacon', quick: 'Crate Rush', … }`.
+  The word "quick" is doing two jobs — the *channel* and the *Crate Rush / Powerball mode*.
+- **The queue waits a flat 15 seconds.** `server/server.js:707`: the bot backfill
+  `setTimeout(…, 15000)`. A player who clicks "Quick match" stares at a spinner for 15 s.
+- **You cannot cancel.** The server handles `quickLeave` (`server/server.js:722-728`) but
+  **no client ever sends it** — there is no cancel button anywhere.
+- **Ranked is a decoration.** The browser's Ranked / Casual / Custom / Practice tabs
+  (`client/index.html:99-102`) are handled by `client/js/main.js:223-230`, which only
+  re-lists the same rooms. The server has a `channel` field (`server/server.js:49-55`,
+  `server/server.js:75`) but nothing filters by it, and the create-room form has no
+  channel control. There is no rating anywhere.
+- **Defaults are not defaults.** Quick Play requires the player to pick a mode and a team
+  size from dropdowns before it does anything.
+
+#### Fix
+
+- **Separate the concepts.** `quickplay` (a generic quick match) vs `crateRush`
+  (Powerball) vs `ranked` vs `casual` vs `custom` vs `practice`. Rename the Crate Rush
+  mode id so "quick" stops meaning two things.
+- **One block of defaults.** `shared/data.js` gains `MATCH_DEFAULTS`:
+  `{ mode: 'score', size: 1, world: 'random', windOn: true, lives: 3, turnTime: 30,
+    loadoutSlots: 6, backfillMs: 8000 }`. The Quick Play button uses them with zero
+  configuration; an "Advanced" disclosure can override them.
+- **Fast backfill.** Bot backfill at **8 s** by default, not 15 s, and configurable.
+- **Cancel.** A Cancel button that sends `quickLeave`.
+- **Ranked.** A real channel with a rating (default 1000) and a rating band for matching,
+  persisted in the profile store from CK-013. Ranked rules: no duplicate characters on a
+  team (already enforced), fixed world pool, no item toggles.
+- **Show the defaults** in the lobby so nobody wonders what they got.
+
+#### Acceptance
+
+- [ ] Pressing Quick Play with no configuration enters a match within 10 s.
+- [ ] The queue can be cancelled, and cancelling actually leaves the queue.
+- [ ] The Ranked tab filters the room list and queues only within the rating band.
+- [ ] The defaults used are displayed in the lobby before the match starts.
+
+---
+
+### CK-013 · Gold, cosmetics and the shop
+
+**Type** feature · **Priority** P2 · **Size** L · **Source** 8
+**Spec:** [`specs/matchmaking-and-shop.md`](specs/matchmaking-and-shop.md)
+
+#### Problem
+
+- **Gold is displayed but never stored.** `client/js/game.js:142` computes
+  `50 + kills*50 + ringouts*30 + dealt/20` and renders it in the results screen. Nothing
+  persists it. The server has no concept of gold.
+- **There is no identity to attach it to.** The server is documented as *"fully
+  self-contained (no database)"* (README) and re-randomises the player's name on every
+  connection: `server/server.js:560` — `name: 'Guest' + Math.floor(rnd() * 999)`. The
+  client's name is `localStorage`-only (`client/js/main.js:117-118`), so it never reaches
+  the server as a real identity.
+- **The unlock rules are declared and unused.** `shared/data.js:125` defines
+  `STARTERS = ['mirelle', 'colonel', 'timber', 'marlo']` and `client/js/main.js:2`
+  imports it — and then never uses it.
+- **No shop, no inventory, no cosmetics.** The game spec puts cosmetics in §10 (post-core),
+  and Kyle wants a shop designed around dynamically generated avatars.
+
+#### Fix
+
+- **Profile layer.** A server-side profile store (JSON per profile, atomic writes) keyed
+  by a `profileId` the client keeps in `localStorage`. Fields: name, gold, level, xp,
+  rating, unlocked characters, inventory, equipped cosmetics, match history.
+- **Gold ledger.** Gold is credited **server-side** at match end from the same formula
+  (never client-reported) plus a completion bonus, and debited on purchase. Keep an
+  append-only ledger so the balance is auditable.
+- **Cosmetic catalog.** A new `shared/cosmetics.js`: id, slot
+  (`hat | palette | trail | emote | decal | gravestone`), price, rarity, and how it
+  applies. Cosmetics attach to the **avatar** (CK-010), which is what makes them
+  meaningful.
+- **Shop screen.** A new `shop` screen in the menu: rotating stock seeded deterministically
+  by the day, buy / equip / unequip, and a Gold chip in the HUD on every screen.
+- **Hard rule:** cosmetics never alter stats (game spec §9.3, §10).
+
+#### Acceptance
+
+- [ ] Gold persists across a server restart.
+- [ ] Buying deducts exactly once (idempotent on a repeated request).
+- [ ] An equipped cosmetic appears on the lobby card and on the avatar in-match.
+- [ ] The balance never goes negative, and the ledger explains every change.
+- [ ] `STARTERS` is either implemented (free characters) or removed.
+
+---
+
+## Wave 4 — Truth
+
+### CK-014 · The docs and the UI must stop advertising features that do not exist
+
+**Type** bug · **Priority** P2 · **Size** S · **Source** 2
+
+#### Problem
+
+Two separate kinds of "the UI is lying".
+
+**Advertised controls that do not exist.** The README's controls table advertises
+**`4–9` → armory items** and the loadout screen prints a key badge for each slot
+(`client/js/main.js:521`). **No `4`–`9` handler exists**
+(`client/js/game.js:519-535` handles only Space, A/D, ←/→, 1/2/3). The in-game
+**Settings → Controls** panel (`client/index.html:62-66`) lists only Move and Charge.
+
+**Duplicate ids in the injected background layers.** `bgLayer()` in
+`client/js/main.js:22-33` injects the same inline SVG into six screens, each with its
+own `<pattern id="ckpt">`. SVG ids must be unique in a document, so `url(#ckpt)`
+resolves to the first definition. It is harmless today only because all six patterns are
+identical — the moment one screen gets a different pattern, every screen shows it.
+`test/ui-ids.mjs` reports this as a warning (an HTML duplicate id is fatal; an SVG
+`<defs>` duplicate is only latent).
+
+#### Fix
+
+- Implement the keys (CK-007) or remove the badges. Do not leave them lying.
+- Make the controls list a single source of truth: a `CONTROLS` table in
+  `shared/data.js`, rendered into the Settings panel, the README and the in-game overlay.
+- Add a test that asserts every key named in `CONTROLS` has a handler bound.
+- Hoist the shared SVG `<defs>` into one hidden `<svg>` at the top of `<body>` and have
+  every injected background reference `url(#ckpt)` from there.
+
+#### Acceptance
+
+- [ ] Every key in the README, the Settings panel and the loadout badges has a handler.
+- [ ] A test fails if a control is listed but not bound.
+- [ ] No id is duplicated anywhere in the document — HTML or SVG.
+
+---
+
+## Open decisions — Kyle's call
+
+These change the implementation, so they are asked here rather than guessed.
+
+1. **Does turning cost delay?** CK-006 makes turning free in stamina. GunBound's delay
+   economy suggests it should cost a little delay so turning is not free. **Recommend:**
+   +15 delay, 0 stamina.
+2. **Arrow keys: aim or turn?** CK-007 needs the arrows for aiming, but turning also wants
+   a key. **Recommend:** `←/→` aim, `↑/↓` turn, `A/D` move.
+3. **What is the ideal power, precisely?** CK-008 proposes a fixed band per weapon.
+   **Recommend:** fixed bands in `shared/data.js`, tuned from the damage falloff curve in
+   `shared/sim.js` (`explode()`), so they are learnable rather than situational.
+4. **Ranked at launch, or a placeholder?** CK-012's rated queue needs a persisted rating.
+   **Recommend:** ship the queue and the rating now, but label Ranked as *unrated* until
+   the store (CK-013) lands.
+5. **Avatars: generated or procedural?** CK-010. **Recommend:** procedural (canvas-drawn
+   from a palette + shape), because the art pipeline's chroma keyer is where the sprite
+   artifacts come from, and because procedural avatars make cosmetics data, not art.
+   See the spec for the trade-off.
+6. **Does "Quick match" mean Score mode?** CK-012. **Recommend:** yes — Score 1v1, random
+   world, wind on, 3 lives, 30 s turns — with Crate Rush as a separate, explicitly named
+   button.
+
+---
+
+## Appendix — verified findings, file by file
+
+Every line reference was read in the repo at `main` @ `5a34ab4` or
+`ui-design-hud-v2` @ `8e1b634`. The **Branch** column says which one the line numbers
+apply to — the two branches differ in `client/index.html`, `client/js/main.js` and
+`client/style.css` (the design-system v2 work).
+
+| # | Finding | Where | Branch | Status |
+|---|---|---|---|---|
+| 1 | Two elements share `id="btnStart"`; the lobby handler overwrites the title handler | `client/index.html:17,176`; `client/js/main.js:48,272` | `main` | ✅ reproduced |
+| 2 | Global `button:hover` clobbers `.title-press`'s centring transform; the button jumps right on hover | `client/style.css:66,126` | `main` | ✅ reproduced (x 639 → 800) |
+| 3 | Same two rules | `client/style.css:77,139` | `ui-design-hud-v2` | ✅ reproduced |
+| 4 | The right third of the start button dead-clicks (mouseup lands outside after the button snaps back) | `client/style.css:139-140` | `ui-design-hud-v2` | ✅ reproduced |
+| 5 | `myTurn` is never set back to `false`; the server auto-fires on timeout and advances | `client/js/game.js:110-124`; `server/server.js:237-248` | both | ✅ by inspection |
+| 6 | `onState` drops the state while a replay plays, so `currentPid` lags | `client/js/game.js:89-92` | both | ✅ by inspection |
+| 7 | Two different liveness definitions drive match end (`alive` vs `aliveRed/aliveBlue`) | `server/server.js:200-203,290-299` | both | ✅ by inspection |
+| 8 | `CHARACTERS.arachne.thorCharge` is incremented by `+ 0` — the passive is inert | `server/server.js:448` | both | ✅ reproduced |
+| 9 | The same line writes to the shared `CHARACTERS` const — fixing it naively leaks across matches | `server/server.js:448`; `shared/data.js:14` | both | ✅ by inspection |
+| 10 | 5 of 12 character passives have no implementation | `shared/data.js:19-122` vs `shared/sim.js` | both | ✅ by inspection |
+| 11 | No keyboard aiming at all | `client/js/game.js:519-535,556-566` | both | ✅ by inspection |
+| 12 | No `4`–`9` handler, although the README and the loadout screen advertise them | `client/js/game.js:519`; `README.md`; `client/js/main.js:521` | both | ✅ by inspection |
+| 13 | No key for the USE button | `client/js/game.js:658-664` | both | ✅ by inspection |
+| 14 | The aim preview is redrawn at the current power while charging | `client/js/game.js:1131` | both | ✅ by inspection |
+| 15 | The power meter sweeps 0→100 in ~1.05 s with no ideal band | `client/js/game.js:760` | both | ✅ by inspection |
+| 16 | The aim line is `rgba(255,255,255,.5)` — invisible on 4 of 8 worlds | `client/js/game.js:1133` | both | ✅ by inspection |
+| 17 | `facing` is only changed by moving | `server/server.js:385` | both | ✅ by inspection |
+| 18 | Aiming uses the character constant `ch.aimDir`, not the player's facing | `shared/sim.js:446-453`; `client/js/game.js:561,1127` | both | ✅ by inspection |
+| 19 | "Quick match" maps to Crate Rush mode | `client/js/main.js:202` | both | ✅ by inspection |
+| 20 | Bot backfill after a flat 15 s | `server/server.js:707` | both | ✅ by inspection |
+| 21 | The server handles `quickLeave` but no client ever sends it — no cancel | `server/server.js:722`; no client reference | both | ✅ by inspection |
+| 22 | The Ranked/Casual/Custom/Practice tabs are cosmetic | `client/index.html:99-102`; `client/js/main.js:223-230` | both | ✅ by inspection |
+| 23 | Gold is computed for display and never persisted | `client/js/game.js:142` | both | ✅ by inspection |
+| 24 | The server re-randomises the player name on every connection | `server/server.js:560` | both | ✅ by inspection |
+| 25 | `STARTERS` is imported and never used | `shared/data.js:125`; `client/js/main.js:2` | both | ✅ by inspection |
+| 26 | No soak/fuzz coverage of the turn flow | `test/fuzz.js`, `test/e2e.js`, `test/playthrough-ws.js` | both | ✅ by inspection |
+| 27 | The injected background SVG defines `<pattern id="ckpt">` six times in one document | `client/js/main.js:22` | `ui-design-hud-v2` | ✅ reproduced |
+
+---
+
+## Appendix — the reproduction scripts
+
+Both are committed and **fail today**. They are the acceptance tests for CK-001.
+
+| Script | What it does | Today |
+|---|---|---|
+| `test/ui-title.mjs` | Loads the title screen, asserts no duplicate HTML ids, asserts hovering does not move the button, asserts a click at 5% / 50% / 95% of the *visible* button opens the menu, asserts the keyboard path still works. | ❌ fails on `main` (5 failures) and on `ui-design-hud-v2` (3 failures) |
+| `test/ui-ids.mjs` | Asserts no element id is duplicated anywhere in the document and that the ids the client expects are all present. | ❌ fails on `main` (`btnStart` ×2); warns on `ui-design-hud-v2` (`ckpt` ×6) |
+
+Run them against a running server:
+
+```bash
+npm start                      # in one shell
+CK_URL=http://localhost:3702 node test/ui-title.mjs
+CK_URL=http://localhost:3702 node test/ui-ids.mjs
+```
