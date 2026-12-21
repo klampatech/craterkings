@@ -89,6 +89,17 @@ browser suites (`playtest.js`, `smoke.js`) — not just the in-process ones.
   approval and the PR is not self-approving.
 - Report the PR URL. **Do not merge it.** Kyle merges.
 
+### 5. End every session by updating `HANDOFF.md`
+
+Before you stop working, update **`HANDOFF.md`** in the repo root:
+
+- **Work done** — what changed, what was tested and how, what is still open.
+- **Next task** — the single next thing to do, so the next agent (or the next
+  session) can pick up cold with no lost context.
+
+Keep it current and factual: if the work is half-done, say so. Do not leave
+`HANDOFF.md` describing a state the code no longer reflects.
+
 ---
 
 ## Hard rules
