@@ -743,6 +743,63 @@ identical — the moment one screen gets a different pattern, every screen shows
 
 ---
 
+## CK-015 · The razor super shot grows its blast radius without bound and hangs the server ✅ Verified
+
+**Type** bug · **Priority** **P0** · **Size** S · **Source** found while verifying CK-006
+
+> **The server can be taken down by one super shot.** Kestrel's Razor Return
+> doubles its own blast radius every simulation step once the projectile is
+> four seconds old, and the terrain carve that follows is a nested cell loop
+> over that radius. The server pins its event loop at 100% CPU, stops
+> answering signals, and the whole match stalls — every client then reports
+> the server as unreachable.
+
+#### Problem
+
+- `shared/sim.js` — `if (p.razor && p.age > 4) p.boomR = (p.boomR || p.radius) * 2;`
+  doubles **every step**. Over a 360-step flight that is `120 × 2^120 ≈ 1.6e38`.
+- `shared/sim.js` — `explode()` passes that radius to `carveCircle()`, which is
+  `for (y = cy-cr; y <= cy+cr; y++) for (x = cx-cr; x <= cx+cr; x++)` over
+  `cr = ceil(r / CELL)`. At `cr ≈ 2.5e37` the loop never ends.
+- The result is a **synchronous** hang: the server cannot even handle SIGINT,
+  only SIGKILL. Observed live at `90.9% CPU`, `TIME+ 20:31` over `18:52` elapsed.
+
+#### Reproduced
+
+```
+unpatched (origin/main)               patched
+❌ the razor super shot HUNG the      flight: 6ms, blast radius: 480 (cap 480),
+   simulation                            crater: 4260 cells
+   the blast radius doubles every      absurd-radius carve (1e38/Infinity/NaN): 1ms
+   simulation step and the terrain
+   carve over it never ends            ✅ the razor super shot is bounded and the
+                                         server cannot hang on it
+```
+
+#### Fix
+
+- `RAZOR_MAX_RADIUS = 480` — the razor still grows (that is its identity), it
+  just stops at four times its starting radius.
+- `MAX_CARVE_CELLS = 80` — a hard ceiling on any single terrain carve (320px).
+  A non-finite radius can never reach the loop.
+
+#### Acceptance criteria
+
+- [x] The razor's blast radius never exceeds `RAZOR_MAX_RADIUS`.
+- [x] A terrain carve with a huge, infinite or `NaN` radius returns promptly.
+- [x] `test/razor-blast.mjs` fails on `main` (the child process is killed by
+      its timeout) and passes on the branch.
+- [x] The full local suite still passes: fuzz, gameplay, interactions, smoke,
+      playtest, playthrough-ws, e2e.
+
+#### Note
+
+This bug predates CK-006, but CK-006 made it common: with the shot following
+the player, the razor now flies *toward* the enemy and completes its full
+course instead of sailing out of bounds and dying early.
+
+---
+
 ## Open decisions — Kyle's call
 
 These change the implementation, so they are asked here rather than guessed.

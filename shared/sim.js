@@ -7,6 +7,12 @@ export const WIND_ACCEL = 7.5;      // px/s^2 per wind unit
 export const POWER_MIN = 140, POWER_MAX = 920;
 export const DT = 1 / 60;
 export const MAX_STEPS = 1200;      // 20s cap
+// The razor super shot's blast radius is capped: it grows mid-flight, but a
+// radius that grows without bound turns the terrain carve into an effectively
+// infinite loop and hangs the server.
+export const RAZOR_MAX_RADIUS = 480;
+// Hard ceiling on a single terrain carve, in cells (CELL = 4px → 320px).
+export const MAX_CARVE_CELLS = 80;
 
 // ---------------------------------------------------------------- RNG
 export function mulberry32(seed) {
@@ -102,7 +108,11 @@ function setCell(t, cx, cy, v) {
 // carve a circle; returns affected cell list; hard cells (3) resist unless force
 export function carveCircle(t, px, py, r, opts = {}) {
   const { force = false, ellipse = 0 } = opts;
-  const cx = Math.floor(px / CELL), cy = Math.floor(py / CELL), cr = Math.ceil(r / CELL);
+  const cx = Math.floor(px / CELL), cy = Math.floor(py / CELL);
+  // The carve is a nested cell loop over the radius, so a radius that is huge
+  // or non-finite turns into an effectively infinite loop and hangs the
+  // server. Clamp it: no blast is allowed to be bigger than the world anyway.
+  const cr = Math.max(0, Math.min(Math.ceil(r / CELL), MAX_CARVE_CELLS));
   const ops = [];
   for (let y = cy - cr; y <= cy + cr; y++) {
     for (let x = cx - cr; x <= cx + cr; x++) {
@@ -343,7 +353,13 @@ function flyProjectiles(ctx, projs, wind, dt, steps) {
           p.vy += (dy / d * sp - p.vy) * 0.08;
         }
       }
-      if (p.razor && p.age > 4) p.boomR = (p.boomR || p.radius) * 2;
+      // The razor grows its blast radius mid-flight, but it must stay BOUNDED.
+      // It used to double every single simulation step after age > 4 — by the
+      // time the projectile flew its full 1200-step budget the radius had
+      // reached ~1e25, and the carve that follows is a nested cell loop over
+      // that radius. The server pinned its event loop at 100% CPU and could not
+      // even answer a signal: the whole match hung (see test/razor-blast.mjs).
+      if (p.razor && p.age > 4) p.boomR = Math.min((p.boomR || p.radius) * 2, RAZOR_MAX_RADIUS);
       stepProj(p, t, wind, grav, dt);
       p.frames.push(p.x, p.y);
       // split
@@ -563,7 +579,8 @@ function runSS(ctx, pl, action, K) {
       // burrow: carve along surface toward aim, explode at distance
       const dist = 60 + power * 4.5;
       let bx = pl.x, by = pl.y;
-      const dir = ch.aimDir;
+      // The burrow follows the PLAYER's aim direction, like every other shot.
+      const dir = pl.aimDir ?? ch.aimDir;
       const frames = [];
       for (let d = 0; d < dist; d += 14) {
         bx += dir * 14;
@@ -605,7 +622,7 @@ function runSS(ctx, pl, action, K) {
       break;
     }
     case 'killSatBeam': {
-      const tx = action.targetX !== undefined ? action.targetX : pl.x + ch.aimDir * 400;
+      const tx = action.targetX !== undefined ? action.targetX : pl.x + (pl.aimDir ?? ch.aimDir) * 400;
       events.push({ k: 'satbeam', x: tx });
       strikeAt(ctx, tx, { dmg: 200, type: 'arcane', radius: 80, kb: 350, srcPid: pl.pid, isSS: true });
       break;
@@ -615,7 +632,7 @@ function runSS(ctx, pl, action, K) {
       break;
     }
     case 'thorsReckoning': {
-      const tx = action.targetX !== undefined ? action.targetX : pl.x + ch.aimDir * 400;
+      const tx = action.targetX !== undefined ? action.targetX : pl.x + (pl.aimDir ?? ch.aimDir) * 400;
       const boost = 1 + (ch.thorCharge || 0) * 0.1;
       events.push({ k: 'thorbeam', x: tx });
       strikeAt(ctx, tx, { dmg: 150 * boost, type: 'electric', radius: 85, kb: 380, srcPid: pl.pid, isSS: true });
@@ -647,7 +664,10 @@ function nearestEnemy(ctx, pl, x, y) {
 
 function hitscan(ctx, pl, ang, dmg, type, isSS) {
   const { t, players, events } = ctx;
-  const x0 = pl.x + CHARACTERS[pl.char].aimDir * 26, y0 = pl.y - 34;
+  // The beam leaves the PLAYER's aim direction, exactly like every other shot.
+  // Using the character's constant here meant the ray started 26px on the wrong
+  // side of the player while travelling the correct way (CK-006).
+  const x0 = pl.x + (pl.aimDir ?? CHARACTERS[pl.char].aimDir) * 26, y0 = pl.y - 34;
   const dx = Math.cos(ang), dy = Math.sin(ang);
   let x = x0, y = y0;
   const pts = [x0, y0];
