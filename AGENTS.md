@@ -77,7 +77,8 @@ browser suites (`playtest.js`, `smoke.js`) — not just the in-process ones.
 
 | Suite | State |
 |---|---|
-| `test/e2e.js` → **TEST 1** (practice room vs bots) | On `main` the practice match **never reaches `gameover`**; the test's own 240 s wait expires and the test fails. Root cause: the server announced every turn to *every* human player, so the non-acting client fired out of turn and was refused with "Not your turn". Fixed in PR #4. If you see this **after** #4 merges, it is a new regression — report it. |
+| `test/e2e.js` → **TEST 1** (practice room vs bots) | **Flaky, on `main` as well as on any branch.** The practice match sometimes never reaches `gameover` and the test's own 240 s wait expires. Measured on `origin/main` @ `f885a24`: one run reached `GAME OVER: winner=red shots=27`, the next timed out — same commit, same test. The world, the bot's character and the terrain are all random, so the match sometimes does not settle inside the window. **Do not read a single red run as a regression** — run it three times, and compare against a baseline server on the same commit. The turn-notification bug that used to make this fail *every* time is fixed (PR #4); what is left is a genuinely flaky test, and the bot's difficulty curve is a separate problem. |
+| `test/e2e.js` → **TEST 2** (two humans, 1v1 score match) | Also flaky: the scripted match can run ~341 player actions without a winner and hit the test's action cap with `winner=undefined`. |
 | `test/ui-title.mjs`, `test/ui-ids.mjs` | On `main`. They are the acceptance tests for **CK-001** and are **expected to fail** until that ticket lands — the start button still jumps on hover and the right third of it dead-clicks. |
 
 ### 4. Commit, push the branch, open the PR

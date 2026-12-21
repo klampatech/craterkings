@@ -52,7 +52,27 @@ node test/smoke.js           ✅ passed, zero page errors
 node test/facing.mjs         ✅ (CK-006, already merged)
 node test/playthrough-ws.js  ✅ clean
 node test/playtest.js        ⚠ 1 flake — "siegeRocket ammo decremented" — also on main
+node test/e2e.js             ⚠ TEST 1 and TEST 2 are flaky on main too — see below
 ```
+
+**`test/e2e.js` is flaky on `origin/main` as well**, so neither e2e failure is a
+regression from this work. Measured on `origin/main` @ `f885a24`, same commit,
+back to back: one run reached `GAME OVER: winner=red shots=27`, the next timed
+out waiting for `gameover`. The world, the bot's character and the terrain are
+all random, so the practice match sometimes does not settle inside the test's
+240 s window. `AGENTS.md`'s known-broken table has been corrected to say so —
+it previously claimed TEST 1 would fail *every* time and that a red run after
+PR #4 was a new regression, which was wrong.
+
+What the e2e does prove, run for run, is the CK-006 fix — the blue bot's
+damage on the same test:
+
+```
+origin/main      GAME OVER: winner=red shots=27   the blue bot dealt 0 damage
+CK-006 branch    GAME OVER: winner=red shots=37   the blue bot dealt 191 damage
+```
+
+On `main` the bot physically could not hit the human; after the fix it can.
 
 ## Next task
 
