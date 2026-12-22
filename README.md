@@ -79,10 +79,10 @@ canvas art for) anything missing, so a pending generation never breaks a screen.
 
 | Input | Action |
 |---|---|
-| Move mouse | Aim (angle + trajectory preview, angle dial in the HUD) |
-| Hold **left mouse**, **spacebar**, or the **Hold Space to fire** button | Charge the power bar (oscillating) |
-| Release | Fire |
-| **A** / **D** (or ←/→) | Move (costs stamina per turn) |
+| Move mouse | Aim (angle + a short aim stub — the landing point is never shown; angle dial in the HUD) |
+| **Left mouse**, **spacebar**, or the fire button | Charge the power bar (slow oscillating sweep; your last shot's power is marked on the gauge) |
+| Release (**hold** mode) or press again (**tap** mode — Settings → Controls) | Fire |
+| **A** / **D** (or ←/→) | Move **and face that direction** (costs stamina per turn) |
 | **↑** / **↓** | Aim angle (hold **Shift** for coarse 2° steps) |
 | **1** / **2** / **3** | Standard shot 1 / shot 2 / Super Shot |
 | **4–9** | Armory items 1–6 (plus a USE button for placed items) |

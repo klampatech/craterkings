@@ -484,9 +484,18 @@ currently lists only Move and Charge.
 
 ---
 
-### CK-008 · Aiming indicator: ideal-power landing marker, readable on every background
+### CK-008 · Aiming indicator: ideal-power landing marker, readable on every background 🔁 Redefined
 
 **Type** feature · **Priority** P1 · **Size** M · **Source** 4
+
+> **Redefined — skill-based aiming.** The original fix below (an ideal-power landing
+> marker that shows where the shot lands) has been superseded: the shot indicator now
+> shows only a **short stub** from the muzzle and never reveals the landing point, the
+> power gauge **marks where the last shot stopped**, the meter sweeps **slowly** (~1.7 s),
+> and charging can be switched between **hold** and **tap** modes in Settings → Controls.
+> Facing follows movement: **A/D turn you toward the way you move**, and you always fire
+> the way you face. The rest of this ticket (readability on pale backgrounds, the
+> oscillating meter, the shared `previewTrajectory`) still applies to the stub.
 **Spec:** [`specs/controls-and-aiming.md`](specs/controls-and-aiming.md)
 
 #### Problem

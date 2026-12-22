@@ -64,6 +64,7 @@
         <div class="set-row bordered"><span>Move</span><b>A / D or ← / →</b></div>
         <div class="set-row bordered"><span>Aim angle</span><b>↑ / ↓ (Shift = coarse)</b></div>
         <div class="set-row bordered"><span>Charge and fire</span><b>Space or left mouse</b></div>
+        <label class="set-row bordered" title="Tap mode: tap Space once to start the power meter, tap again to fire. Hold mode (default): hold Space to charge, release to fire."><span>Tap-to-fire mode</span><input type="checkbox" id="setChargeTap"></label>
         <div class="set-row bordered"><span>Shots and super shot</span><b>1, 2, 3</b></div>
         <div class="set-row bordered"><span>Items</span><b>4 to 9</b></div>
         <div class="set-row bordered"><span>Use item</span><b>U or 0</b></div>
@@ -292,6 +293,7 @@
         <div id="powerWrap" class="power-wrap hidden">
           <span class="pw-tick" style="left:0%">0</span><span class="pw-tick" style="left:25%">1</span><span class="pw-tick" style="left:50%">2</span><span class="pw-tick" style="left:75%">3</span><span class="pw-tick" style="right:0%">4</span>
           <div id="powerMeter"></div>
+          <div id="powerLast" class="pw-last"></div>
           <div id="powerNeedle"></div>
           <span id="powerVal"></span>
         </div>
