@@ -7,6 +7,69 @@
 
 ## Work done
 
+**v3 UI design system** (bead `01-v3-design`, branch `feat/craterkings-agent`).
+The v2→v3 delta was extracted from the mockup's own bundled templates
+(`test/tmp/mockup/v2tpl/` vs `v3tpl/`) and implemented exactly — no redesign:
+
+- **Background layers** (`client/style.css` + `client/js/main.js`): the v2 parallax
+  landscape (clouds / far hills / near turf, `bg-art` / `bgConfetti`) is gone.
+  v3 screens are flat pattern fields: an ink icon pattern on sky blue
+  (`.bgl-diag`, opacity 0.14, `diag 14s`; the menu runs it at 20s via
+  `.bgl-slow`), a target pattern on create room (`.bgl-targets`, 0.13), a team
+  chevron split in the pre-match room (`.bgl-teams .bgl-half` — red `#C62F35`
+  `diag` left / blue `#1F66C9` `diagr` right, both 0.2, new `@keyframes diagr`),
+  and falling confetti on the results overlay (static `<svg class="results-confetti">`
+  in `index.html`, 240×240 tile, `fall 9s`). SVG pattern ids are unique per
+  injection (`patternSvg()` + a `bgSeq` counter) because `url(#…)` resolves
+  document-wide.
+- **Browser screen** (`client/index.html`): striped room rows
+  (`.room-row:nth-child(even) { background: #F4E4BD; }`, matching the mockup's
+  literal `#fff`/`#F4E4BD` alternating rows), a console-blue chat strip
+  (`.chat-strip`, latest 3 lobby messages, italic `.sys` hint when empty — the
+  server's `chat` is room-scoped, so the strip is read-only before joining),
+  brass "Create room" / parchment "Refresh list" buttons.
+- **No `game.js` change**: the template diff shows the in-game HUD / turn /
+  results screens are byte-identical between the v2 and v3 mockups; the only v3
+  addition there is the results confetti, which lives in `index.html` +
+  `style.css`.
+- **Mockup committed**: `Crater Kings UI theme, design system and HUDv3.html`
+  (2.8 MB, same precedent as the tracked v2 mockup), and all 14 mockup screens
+  screenshotted to `test/screenshots/v3/` plus the 12 game screens regenerated
+  under `test/screenshots/`.
+
+### Verification
+
+All against a private server on `:3801` (never `:3702`, the live game):
+
+```
+node test/fuzz.js                          ✅ 5184 checks
+node test/gameplay-tests.js                ✅ 64 checks
+node test/interactions.js                 ✅ 105 checks
+node test/razor-blast.mjs                 ✅ 4 checks (CK-015 guard green)
+CK_URL=ws://localhost:3801  facing.mjs    ✅ (CK-006 green)
+CK_URL=http://localhost:3801 smoke.js     ✅ zero page errors
+CK_URL=http://localhost:3801 playtest.js ✅ all checks (incl. siegeRocket ammo)
+```
+
+Two suites are **red** and are why this PR is NOT merged (the brief's guard):
+
+- `playthrough-ws.js` — intermittent "turn did not return after item:…" stalls on
+  most full 12-character runs (different character/item each run; single-char
+  reruns of the same character come back clean). `Unexpected server errors: 0`
+  throughout. Pre-existing, not a regression: `git diff origin/main -- server/
+  shared/` is empty and this bead is client-only; the test is a pure WebSocket
+  client that never loads any changed file. The stall is a 25 s test-side wedge
+  guard vs the server's 30 s turn timer.
+- `e2e-local.mjs` (3 runs) — TEST 1 `timeout waiting for gameover` and TEST 2
+  `winner=undefined` at the 697-action cap: the documented flake from
+  `AGENTS.md`, reproduced verbatim.
+
+Every screen was visually verified with the agent's own vision (brief §7): both
+the mockup render and the implementation render `read` side by side and compared
+personally. No vision MCP was used.
+
+## Previous work (earlier sessions)
+
 **Skill-based aiming rework** (branch `feat/skill-aiming`, PR #12, merged into `main`).
 Kyle's direction: the shot indicator must NOT reveal where the shot lands — power is a
 skill you dial in by feel, calibrated against your previous shot. Five changes, all
@@ -120,14 +183,19 @@ node test/screenshots.mjs       ✅ regenerated; visually confirmed both fighter
 
 ## Next task
 
+- **Bead 02 — `02-perfect-shots`** (the queue's second brief, at
+  `~/.hermes/state/craterkings/queue/02-perfect-shots.md`). Read its brief and
+  scorecard before starting; do only that bead.
+- **The two red suites above are the open question for bead 01**: the
+  `playthrough-ws` turn stalls and the `e2e` action-cap failures are pre-existing
+  timing flakes in the server/turn-scheduler and the tests' own wedge guards —
+  this client-only bead could not fix them without either weakening a test
+  (forbidden) or widening scope into the server. If Kyle wants them green before
+  merge, the fix is a server-side ticket (turn-advance guarantee on rejected
+  actions, or a test-side wait that matches the 30 s turn timer), not a UI change.
 - **Replace the generated character art.** When the new sprite set lands, flip
   `USE_GENERATED_SPRITES` back to `true` and re-run `test/screenshots.mjs` to confirm
   every character's facing matches the facing arrow. If the new art has per-character
   orientation quirks, a `baseFacing` field in `shared/data.js` (and mirror logic of
   `if (face !== ch.baseFacing)`) is the permanent fix — the art should honor the
   "faces right" convention, but the renderer shouldn't have to assume it blindly.
-- **CK-002 residual**: `myTurn` is now state-derived, but the client still never
-  *clears* `moveUsed`/point-target state on turn change except via `yourTurn`. With
-  the desync fixed this is minor, but a cleanup pass over turn-transition state
-  (single owner for turn bookkeeping) would be the next hardening step.
-- Then **CK-009** (abilities) — the last unstarted Wave 1/2 ticket.
