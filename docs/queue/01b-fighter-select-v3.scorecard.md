@@ -46,8 +46,8 @@ screen to the v3 design. Branch `feat/craterkings-agent-2`.
 
 - PR: #16 (https://github.com/klampatech/craterkings/pull/16)
 - Merged: yes — `merge_method=merge`
-- Merge sha: MERGE_SHA
-- Merged at: MERGED_AT
+- Merge sha: b482cc589bf1a4a0a8ab0442b5a349e9269d1de4
+- Merged at: 2026-12-22T23:23:19Z
 
 ## Result
 
