@@ -5,11 +5,20 @@
 // the turn always advances, and the match never wedges.
 // Usage: node test/playthrough-ws.js     (PT_CHAR=mirelle for one character)
 import WebSocket from 'ws';
-import { CHARACTERS, ITEMS } from '../shared/data.js';
+import { CHARACTERS, ITEMS, TURN_TIME, PREP_TIME } from '../shared/data.js';
 
 const URL = process.env.CK_URL || 'ws://localhost:3702';
 const CHAR_IDS = process.env.PT_CHAR ? [process.env.PT_CHAR] : Object.keys(CHARACTERS);
 const EXPECTED = /not your turn|super shot not ready|no ammo|no stamina|unknown item|loadout is full|max 1 ultimate|pick exactly/i;
+
+// The wedge guard below must never be SHORTER than the server's own turn timer:
+// the server auto-fires a weak shot when a turn's timer expires, so any
+// legitimately slow turn cycle is bounded by the largest timer constant here.
+// A hardcoded 25 s was a test bug — it tripped 5 s BEFORE the server's timer
+// could fire, so every timer-driven turn cycle was a false positive. Derive the
+// guard from the constants and add a margin for timer granularity, bot
+// dispatch delay and broadcast overhead, so it can only trip on a REAL wedge.
+const WEDGE_GUARD_MS = (Math.max(TURN_TIME, PREP_TIME) + 15) * 1000;
 
 // N valid loadouts (6 unique items, ≤1 ultimate) covering the whole pool.
 function pickLoadouts(pool) {
@@ -43,7 +52,15 @@ function playCharacter(charId) {
     const send = (m) => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); };
     let finished = false;
     const finish = () => { if (finished) return; finished = true; clearTimeout(gtimer); try { ws.close(); } catch {} resolve(result); };
-    const gtimer = setTimeout(() => { result.stalls.push('global timeout (180s)'); finish(); }, 180000);
+    // Per-character backstop, DERIVED from the action budget, not a magic
+    // wall-clock number. A character fires 2 loadouts × (2 shots + 6 items +
+    // 1 ss) = 18 actions, plus up to 6 super-shot retries = 24. Turns here are
+    // test-driven (~2-8s each), so budget 10s/action -> 240s. The wedge guard
+    // above is the real hang detector (a turn must return within
+    // TURN_TIME/PREP_TIME + margin); this only bounds a character that never
+    // finishes, and is sized so a slow-but-alive match is never false-flagged.
+    const GLOBAL_BUDGET_MS = (2 * (2 + 6 + 1) + 6) * 10 * 1000;
+    const gtimer = setTimeout(() => { result.stalls.push('global timeout'); finish(); }, GLOBAL_BUDGET_MS);
 
     function buildQueue(loadout, withShots) {
       const q = [];
@@ -89,10 +106,13 @@ function playCharacter(charId) {
       lastFireAt = Date.now();
       // last power of this loadout: advance now (the match may end on this very action)
       if (powerQueue.length === 0) scheduleNextLoadout(2500, false);
-      // wedge guard: 25s after firing, if NO turn has arrived since this fire (and we're
-      // not mid-transition / out of powers / match over), the game genuinely wedged.
+      // wedge guard: if NO turn has arrived since this fire (and we're not
+      // mid-transition / out of powers / match over), the game genuinely wedged.
+      // The bound is derived from the server's turn timer constants, never
+      // hardcoded: a guard shorter than the server's timer is a test bug that
+      // false-positives on every legitimately timer-driven turn cycle.
       const fireTs = lastFireAt;
-      setTimeout(() => { if (lastTurnAt < fireTs && !over && !transitioning && powerQueue.length > 0) result.stalls.push(`turn did not return after ${a.kind}:${a.item || a.shot || ''}`); }, 25000);
+      setTimeout(() => { if (lastTurnAt < fireTs && !over && !transitioning && powerQueue.length > 0) result.stalls.push(`turn did not return after ${a.kind}:${a.item || a.shot || ''}`); }, WEDGE_GUARD_MS);
     }
 
     ws.on('message', (d) => {

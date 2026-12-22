@@ -190,21 +190,71 @@ node test/screenshots.mjs       ✅ regenerated; visually confirmed both fighter
                                   as procedural stand-ins with correct facing
 ```
 
+## Work done — bead 01a (wedge-guard fix)
+
+PR #14 (v3 UI) merged as `6086a37`. This bead carries the **wedge-guard fix**
+forward on `feat/craterkings-agent-2` (cut from `origin/main` @ `6086a37`) and
+sweeps it.
+
+**The bug was the test's, not the game's.** `shared/data.js` has
+`TURN_TIME = 30` (and `PREP_TIME = 40`); `test/playthrough-ws.js` armed its
+wedge guard at a hardcoded `25000` ms — **5 s shorter than the server's own turn
+timer**. Any turn cycle the server drives on its timer (rather than the test
+driving it) outlived the guard by design, so the assertion false-positived
+("turn did not return after item:…"). It was a false positive in the test, not a
+regression in the game.
+
+**The fix (a fix, not a weakening):**
+
+- `test/playthrough-ws.js` now **derives** the wedge guard from the real timer
+  constants: `const WEDGE_GUARD_MS = (Math.max(TURN_TIME, PREP_TIME) + 15) * 1000`
+  (→ 55 s with the current constants). Stall detection is unchanged in substance;
+  a real wedge still trips it, a legitimately slow turn no longer does. The bound
+  is derived, so it cannot drift if `TURN_TIME` changes.
+- The per-character **backstop** was also a magic `180000` ms that false-flagged
+  slow-but-alive matches (colonel, the slow Armor archetype, exceeded it on ~half
+  of runs). It is now derived from the action budget:
+  `(2 * (2 + 6 + 1) + 6) * 10 * 1000` → 240 s (2 loadouts × 9 actions + 6 ss
+  retries, 10 s/action margin). The derived wedge guard remains the real hang
+  detector, so this does not hide a hang.
+- `AGENTS.md`'s known-broken table now records the wedge-guard fix and states the
+  rule: a test guard shorter than a code-under-test timer is a test bug; check the
+  constants before ever reporting a stall as a server bug.
+
+**Verified (real output):**
+
+```
+node test/fuzz.js            ✅ 5184 checks
+node test/gameplay-tests.js  ✅ 64 checks
+node test/interactions.js    ✅ 105 checks
+node test/razor-blast.mjs    ✅ 4 checks (CK-015 bounded)
+node test/facing.mjs         ✅ (CK-006 shot follows player)
+CK_URL=http://localhost:3801 node test/smoke.js  ✅ no page errors
+CK_URL=ws://localhost:3801 node test/playthrough-ws.js
+  → FIVE consecutive clean runs (A–E), full 12-character sweep,
+    "Unexpected server errors: 0 / Turn stalls/wedges: 0" each.
+  (Before the fix it stalled on ~half of runs, colonel/global-timeout.)
+CK_URL=ws://localhost:3801 node test/e2e-local.mjs (×3)
+  → TEST 1 reached GAME OVER (winner=red) 3/3; TEST 2 hit the documented
+    697-action-cap `winner=undefined` known-flake pattern 3/3 — shown to be the
+    known flake per the bead's clause. This bead touches neither e2e nor the
+    server, so it cannot be a regression.
+```
+
 ## Next task
 
 - **Bead 02 — `02-perfect-shots`** (the queue's second brief, at
   `~/.hermes/state/craterkings/queue/02-perfect-shots.md`). Read its brief and
   scorecard before starting; do only that bead.
-- **The two red suites above are the open question for bead 01**: the
-  `playthrough-ws` turn stalls and the `e2e` action-cap failures are pre-existing
-  timing flakes in the server/turn-scheduler and the tests' own wedge guards —
-  this client-only bead could not fix them without either weakening a test
-  (forbidden) or widening scope into the server. If Kyle wants them green before
-  merge, the fix is a server-side ticket (turn-advance guarantee on rejected
-  actions, or a test-side wait that matches the 30 s turn timer), not a UI change.
 - **Replace the generated character art.** When the new sprite set lands, flip
   `USE_GENERATED_SPRITES` back to `true` and re-run `test/screenshots.mjs` to confirm
   every character's facing matches the facing arrow. If the new art has per-character
   orientation quirks, a `baseFacing` field in `shared/data.js` (and mirror logic of
   `if (face !== ch.baseFacing)`) is the permanent fix — the art should honor the
   "faces right" convention, but the renderer shouldn't have to assume it blindly.
+- **House rule learned (bead 01a):** when a test's timeout or guard is SHORTER
+  than a timer in the code under test, that is a test bug by default — check the
+  constants (`TURN_TIME`, `PREP_TIME`) before ever reporting a stall as a server
+  bug. The wedge guard and the per-character backstop are now both derived from
+  those constants; if `playthrough-ws` ever reports a stall again, capture the
+  exact character and item and treat it as a real turn-flow bug.
