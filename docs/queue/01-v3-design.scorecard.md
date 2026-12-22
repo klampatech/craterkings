@@ -113,24 +113,31 @@
       - Evidence: **RED — pre-existing intermittent turn stalls, on BOTH trees;
         this item has no flake clause, so it is not flipped on a lucky run.**
         `Unexpected server errors: 0` on every run, but
-        `Turn stalls/wedges` fired on most full 12-character runs:
-        run A `2 (timber: lobber, timber: siegeRocket)`, run B `6 (incl. colonel
-        global timeout 180s, marlo: burrowFerrets)`, run C `2 (skitter: ss,
-        arachne: emberRun)`, run D `1 (arachne: proxMine)`; a different character
-        and item each time, and single-character reruns of the same character came
-        back clean (arachne: red once, then 3/3 clean). The stall is a 25 s
+        `Turn stalls/wedges` fired on most full 12-character runs on this branch:
+        `2 (timber: lobber, timber: siegeRocket)`, `6 (incl. colonel global
+        timeout 180s, marlo: burrowFerrets)`, `4 (trix: siegeRocket, timber:
+        skyWool, marlo: burrowFerrets)`, `2 (colonel: monolithDrop, ori:
+        cataclysm)`; a different character and item each time, and single-character
+        reruns of the same character came back clean. The stall is a 25 s
         test-side wedge guard ("turn did not return after item:…") while the
         server's own 30 s turn timer would have auto-fired and advanced.
-        **Proof it is not my bead:** `git diff origin/main -- server/ shared/`
-        is empty — the server and sim code under test are byte-identical to
-        `origin/main`, and this bead's diff touches only
-        `client/index.html`, `client/js/main.js`, `client/style.css` and
-        screenshots. `playthrough-ws.js` is a pure WebSocket client; it never
-        loads any file this bead changed. And the baseline comparison the brief
-        prescribes reproduces the same stall on unmodified code: the untouched
-        `origin/main` tree (server on `:3802`) failed its own run 5 the same
-        way. Per the brief, a red suite is not merged: PR left open, failure
-        recorded here.
+        **Proof it is not this bead:** two independent checks.
+        (1) `git diff origin/main -- server/ shared/` is empty — the server and
+        sim code under test are byte-identical to `origin/main`, and this bead's
+        diff touches only `client/index.html`, `client/js/main.js`,
+        `client/style.css` and screenshots; `playthrough-ws.js` is a pure
+        WebSocket client that imports only `../shared/data.js` and never loads any
+        client file this bead changed.
+        (2) The baseline comparison the brief prescribes reproduces the same
+        stall on unmodified code: an untouched `origin/main` tree (extracted to
+        /tmp/ck-baseline, server on `:3802`, identical suite code) ran
+        `playthrough-ws.js` three times — runs 1 and 2 were clean, but **run 3
+        reproduced the stall** (`juno: turn did not return after
+        item:grappleLine`). The flake is in the server/test timing on `main`
+        itself, not in this bead. Per the brief, a red suite is not merged: PR
+        left open, failure recorded here, and the fix (a turn-advance guarantee or
+        a test-side wait that matches the 30 s turn timer) is a server-side ticket
+        — widening scope into the server, which requires asking first.
 
 - [x] `node test/e2e-local.mjs` — TEST 1 and TEST 2 both pass, or the failures
       are proven to be the known flake by running it three times.
@@ -207,7 +214,9 @@
     run 5
   - `CK_URL=ws://localhost:3801 node test/playthrough-ws.js` -> ❌ intermittent
     turn stalls (different char/item each run; the stall reproduces on the
-    baseline too — the server code under test is byte-identical to
+    baseline too — the untouched `origin/main` tree on `:3802` reproduced it on
+    its own run 3, `juno: turn did not return after item:grappleLine`, while its
+    runs 1–2 were clean; the server code under test is byte-identical to
     `origin/main` and this bead is client-only)
   - `node test/e2e-local.mjs` (3 runs) -> ❌ TEST 1 timeout / TEST 2
     winner=undefined at the action cap — the documented flake
