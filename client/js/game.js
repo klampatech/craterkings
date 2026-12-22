@@ -63,6 +63,7 @@ export class Game {
 
     this.weapon = 's1';
     this.power = 0; this.charging = false; this.chargeDir = 1;
+    this.lastPower = null; // where the previous shot's meter stopped — marked on the gauge
     this.aimAngle = 0.7;
     this.mouseWorld = { x: 0, y: 0 };
     this.pointTarget = null;
@@ -116,6 +117,13 @@ export class Game {
     this.wind = m.wind ?? this.wind;
     this.roundNum = m.roundNum || this.roundNum;
     this.currentPid = m.currentPid;
+    // CK-002: turn ownership is derived from the authoritative state, not from the
+    // one-way `yourTurn` notification. The server sends the first actor's `yourTurn`
+    // from inside the Match constructor — before the `matchStart` packet — so a
+    // notification-only flag was always false on the opening turn ("It's my turn but
+    // I can't shoot"). The state carries `currentPid` on every message, so the client
+    // can never drift from the server's notion of whose turn it is.
+    this.myTurn = m.currentPid === this.hooks.myId;
     this.timer = m.timer ?? this.timer;
     this.objects = m.objects || [];
     if (m.drones !== undefined) this.drones = m.drones;
@@ -542,9 +550,11 @@ export class Game {
         if (it.aim === 'point') { this.firePoint(); return; }
         if (it.aim === 'self' || it.aim === 'none') return; // fire via the USE button
       }
-      this.startCharge();
+      if (this.tapMode() && this.charging) this.releaseCharge();
+      else this.startCharge();
     });
-    window.addEventListener('mouseup', () => this.releaseCharge());
+    // In tap mode the mouse release does NOT fire — only the second click does.
+    window.addEventListener('mouseup', () => { if (!this.tapMode()) this.releaseCharge(); });
     window.addEventListener('keydown', (e) => {
       // Never steal keys from a focused text field (match chat, name entry).
       if (document.activeElement?.tagName === 'INPUT' || document.activeElement?.tagName === 'TEXTAREA') return;
@@ -552,7 +562,15 @@ export class Game {
       // "?" toggles the controls cheat sheet — available at any time, even off-turn.
       if (e.key === '?') { e.preventDefault(); this.toggleControls(); return; }
       if (e.code === 'Space' || e.key === ' ') {
-        if (this.myTurn && !this.playing && !this.over) { e.preventDefault(); if (!e.repeat) this.startCharge(); }
+        if (this.myTurn && !this.playing && !this.over) {
+          e.preventDefault();
+          if (!e.repeat) {
+            // Tap mode: the first tap starts the meter, the second one fires.
+            // Hold mode: held to charge, released to fire (see the keyup handler).
+            if (this.tapMode() && this.charging) this.releaseCharge();
+            else this.startCharge();
+          }
+        }
         return;
       }
       // Esc (back / leave) works at any time; everything else needs your turn.
@@ -573,12 +591,18 @@ export class Game {
       if (e.key === 'Tab') { e.preventDefault(); this.cycleWeapon(e.shiftKey ? -1 : 1); return; }
     });
     window.addEventListener('keyup', (e) => {
-      if (e.code === 'Space' || e.key === ' ') this.releaseCharge();
+      // In tap mode the release does NOT fire — only the second tap does.
+      if ((e.code === 'Space' || e.key === ' ') && !this.tapMode()) this.releaseCharge();
     });
   }
+  // Charge mode: "hold" (default) charges while the key/button is held and fires on
+  // release. "tap" starts the meter on the first tap and fires on the second. Selected
+  // in Settings → Controls; persisted through main.js on window.__ckChargeTap.
+  tapMode() { return !!window.__ckChargeTap; }
   startCharge() {
     if (this.charging) return;
     this.charging = true; this.power = 0; this.chargeDir = 1;
+    this.updateLastPowerMarker();
     document.getElementById('powerWrap').classList.remove('hidden');
   }
   releaseCharge() {
@@ -587,12 +611,25 @@ export class Game {
     document.getElementById('powerWrap').classList.add('hidden');
     if (this.myTurn && !this.playing && !this.over) this.fireShot();
   }
+  // Tick on the gauge marking where the previous shot's power stopped, so every shot is
+  // a calibration against the last one. Hidden until there is something to mark.
+  updateLastPowerMarker() {
+    const el = document.getElementById('powerLast');
+    if (!el) return;
+    if (this.lastPower == null) { el.style.display = 'none'; return; }
+    el.style.display = '';
+    el.style.left = this.lastPower + '%';
+  }
   move(dir) {
     const me = this.players.find(p => p.pid === this.hooks.myId);
     if (!me) return;
     const ch = CHARACTERS[me.char];
     if ((this.moveUsed || 0) >= ch.stamina) { this.toast('No stamina left this turn'); return; }
     this.moveUsed = (this.moveUsed || 0) + 1;
+    // A/D turns you toward the way you move: facing is free in stamina, and you always
+    // fire the way you face. Send the free `face` action first, then step.
+    const want = dir >= 0 ? 1 : -1;
+    if ((me.aimDir ?? me.facing ?? want) !== want) this.send({ t: 'face', dir: want });
     this.send({ t: 'move', dir, steps: 1 });
   }
   // CK-006: turning is free in stamina — only moving costs. Facing/aimDir are player-owned,
@@ -683,6 +720,7 @@ export class Game {
 
   fireShot() {
     const ang = this.aimAngle, pow = Math.round(this.power);
+    this.lastPower = pow; // remembered on the gauge for the next shot
     if (this.weapon === 'ss') this.send({ t: 'ss', angle: ang, power: pow, targetX: this.mouseWorld.x });
     else if (this.weapon.startsWith('i:')) {
       const it = ITEMS[this.weapon.slice(2)];
@@ -708,7 +746,12 @@ export class Game {
     document.getElementById('btnFaceL').onclick = () => this.face(-1);
     document.getElementById('btnFaceR').onclick = () => this.face(1);
     const fire = document.getElementById('btnFire');
-    fire.addEventListener('mousedown', (e) => { e.preventDefault(); if (this.myTurn && !this.playing && !this.over) this.startCharge(); });
+    fire.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      if (!this.myTurn || this.playing || this.over) return;
+      if (this.tapMode() && this.charging) this.releaseCharge();
+      else this.startCharge();
+    });
     document.getElementById('btnSkipTurn').onclick = () => {
       if (!this.myTurn || this.playing || this.over) return;
       this.send({ t: 'pass' });
@@ -770,7 +813,11 @@ export class Game {
     else if (it && ['bat', 'prod'].includes(it.util)) hint.textContent = `${it.name}: press USE (melee — must be close)`;
     else if (it && it.aim === 'self') hint.textContent = `${it.name}: press USE to deploy at your feet`;
     else if (it && it.aim === 'none') hint.textContent = `${it.name}: press USE`;
-    else hint.textContent = 'Aim with the mouse, hold Space to charge, release to fire, scroll to zoom';
+    else hint.textContent = this.tapMode()
+      ? 'Aim with the mouse, tap Space to start the meter, tap again to fire, scroll to zoom'
+      : 'Aim with the mouse, hold Space to charge, release to fire, scroll to zoom';
+    const fireBtn = document.getElementById('btnFire');
+    if (fireBtn) fireBtn.textContent = this.tapMode() ? 'Tap Space to fire' : 'Hold Space to fire';
     if (needsUse) {
       const use = document.createElement('button');
       use.className = 'wbtn ult sel primary';
@@ -871,9 +918,10 @@ export class Game {
     requestAnimationFrame(this.loop);
   }
   update(dt) {
-    // charging
+    // charging — 60 units/s: a 0 → 100 sweep in ~1.7 s, slow enough to dial in a power
+    // by feel instead of reacting to a blur of meter
     if (this.charging) {
-      this.power += this.chargeDir * 95 * dt;
+      this.power += this.chargeDir * 60 * dt;
       if (this.power >= 100) { this.power = 100; this.chargeDir = -1; }
       if (this.power <= 0) { this.power = 0; this.chargeDir = 1; }
       document.getElementById('powerMeter').style.width = this.power + '%';
@@ -1258,20 +1306,40 @@ export class Game {
     if (!it || it.aim === 'ap') {
       const pow = this.charging ? this.power : 60;
       const pts = previewTrajectory(this.terrain, this.wind, this.terrain.world, ox, oy, wa, pow);
-      c.strokeStyle = 'rgba(255,255,255,.5)';
-      c.setLineDash([4, 8]);
-      c.lineWidth = 1.5 * this.dpr;
-      c.beginPath();
-      for (let i = 0; i < pts.length; i += 2) {
-        const X = this.sx(pts[i]), Y = this.sy(pts[i + 1]);
-        if (i === 0) c.moveTo(X, Y); else c.lineTo(X, Y);
-      }
-      c.stroke();
-      c.setLineDash([]);
-      // landing dot
-      if (pts.length) {
-        c.fillStyle = '#ffd166';
-        c.beginPath(); c.arc(this.sx(pts[pts.length - 2]), this.sy(pts[pts.length - 1]), 4 * this.dpr, 0, TAU); c.fill();
+      // Only a short stub of the arc is drawn, and where it lands is NOT revealed —
+      // power is a skill: dial it in by feel, calibrated against the last shot's mark
+      // on the gauge. 3 px ink under a 2 px light marching-ants line so the stub reads
+      // on pale skies too (the design system's outlined-stroke rule).
+      const STUB = 130; // on-screen length of the indicator, canvas px
+      if (pts.length >= 4) {
+        c.lineCap = 'round';
+        const trace = (len) => {
+          c.beginPath();
+          let px = this.sx(pts[0]), py = this.sy(pts[1]), left = len;
+          c.moveTo(px, py);
+          for (let i = 2; i < pts.length; i += 2) {
+            const X = this.sx(pts[i]), Y = this.sy(pts[i + 1]);
+            const d = Math.hypot(X - px, Y - py);
+            if (d >= left) {
+              const t = left / (d || 1);
+              c.lineTo(px + (X - px) * t, py + (Y - py) * t);
+              break;
+            }
+            c.lineTo(X, Y);
+            px = X; py = Y;
+          }
+          c.stroke();
+        };
+        c.setLineDash([]);
+        c.strokeStyle = '#14182B';
+        c.lineWidth = 3.5 * this.dpr;
+        trace(STUB);
+        c.setLineDash([5 * this.dpr, 4 * this.dpr]);
+        c.lineDashOffset = -time * 30;
+        c.strokeStyle = '#FFF3D6';
+        c.lineWidth = 2 * this.dpr;
+        trace(STUB);
+        c.setLineDash([]);
       }
     } else if (it.aim === 'point' || (it.kind === 'utility' && ['blink', 'grapple'].includes(it.util))) {
       const tx = this.mouseWorld.x, ty = this.mouseWorld.y;

@@ -177,12 +177,16 @@ try {
     return me ? (me.aimDir || 1) : null;
   });
   const faceSent = () => sentCount('face');
+  // A/D now turn you toward the way you move, so the movement section above may have
+  // left the machine facing either way. Force a known facing first: E faces right.
+  await page.keyboard.press('e');
+  await sleep(300);
   const d0 = await getAimDir();
   const f0 = await faceSent();
   await page.keyboard.press('q');
   await sleep(300);
   const d1 = await getAimDir();
-  check('Q turns left', d1 === -1 && d0 !== -1, `aimDir ${d0} -> ${d1}`);
+  check('Q turns left', d1 === -1 && d0 === 1, `aimDir ${d0} -> ${d1}`);
   check('Q sends a face message', (await faceSent()) > f0, `face messages before=${f0}`);
   await page.keyboard.press('e');
   await sleep(300);
