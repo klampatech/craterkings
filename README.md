@@ -62,7 +62,7 @@ client/assets/gen/
   finalize.py   # re-key + rewrite manifest.json (run after any batch)
   portraits/    # 12× 512px fighter-select portraits
   cards/        # 12× lobby-card hero art
-  sprites/      # 11× in-game battle sprites (chroma-keyed PNG)
+  sprites/      # in-game battle sprites (chroma-keyed PNG) — DISABLED, see above
   items/        # 34× armory icons (chroma-keyed PNG)
   worlds/       # 8×  1920×1080 parallax backgrounds
   terrain/      # 8×  ground textures overlaid on destructible terrain
@@ -72,8 +72,16 @@ client/assets/gen/
 `manifest.json` lists what exists; the client skips (and falls back to procedural
 canvas art for) anything missing, so a pending generation never breaks a screen.
 
-> Note: Mirelle's battle sprite is still pending (generation quota); she renders
-> with the procedural fallback until `batch.mjs` + `finalize.py` are re-run.
+> **Placeholder mode is on.** The generated battle sprites are currently **disabled**
+> (`USE_GENERATED_SPRITES = false` in `client/js/game.js`): the batch came back with
+> inconsistent facing — several sprites face left while the renderer assumes all of
+> them face right, so the art and the facing arrow disagreed on screen. Until the art
+> is replaced, every character is drawn by the procedural renderer (`drawCharacterBody`),
+> which honours facing. The sprite files are untouched; flipping the flag back to
+> `true` restores them.
+
+> Note: Mirelle's battle sprite was never generated (quota); she has always rendered
+> with the procedural fallback.
 
 ## Controls
 
