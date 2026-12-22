@@ -489,8 +489,19 @@ function openLoadout(ch) {
   show('loadout');
   $('loPortrait').src = ASSET.portrait(ch.id);
   $('loCharName').textContent = ch.name;
-  $('loStats').innerHTML = `HP ${ch.hp}${ch.shield ? ` (+${ch.shield} shield)` : ''}<br>Delay ${ch.baseDelay}<br>Stamina ${ch.stamina}
-    <br><b>Super shot:</b><br>${esc(ch.ss.name)}<br><b>${esc(ch.passive.split(':')[0])}:</b><br>${esc(ch.passive.split(':').slice(1).join(':').trim())}`;
+  const R = Object.values(CHARACTERS);
+  const maxTotal = Math.max(...R.map(c => c.hp + c.shield));
+  const dMin = Math.min(...R.map(c => c.baseDelay)), dMax = Math.max(...R.map(c => c.baseDelay));
+  const bestStam = Math.max(...R.map(c => c.stamina));
+  const p = ch.passive.split(':');
+  const mob = ch.stamina / bestStam;
+  $('loStats').innerHTML = `
+    <div class="lo-tags"><span class="pill p-console">${esc(ch.archetype)}</span><span class="pill p-teal">${esc(ch.armor)}</span></div>
+    <div class="lo-stat"><b>Toughness</b><span>${ch.hp} HP${ch.shield ? ` + ${ch.shield} shield` : ''}</span><em>${statWord(ch.hp, R.map(c => c.hp))}</em><i class="lb"><s style="width:${Math.round((ch.hp + ch.shield) / maxTotal * 100)}%"></s></i></div>
+    <div class="lo-stat"><b>Turn speed</b><span>delay ${ch.baseDelay}, lower is sooner</span><em>${statWord(ch.baseDelay, R.map(c => c.baseDelay))}</em><i class="lb"><s class="sp" style="width:${Math.round((ch.baseDelay - dMin) / (dMax - dMin) * 100)}%"></s></i></div>
+    <div class="lo-stat"><b>Mobility</b><span>stamina ${ch.stamina} of a best ${bestStam}</span><em>${mob >= 0.75 ? 'High' : mob >= 0.4 ? 'Average' : 'Below average'}</em><i class="lb seg"><s class="sp" style="width:${Math.round(mob * 100)}%"></s></i></div>
+    <div class="lo-panel p"><span class="lo-lbl">PASSIVE</span><b>${esc(p[0].trim())}</b><span>${esc(p.slice(1).join(':').trim())}</span></div>
+    <div class="lo-panel s"><span class="lo-lbl">SUPER SHOT</span><b>${esc(ch.ss.name)}</b><span>${esc(ch.ss.desc)}</span></div>`;
   selLoadout = [];
   const quick = currentRoom?.mode === 'quick';
   const maxSlots = currentRoom?.mode === 'beacon' ? 3 : 6;
@@ -508,7 +519,7 @@ function itemAllowed(it) {
 
 function renderPool(ch, quick, maxSlots) {
   const groupsEl = $('poolGroups');
-  groupsEl.innerHTML = '';
+  groupsEl.innerHTML = '<div class="lo-legend">Bars:&nbsp; <i class="lg dmg"></i> damage&nbsp;&nbsp; <i class="lg dly"></i> delay&nbsp;&nbsp; <i class="lg am"></i> ammo</div>';
   $('loadoutCount').textContent = `0/${maxSlots}`;
   updateSubmitBtn(maxSlots);
   if (quick) {
@@ -537,10 +548,13 @@ function renderPool(ch, quick, maxSlots) {
       const b = document.createElement('button');
       b.className = 'pool-item' + (allowed ? '' : ' disabled');
       b.dataset.id = id;
-      const dmgLine = it.dmg ? `${it.dmg}${it.shots ? '×2' : it.splits ? `×${it.splits}` : ''} dmg, ` : '';
+      const dmgBar = it.dmg ? `<i class="ib dmg"><s style="width:${Math.min(100, it.dmg / 260 * 100)}%"></s><em>${it.dmg}</em></i>` : '';
+      const dlyBar = it.delay ? `<i class="ib dly"><s style="width:${Math.min(100, it.delay / 500 * 100)}%"></s><em>+${it.delay}</em></i>` : '';
+      const ammo = it.ammo === Infinity ? '∞' : '▪'.repeat(Math.min(6, it.ammo));
       b.innerHTML = `<img src="${ASSET.item(id)}" alt="" onerror="this.style.visibility='hidden'">
         <span class="pi-txt"><b>${esc(it.name)}${it.signature ? ' ★' : ''}</b>
-        <small>${esc(ITEM_BLURBS[id] || it.kind)}<br>${dmgLine}×${it.ammo === Infinity ? '∞' : it.ammo}, delay +${it.delay}</small></span>
+        <small>${esc(ITEM_BLURBS[id] || it.kind)}</small>
+        <span class="pi-bars">${it.dmg ? '' : '<span class="pi-nd">UTILITY, NO DAMAGE</span>'}${dmgBar}${dlyBar}<span class="pi-ammo">${ammo}</span></span></span>
         <b class="pi-state">${allowed ? 'Add' : 'Blocked'}</b>`;
       b.onclick = () => {
         if (!allowed) { toast('This room disallows that item'); return; }

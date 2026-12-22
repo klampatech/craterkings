@@ -566,3 +566,33 @@ body.reduce-motion * { animation: none !important; transition: none !important; 
 .dt-box .dt-lbl { display: block; font-size: 10px; letter-spacing: .08em; opacity: .85; }
 .dt-box b { display: block; font-size: 15px; }
 .dt-box .dt-eff { display: block; font-size: 12px; opacity: .9; }
+
+/* --- loadout v3 (bead 01c) --- */
+.lo-tags { display: flex; gap: 6px; margin-bottom: 8px; }
+.lo-stat { margin-bottom: 6px; }
+.lo-stat b { font-weight: 800; font-size: 13px; }
+.lo-stat span { font-size: 12px; color: #4a4636; margin-left: 6px; }
+.lo-stat em { float: right; font-style: normal; font-weight: 800; font-size: 12px; }
+.lb { display: block; height: 10px; border: 2px solid var(--ink); border-radius: 999px; background: var(--parchment); overflow: hidden; margin-top: 3px; }
+.lb s { display: block; height: 100%; background: linear-gradient(90deg, var(--turf), #17A398); }
+.lb s.sp { background: var(--brass); }
+.lb.seg { background-image: repeating-linear-gradient(90deg, transparent 0 calc(100%/6 - 3px), var(--ink) calc(100%/6 - 3px) calc(100%/6)); }
+.lo-panel { border: 2px solid var(--ink); border-radius: 12px; padding: 8px 10px; color: #fff; margin-top: 8px; }
+.lo-panel.p { background: #C9371A; }
+.lo-panel.s { background: var(--ult); }
+.lo-panel .lo-lbl { display: block; font-size: 10px; letter-spacing: .08em; opacity: .85; }
+.lo-panel b { display: block; font-size: 15px; }
+.lo-panel > span:last-child { display: block; font-size: 12px; opacity: .9; }
+.lo-legend { font-size: 12px; font-weight: 700; margin-bottom: 10px; display: flex; align-items: center; gap: 4px; }
+.lo-legend .lg { display: inline-block; width: 26px; height: 8px; border: 2px solid var(--ink); border-radius: 999px; }
+.lo-legend .lg.dmg { background: var(--blast); }
+.lo-legend .lg.dly { background: var(--console); }
+.lo-legend .lg.am { background: var(--brass); }
+.pi-bars { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+.pi-nd { font-size: 10px; font-weight: 800; color: var(--console); }
+.ib { display: inline-block; width: 64px; height: 12px; border: 2px solid var(--ink); border-radius: 999px; background: var(--parchment); overflow: hidden; vertical-align: middle; }
+.ib s { display: block; height: 100%; }
+.ib.dmg s { background: var(--blast); }
+.ib.dly s { background: var(--console); }
+.ib em { font-style: normal; font-size: 11px; font-weight: 800; margin-left: 4px; }
+.pi-ammo { color: var(--brass); font-size: 12px; letter-spacing: 1px; }
