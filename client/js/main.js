@@ -1,5 +1,5 @@
 // Crater Kings — client main: networking, screens, lobby, fighter select, loadout.
-import { CHARACTERS, ITEMS, ITEM_BLURBS, WORLDS, STARTERS } from '../../shared/data.js';
+import { CHARACTERS, ITEMS, ITEM_BLURBS, WORLDS, STARTERS, MATCHUPS, statWord } from '../../shared/data.js';
 import { Game } from './game.js';
 import { ASSET } from './assets.js';
 
@@ -460,14 +460,27 @@ function renderCharGrid(info) {
 }
 
 function showCharDetail(ch) {
-  const shieldLine = ch.shield ? `HP ${ch.hp} plus ${ch.shield} shield` : `HP ${ch.hp}`;
+  const R = Object.values(CHARACTERS);
+  const maxTotal = Math.max(...R.map(c => c.hp + c.shield));
+  const dMin = Math.min(...R.map(c => c.baseDelay)), dMax = Math.max(...R.map(c => c.baseDelay));
+  const bestStam = Math.max(...R.map(c => c.stamina));
+  const mu = MATCHUPS[ch.id] || { strong: '—', watch: '—' };
+  const p = ch.passive.split(':');
+  const fires = ch.aimDir === -1 ? 'Fires backward' : 'Fires forward';
+  const mobRatio = ch.stamina / bestStam;
   $('charDetail').innerHTML = `
-    <img class="detail-card" src="${ASSET.card(ch.id)}" alt="" onerror="this.style.opacity=.25">
-    <h2>${esc(ch.name)}</h2>
-    <div class="det-lines">${esc(ch.archetype)}, ${ch.armor}. ${shieldLine}<br>
-      Delay ${ch.baseDelay}, stamina ${ch.stamina}${ch.aimDir === -1 ? ' — fires backward' : ''}<br>
-      <b>${esc(ch.passive.split(':')[0])}:</b> ${esc(ch.passive.split(':').slice(1).join(':').trim())}<br>
-      <b>Super shot:</b> ${esc(ch.ss.name)}</div>
+    <div class="dt-top">
+      <img class="dt-portrait" src="${ASSET.portrait(ch.id)}" alt="" onerror="this.style.opacity=.25">
+      <div class="dt-id"><h2>${esc(ch.name)}</h2>
+        <div class="dt-tags"><span class="pill p-ult">${esc(ch.archetype)}</span><span class="pill p-teal">${esc(ch.armor)}</span><span class="pill p-ghost">${fires}</span></div>
+        <p class="dt-desc">${esc(ch.tagline)}</p></div>
+    </div>
+    <div class="dt-stat"><div class="dt-sh"><b>Toughness</b><span>${ch.hp} HP${ch.shield ? ' + ' + ch.shield + ' shield' : ''}</span><em>${statWord(ch.hp, R.map(c => c.hp))}</em></div><div class="dt-bar"><i class="fill tough" style="width:${Math.round((ch.hp + ch.shield) / maxTotal * 100)}%"></i></div></div>
+    <div class="dt-stat"><div class="dt-sh"><b>Turn speed</b><span>delay ${ch.baseDelay}, lower is sooner</span><em>${statWord(ch.baseDelay, R.map(c => c.baseDelay))}</em></div><div class="dt-bar"><i class="fill speed" style="width:${Math.round((ch.baseDelay - dMin) / (dMax - dMin) * 100)}%"></i></div></div>
+    <div class="dt-stat"><div class="dt-sh"><b>Mobility</b><span>stamina ${ch.stamina} of a best ${bestStam}</span><em>${mobRatio >= 0.75 ? 'High' : mobRatio >= 0.4 ? 'Average' : 'Below average'}</em></div><div class="dt-bar seg"><i class="fill mob" style="width:${Math.round(mobRatio * 100)}%"></i></div></div>
+    <div class="dt-match"><div class="dt-strong"><b>▲ Strong against</b><span>${esc(mu.strong)}</span></div><div class="dt-watch"><b>▼ Watch out for</b><span>${esc(mu.watch)}</span></div></div>
+    <div class="dt-box p"><span class="dt-ico">icon</span><div><span class="dt-lbl">PASSIVE</span><b>${esc(p[0].trim())}</b><span class="dt-eff">${esc(p.slice(1).join(':').trim())}</span></div></div>
+    <div class="dt-box s"><span class="dt-ico">icon</span><div><span class="dt-lbl">SUPER SHOT</span><b>${esc(ch.ss.name)}</b><span class="dt-eff">${esc(ch.ss.desc)}</span></div></div>
     <button class="btn blast big2" id="btnPickChar">Pick ${esc(ch.name.split(' ')[0])}</button>`;
   $('btnPickChar').onclick = () => openLoadout(ch);
 }

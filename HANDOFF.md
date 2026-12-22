@@ -241,6 +241,16 @@ CK_URL=ws://localhost:3801 node test/e2e-local.mjs (×3)
     server, so it cannot be a regression.
 ```
 
+## Work done — bead 01b (fighter-select v3)
+
+PR #15 (wedge-guard) merged as `5e945b5`. Bead 01b rebuilds the fighter-select
+screen to the v3 design: full dossier detail panel (portrait + full name, role
+pills Mage/Shield/Fires-forward, description, three derived stat rows with bars
+and rating words, Strong-against/Watch-out boxes, PASSIVE + SUPER SHOT boxes,
+orange Pick button), 4x3 grid filling the viewport, navy "Locked in" pill. The
+matchup lines live in `shared/data.js` `MATCHUPS` (data, not UI strings) and the
+rating words/bars are derived (`statWord`), proven by `test/select-dossier.mjs`.
+
 ## Next task
 
 - **Bead 02 — `02-perfect-shots`** (the queue's second brief, at

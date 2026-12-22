@@ -291,3 +291,28 @@ For every ability in the table:
 | `client/js/game.js` | ability icons and active stacks in the HUD |
 | `client/style.css` | ability list styles |
 | `test/abilities.test.mjs` (new) | per-ability unit assertions + the uniqueness check |
+
+---
+
+## Matchup dossier (fighter-select, bead 01b)
+
+The select detail panel renders a per-character dossier. The matchup lines live in
+`shared/data.js` as `MATCHUPS` (data, not UI strings), so all twelve render complete
+dossiers and a new character gets them for free. `strong` = what the fighter beats;
+`watch` = what beats them. Stat rating words and bar fills are **derived** from the
+roster (`statWord` terciles / normalized fractions), never hardcoded in the client.
+
+| Fighter | Strong against | Watch out for |
+|---|---|---|
+| Colonel Brickhaus | Slow starters: Hammerfall punishes them | Fast frames: they out-delay the salvo |
+| Mirelle Vance | Shield fighters: x2 super shot | Arcane hits: x1.5 to your shield |
+| Skitter Vex | Buried targets: Undermine erupts beneath | Flyers: nothing stays buried for them |
+| Trixabelle Hornsby | Knockback-light foes: Thick Hide holds | Brute force: heavy hits ignore the hide |
+| Timber Tallulah | Long-range duels: the wide fan lands | Point-blank brawlers: the fan misses |
+| Kestrel Dune | Slow bruisers: fast frames kite them | Area weapons: light frame dies to splash |
+| Marlo Tick | Mech targets: mine-bots hunt them | Shield targets: magnets miss armoured plate |
+| Voltaire Okoro | Shield fighters: capacitor feeds on hits | Burst damage: no regen means a finite shield |
+| Magna Juno | Edge targets: polarity shoves them off | Mid-field brawls: no edge to shove toward |
+| Orbit-7 "Ori" | Marked targets: uplink pings them for 25 | Fast retakers: the ping needs a clean hit |
+| Mammoth Mo Rumbleton | Single-target trades: frost stacks pile on | Swarm weapons: frost does not slow fans |
+| Dame Arachne Thorne | Repeated hits: Thor Charge scales the beam | One-shot kills: charge needs sustained hits |
