@@ -41,8 +41,8 @@ unchecked item means the bead is NOT done.
 
 - PR: #15 (https://github.com/klampatech/craterkings/pull/15)
 - Merged: yes — `merge_method=merge`
-- Merge sha: MERGE_SHA_PLACEHOLDER
-- Merged at: MERGED_AT_PLACEHOLDER
+- Merge sha: 5e945b50b629ad43d5e3cd35245783df3f23a123
+- Merged at: 2026-12-22T22:55:55Z
 
 ## Result
 

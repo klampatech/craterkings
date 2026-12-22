@@ -261,3 +261,31 @@ export const MAP_SIZES = { 1: [1920, 960], 2: [2560, 1080], 3: [3200, 1200], 4: 
 export const TURN_TIME = 30;      // seconds
 export const PREP_TIME = 40;      // seconds
 export const CELL = 6;            // terrain cell px
+// --- fighter-select dossier -------------------------------------------------
+// Per-character matchup lines rendered in the select detail panel. Data, not UI
+// strings: every character renders a complete dossier and a new one gets them for
+// free. `strong` = what this fighter beats; `watch` = what beats them.
+export const MATCHUPS = {
+  colonel:  { strong: 'Slow starters: Hammerfall punishes them', watch: 'Fast frames: they out-delay the salvo' },
+  mirelle:  { strong: 'Shield fighters: x2 super shot', watch: 'Arcane hits: x1.5 to your shield' },
+  skitter:  { strong: 'Buried targets: Undermine erupts beneath', watch: 'Flyers: nothing stays buried for them' },
+  trix:     { strong: 'Knockback-light foes: Thick Hide holds', watch: 'Brute force: heavy hits ignore the hide' },
+  timber:   { strong: 'Long-range duels: the wide fan lands', watch: 'Point-blank brawlers: the fan misses' },
+  kestrel:  { strong: 'Slow bruisers: fast frames kite them', watch: 'Area weapons: light frame dies to splash' },
+  marlo:    { strong: 'Mech targets: mine-bots hunt them', watch: 'Shield targets: magnets miss armoured plate' },
+  voltaire: { strong: 'Shield fighters: capacitor feeds on hits', watch: 'Burst damage: no regen means a finite shield' },
+  juno:     { strong: 'Edge targets: polarity shoves them off', watch: 'Mid-field brawls: no edge to shove toward' },
+  ori:      { strong: 'Marked targets: uplink pings them for 25', watch: 'Fast retakers: the ping needs a clean hit' },
+  mo:       { strong: 'Single-target trades: frost stacks pile on', watch: 'Swarm weapons: frost does not slow fans' },
+  arachne:  { strong: 'Repeated hits: Thor Charge scales the beam', watch: 'One-shot kills: charge needs sustained hits' },
+};
+
+// Derived stat presentation (ranking against the roster; never hardcoded strings
+// in the client). `ranked` is the roster array for the stat; the word is the
+// tercile the value falls in. Bar fills are normalized fractions of the data.
+export function statWord(value, ranked) {
+  const s = [...ranked].sort((a, b) => a - b);
+  const i = s.indexOf(value);
+  const t = Math.floor(s.length / 3);
+  return i < t ? 'Below average' : i < 2 * t ? 'Average' : 'High';
+}
