@@ -51,6 +51,7 @@ body { background: var(--sky); color: var(--ink); font-family: var(--font-body);
 @keyframes march { to { stroke-dashoffset: -36; } }
 @keyframes boomkf { from { transform: scale(.7); } 60% { transform: scale(1.05); } }
 @keyframes diag { to { transform: translate(160px, 160px); } }
+@keyframes diagr { to { transform: translate(-160px, 160px); } }
 @keyframes fall { to { transform: translateY(240px); } }
 @keyframes grow { from { transform: scaleX(0); } }
 .bob { animation: bob 3.2s ease-in-out infinite; }
@@ -62,12 +63,22 @@ body { background: var(--sky); color: var(--ink); font-family: var(--font-body);
 .boom { animation: boomkf .45s ease-out; }
 .grow { transform-origin: left; animation: grow .5s ease-out; }
 
-/* ---------- animated background layers (design system v2) ---------- */
+/* ---------- animated background layers (design system v3) ----------
+   v3 replaced the v2 parallax landscape (clouds / far hills / near turf) with
+   flat pattern fields: an ink icon pattern on sky blue (menu, browser,
+   settings, loadout, select), a target pattern (create room) and a team
+   chevron split (pre-match room). The results overlay gets falling confetti. */
 .bg-fx { position: absolute; inset: 0; overflow: hidden; z-index: -1; pointer-events: none; }
 .bg-fx svg { position: absolute; pointer-events: none; }
-.bg-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; }
-.bgl-diag { left: -160px; top: -160px; opacity: 0.1; animation: diag 14s linear infinite; }
-.bgl-confetti { left: 0; top: -240px; animation: fall 9s linear infinite; }
+.bgl-diag { left: 0; top: -160px; opacity: 0.14; animation: diag 14s linear infinite; }
+.bgl-slow { animation-duration: 20s; }
+.bgl-targets { left: 0; top: -160px; opacity: 0.13; animation: diag 14s linear infinite; }
+.bgl-teams .bgl-half { position: absolute; top: 0; bottom: 0; width: 50%; overflow: hidden; }
+.bgl-teams .bgl-half.l { left: 0; }
+.bgl-teams .bgl-half.r { right: 0; }
+.bgl-teams .bgl-half svg { position: absolute; left: 0; top: -160px; opacity: 0.2; }
+.bgl-teams .bgl-half.l svg { animation: diag 14s linear infinite; }
+.bgl-teams .bgl-half.r svg { animation: diagr 14s linear infinite; }
 
 button { cursor: pointer; font-family: inherit; }
 button:hover { filter: brightness(1.1); }
@@ -189,6 +200,7 @@ body.reduce-motion * { animation: none !important; transition: none !important; 
   display: flex; gap: 10px; align-items: center; background: #fff;
   padding: 6px 12px 10px; border-radius: 8px; border: 2px solid transparent;
 }
+.room-row:nth-child(even) { background: #F4E4BD; }
 .room-row b.rid { width: 40px; }
 .room-row b.rname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .room-row .rmode { width: 80px; }
@@ -197,6 +209,15 @@ body.reduce-motion * { animation: none !important; transition: none !important; 
 .room-row .rping { width: 56px; text-align: right; color: #566079; font-size: 13px; }
 .room-row.full { opacity: .6; }
 .room-empty { text-align: center; padding: 40px 10px; font-weight: 700; }
+
+/* lobby chat strip (browser screen): console blue holds controls, so the strip
+   is a console panel with the latest lobby messages, bold name + text. */
+.chat-strip {
+  background: var(--console); color: #fff; border: 3px solid var(--ink); border-radius: 14px;
+  box-shadow: var(--card-shadow); padding: 12px 16px; line-height: 24px; font-size: 14px;
+  max-height: 96px; overflow-y: auto; flex: none;
+}
+.chat-strip .sys { color: var(--steel); font-style: italic; }
 
 /* ============ CREATE ROOM ============ */
 .create-cols { display: flex; gap: 24px; padding: 22px 36px; align-items: flex-start; flex-wrap: wrap; }
@@ -468,6 +489,8 @@ body.reduce-motion * { animation: none !important; transition: none !important; 
   display: flex; flex-direction: column; gap: 32px; padding: 48px 60px;
   align-items: center; justify-content: center; overflow: auto;
 }
+/* falling confetti over the console blue (mockup: 240×240 pattern tile, fall 9s) */
+.results-confetti { position: absolute; left: 0; top: -240px; width: 100%; height: calc(100% + 240px); animation: fall 9s linear infinite; pointer-events: none; }
 .results h1 {
   font-family: var(--font-display); font-weight: 400; font-size: 72px;
   color: var(--brass); -webkit-text-stroke: 2px var(--ink); text-shadow: 0 6px 0 var(--ink);

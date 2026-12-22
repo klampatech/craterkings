@@ -13,38 +13,64 @@ let browserSize = 2, itemRule = 'all';
 
 function show(name) {
   for (const s of screens) $(s).classList.toggle('hidden', s !== name);
+  if (name === 'browser') renderLobbyChat();
 }
 
-// ---------------------------------------------------------------- background layers (design system v2)
-// Menu shares the title screen's key-art background; the lobby screens
-// (browser/create/room/select/loadout/settings) use the streaming diagonal
-// pattern and results gets falling confetti.
+// ---------------------------------------------------------------- background layers (design system v3)
+// v3 replaced the v2 parallax landscape (clouds / far hills / near turf) with flat
+// pattern fields: an ink icon pattern on sky blue (menu, browser, settings, loadout,
+// select — the menu runs it at 20s, everything else 14s), a target pattern on the
+// create-room screen, a team chevron split in the pre-match room, and falling
+// confetti on the results overlay (static markup in index.html).
 //
 // SVG ids must be unique in a document: `url(#…)`/`href="#…"` resolve document-wide,
-// to the FIRST definition, so six screens sharing one `id="ckpt"` would all render the
-// first screen's pattern. Every injected pattern/group gets a unique id from a counter.
+// to the FIRST definition, so screens sharing one pattern id would all render the
+// first screen's pattern. Every injected pattern gets a unique id from a counter.
 let bgSeq = 0;
-function bgDiag() {
-  const id = 'ckpt' + (++bgSeq);
-  return `<svg aria-hidden="true" width="2400" height="1600" class="bgl-diag"><defs><pattern id="${id}" width="160" height="160" patternUnits="userSpaceOnUse"><path d="M20 54L14 22L30 36L42 14L54 36L70 22L64 54Z" fill="#14182B"/><path d="M95 100H120Q142 112 120 124H95Z" fill="#14182B"/><circle cx="40" cy="120" r="16" fill="none" stroke="#14182B" stroke-width="6" stroke-dasharray="14 8"/></pattern></defs><rect width="2400" height="1600" fill="url(#${id})"/></svg>`;
+function patternSvg(cls, inner) {
+  return `<svg aria-hidden="true" width="2400" height="1600" class="${cls}"><defs><pattern id="ck${++bgSeq}" width="160" height="160" patternUnits="userSpaceOnUse">${inner}</pattern></defs><rect width="2400" height="1600" fill="url(#ck${bgSeq})"/></svg>`;
 }
-function bgConfetti() {
-  const id = 'ckcf' + (++bgSeq);
-  return `<svg aria-hidden="true" width="1280" height="900" class="bgl-confetti"><defs><g id="${id}"><rect x="20" y="30" width="9" height="18" rx="2" fill="#FFC53D" transform="rotate(30 20 30)"/><rect x="90" y="150" width="9" height="18" rx="2" fill="#fff" transform="rotate(-40 90 150)"/><rect x="150" y="60" width="9" height="18" rx="2" fill="#C62F35" transform="rotate(65 150 60)"/><rect x="200" y="200" width="9" height="18" rx="2" fill="#6DBB3C" transform="rotate(15 200 200)"/><rect x="60" y="215" width="9" height="18" rx="2" fill="#8AD4F4" transform="rotate(-20 60 215)"/><rect x="215" y="95" width="9" height="18" rx="2" fill="#FFC53D" transform="rotate(-60 215 95)"/></g></defs><use href="#${id}" x="0"/><use href="#${id}" x="320"/><use href="#${id}" x="640"/><use href="#${id}" x="960"/><use href="#${id}" x="20" y="300"/><use href="#${id}" x="340" y="300"/><use href="#${id}" x="660" y="300"/><use href="#${id}" x="980" y="300"/></svg>`;
+const INK = '#14182B';
+function bgDiag(slow) {
+  // crown / leaf / dashed-ring icon motif (the v2 "pt" pattern, v3 at 0.14 opacity)
+  const motif = `<path d="M20 54L14 22L30 36L42 14L54 36L70 22L64 54Z" fill="${INK}"/>` +
+    `<path d="M95 100H120Q142 112 120 124H95Z" fill="${INK}"/>` +
+    `<circle cx="40" cy="120" r="16" fill="none" stroke="${INK}" stroke-width="6" stroke-dasharray="14 8"/>`;
+  return patternSvg('bgl-diag' + (slow ? ' bgl-slow' : ''), motif);
+}
+function bgTargets() {
+  // concentric target with tick marks and corner brackets (create room)
+  const motif = `<circle cx="80" cy="80" r="30" fill="none" stroke="${INK}" stroke-width="5"/>` +
+    `<circle cx="80" cy="80" r="12" fill="none" stroke="${INK}" stroke-width="5"/>` +
+    `<path d="M80 30V50M80 110V130M30 80H50M110 80H130" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>` +
+    `<path d="M10 10H34M10 10V34M150 150H126M150 150V126" fill="none" stroke="${INK}" stroke-width="5"/>`;
+  return patternSvg('bgl-targets', motif);
+}
+function bgTeams() {
+  // team chevron split: red chevrons on the left half, blue on the right, sliding
+  // in opposite directions (the pre-match room). Each half carries its own pattern
+  // id — ids resolve document-wide, so two halves sharing one id would both render
+  // the first definition.
+  const half = (side, fill) => {
+    const id = 'ckch' + (++bgSeq);
+    return `<div class="bgl-half ${side}"><svg aria-hidden="true" width="2400" height="1600"><defs><pattern id="${id}" width="160" height="160" patternUnits="userSpaceOnUse"><path d="M20 120L80 60L140 120V146L80 86L20 146Z" fill="${fill}"/></pattern></defs><rect width="2400" height="1600" fill="url(#${id})"/></svg></div>`;
+  };
+  return half('l', '#C62F35') + half('r', '#1F66C9');
 }
 
 function bgLayer(kind) {
   const wrap = document.createElement('div');
-  wrap.className = 'bg-fx';
-  if (kind === 'art') wrap.innerHTML = '<img class="bg-art" src="assets/gen/keyart_001.jpg" alt="">';
-  else if (kind === 'diag') wrap.innerHTML = bgDiag();
-  else if (kind === 'confetti') wrap.innerHTML = bgConfetti();
+  wrap.className = kind === 'teams' ? 'bg-fx bgl-teams' : 'bg-fx';
+  if (kind === 'diag') wrap.innerHTML = bgDiag(false);
+  else if (kind === 'diag-slow') wrap.innerHTML = bgDiag(true);
+  else if (kind === 'targets') wrap.innerHTML = bgTargets();
+  else if (kind === 'teams') wrap.innerHTML = bgTeams();
   return wrap;
 }
 
-// screen id -> background kind
+// screen id -> background kind (v3)
 const SCREEN_BG = {
-  menu: 'art', browser: 'diag', createRoom: 'diag', room: 'diag',
+  menu: 'diag-slow', browser: 'diag', createRoom: 'targets', room: 'teams',
   settings: 'diag', loadout: 'diag', select: 'diag',
 };
 function injectBackgrounds() {
@@ -335,7 +361,24 @@ $('btnReady').onclick = () => {
   if (allPicked && currentRoom.host === myId) send({ t: 'startMatch' });
 };
 
+// the browser screen's chat strip mirrors the latest lobby messages (the server's
+// chat is room-scoped, so before joining anything the strip shows a hint instead).
+let lobbyLog = [];
+function renderLobbyChat() {
+  const el = $('lobbyChat');
+  if (!el) return;
+  if (!lobbyLog.length) {
+    el.innerHTML = '<span class="sys">No messages yet — join a room to say hello.</span>';
+    return;
+  }
+  el.innerHTML = lobbyLog.slice(-3).map(c => `<b>${esc(c.from)}:</b> ${esc(c.text)}`).join('<br>');
+  el.scrollTop = el.scrollHeight;
+}
+
 function appendChat(m) {
+  lobbyLog.push(m);
+  if (lobbyLog.length > 50) lobbyLog.shift();
+  renderLobbyChat();
   for (const id of ['chatLog', 'chatLogGame']) {
     const log = $(id);
     if (!log) continue;
