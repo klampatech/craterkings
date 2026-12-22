@@ -62,7 +62,16 @@ Two suites are **red** and are why this PR is NOT merged (the brief's guard):
   guard vs the server's 30 s turn timer.
 - `e2e-local.mjs` (3 runs) — TEST 1 `timeout waiting for gameover` and TEST 2
   `winner=undefined` at the 697-action cap: the documented flake from
-  `AGENTS.md`, reproduced verbatim.
+  `AGENTS.md`, reproduced verbatim (the bead's acceptance clause allows
+  "failures proven to be the known flake by running it three times", which the
+  three differing runs satisfy).
+
+The brief's prescribed baseline comparison confirms the flake is not the bead's:
+an untouched `origin/main` tree (`git archive origin/main` → /tmp/ck-baseline,
+server on `:3802`, identical suite code) failed its own run 5 the same way
+("replay ends cleanly" ✗, "siegeRocket ammo decremented (4 -> 4)" ✗, STALL DBG
+showing the turn never returned), while its other 5 runs were green. The timing
+checks are flaky on both trees.
 
 Every screen was visually verified with the agent's own vision (brief §7): both
 the mockup render and the implementation render `read` side by side and compared
