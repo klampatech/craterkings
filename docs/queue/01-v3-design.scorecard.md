@@ -158,9 +158,9 @@
 
 ## Merge
 
-- PR: # (number and URL recorded in the session report; the PR is left OPEN —
-  two acceptance suites are red, so per the brief the merge guard forbids
-  merging.)
+- PR: #14 — https://github.com/klampatech/craterkings/pull/14 (opened with the
+  app token as `evo-bot-app`; left OPEN — two acceptance suites are red, so
+  per the brief the merge guard forbids merging.)
 - Merged: no
 - Merge sha:
 - Merged at:
@@ -168,7 +168,7 @@
 ## Result
 
 - Status: IMPLEMENTED, PR OPEN, NOT MERGED (red-suite guard)
-- PR: (see Merge section)
+- PR: #14 — https://github.com/klampatech/craterkings/pull/14
 - Tests run (command -> result):
   - `node test/fuzz.js` -> ✅ 5184 checks
   - `node test/gameplay-tests.js` -> ✅ 64 checks
