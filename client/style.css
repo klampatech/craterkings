@@ -136,8 +136,14 @@ body.reduce-motion * { animation: none !important; transition: none !important; 
 #title { align-items: center; justify-content: center; overflow: hidden; }
 .title-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .title-logo { position: absolute; top: 12%; left: 50%; translate: -50% 0; width: min(600px, 70vw); filter: drop-shadow(0 5px 0 rgba(20,24,43,.6)); }
-.title-press { position: absolute; bottom: 18%; left: 50%; transform: translateX(-50%); font-size: 30px; min-height: 68px; z-index: 2; }
-.title-press:active { transform: translateX(-50%) translateY(3px); }
+/* Centre with the independent `translate` property, never `transform`: the global
+   button:hover/:active rules set `transform`, which clobbers a transform-based
+   centring (specificity 0-1-1 beats 0-1-0), so the button jumped right on hover and
+   the mouseup landed outside it — no click event fired. `translate` and `transform`
+   compose, and the global rules never touch `translate`. Same pattern as .title-logo. */
+.title-press { position: absolute; bottom: 18%; left: 50%; translate: -50% 0; font-size: 30px; min-height: 68px; z-index: 2; }
+.title-press:hover { transform: none; }              /* hover feedback is brightness only — the button must not move */
+.title-press:active { transform: translateY(3px); }  /* press-down; composes with the centring translate above */
 .title-version { position: absolute; left: 16px; bottom: 12px; color: #fff; font-weight: 700; text-shadow: 0 2px 0 var(--ink); }
 
 /* ============ MENU ============ */
@@ -150,7 +156,9 @@ body.reduce-motion * { animation: none !important; transition: none !important; 
 .queue-status { font-weight: 700; color: var(--console); text-align: center; }
 .settings-fab { position: absolute; right: 24px; top: 24px; z-index: 2; }
 @media (max-width: 1100px) {
-  .menu-logo, .menu-card { left: 50%; transform: translateX(-50%); }
+  /* `translate`, not `transform`: .menu-logo also carries the `bob` animation, whose
+     keyframes set `transform` and would clobber a transform-based centring. */
+  .menu-logo, .menu-card { left: 50%; translate: -50% 0; }
   .menu-logo { top: 24px; }
   .menu-card { top: 190px; }
 }
@@ -431,6 +439,24 @@ body.reduce-motion * { animation: none !important; transition: none !important; 
   box-shadow: var(--card-shadow); padding: 10px; display: flex; flex-direction: column;
 }
 .game-chat .chat-log { max-height: 160px; }
+
+/* ---------- controls overlay (? cheat sheet) ---------- */
+.controls-overlay {
+  position: absolute; inset: 0; z-index: 9; background: rgba(20, 24, 43, .72);
+  display: flex; align-items: center; justify-content: center;
+}
+.co-card {
+  background: var(--console); color: #fff; border: 3px solid var(--ink); border-radius: 14px;
+  box-shadow: var(--card-shadow); padding: 22px 28px; width: min(560px, 82vw);
+}
+.co-card .card-title { margin-bottom: 12px; }
+.co-row {
+  display: flex; justify-content: space-between; gap: 24px; align-items: center;
+  padding: 7px 4px; border-bottom: 2px solid rgba(255, 243, 214, .18); font-weight: 700;
+}
+.co-row:last-of-type { border-bottom: 0; }
+.co-row b { color: var(--brass); font-family: var(--font-display); font-weight: 400; letter-spacing: .5px; }
+.co-hint { margin: 14px 0 0; text-align: center; color: var(--steel); font-weight: 700; }
 
 /* ---------- results ---------- */
 .results {
