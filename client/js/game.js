@@ -5,6 +5,20 @@ import { ASSET, loadImage, loadedImage, preload, manifestP, hasAsset } from './a
 
 const TAU = Math.PI * 2;
 
+// The one keymap the in-match handler, the "?" overlay and the Settings panel all
+// describe. Keys are matched on e.key (lower-cased) / e.code in bindInput().
+const KEYMAP = [
+  ['Move', 'A / D  or  ← / →'],
+  ['Aim angle', '↑ / ↓   (Shift = coarse)'],
+  ['Charge & fire', 'Space  or  left mouse'],
+  ['Shot 1 / 2 / Super Shot', '1 / 2 / 3'],
+  ['Loadout item 1–6', '4 – 9'],
+  ['USE selected item', 'U  or  0'],
+  ['Cycle weapons & items', 'Tab'],
+  ['Leave match', 'Esc'],
+  ['This help', '?'],
+];
+
 export class Game {
   constructor(msg, hooks) {
     const matchInfo = msg.match || msg;
@@ -272,6 +286,14 @@ export class Game {
         if (p) { p.x = ev.x; p.y = ev.y; p.grounded = true; p.airborne = false; }
         break;
       }
+      case 'face': {
+        // Turning is instant on the client: mirror the server's facing into the local player
+        // object so the sprite and the aim mirror flip on the next frame, without waiting
+        // for the state message to land.
+        const p = this.players.find(q => q.pid === ev.pid);
+        if (p) { p.facing = ev.dir; p.aimDir = ev.dir; }
+        break;
+      }
       case 'die':
         if (done) {
           const p = this.players.find(q => q.pid === ev.pid);
@@ -517,20 +539,31 @@ export class Game {
     });
     window.addEventListener('mouseup', () => this.releaseCharge());
     window.addEventListener('keydown', (e) => {
-      if (document.activeElement?.tagName === 'INPUT') return;
+      // Never steal keys from a focused text field (match chat, name entry).
+      if (document.activeElement?.tagName === 'INPUT' || document.activeElement?.tagName === 'TEXTAREA') return;
+      const k = e.key.toLowerCase();
+      // "?" toggles the controls cheat sheet — available at any time, even off-turn.
+      if (e.key === '?') { e.preventDefault(); this.toggleControls(); return; }
       if (e.code === 'Space' || e.key === ' ') {
         if (this.myTurn && !this.playing && !this.over) { e.preventDefault(); if (!e.repeat) this.startCharge(); }
         return;
       }
+      // Esc (back / leave) works at any time; everything else needs your turn.
+      if (e.key === 'Escape') { this.leaveMatch(); return; }
       if (!this.myTurn || this.playing || this.over) return;
-      const k = e.key.toLowerCase();
-      if (k === 'a' || k === 'arrowleft') this.move(-1);
-      else if (k === 'd' || k === 'arrowright') this.move(1);
-      else if (k === 'q') this.face(-1);
-      else if (k === 'e') this.face(1);
-      else if (k === '1') this.setWeapon('s1');
-      else if (k === '2') this.setWeapon('s2');
-      else if (k === '3') this.setWeapon(this.ssAvailable() ? 'ss' : 's1');
+      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); this.adjustAim(e.key === 'ArrowUp' ? 1 : -1, e.shiftKey ? 2 : 0.5); return; }
+      if (k === 'a' || k === 'arrowleft') { this.move(-1); return; }
+      if (k === 'd' || k === 'arrowright') { this.move(1); return; }
+      // CK-006: Q/E turn to face left/right. Free in stamina (only moving costs); the
+      // gun and sprite swing with the body. Q = face left, E = face right.
+      if (k === 'q') { this.face(-1); return; }
+      if (k === 'e') { this.face(1); return; }
+      if (k === '1') { this.setWeapon('s1'); return; }
+      if (k === '2') { this.setWeapon('s2'); return; }
+      if (k === '3') { this.setWeapon(this.ssAvailable() ? 'ss' : 's1'); return; }
+      if (k >= '4' && k <= '9') { this.selectLoadoutSlot(parseInt(k, 10) - 4); return; }
+      if (k === '0' || k === 'u') { this.useSelected(); return; }
+      if (e.key === 'Tab') { e.preventDefault(); this.cycleWeapon(e.shiftKey ? -1 : 1); return; }
     });
     window.addEventListener('keyup', (e) => {
       if (e.code === 'Space' || e.key === ' ') this.releaseCharge();
@@ -555,10 +588,14 @@ export class Game {
     this.moveUsed = (this.moveUsed || 0) + 1;
     this.send({ t: 'move', dir, steps: 1 });
   }
-  // Turning is free in stamina — only moving costs stamina (CK-006).
+  // CK-006: turning is free in stamina — only moving costs. Facing/aimDir are player-owned,
+  // so the gun swings with the body. The server validates and echoes the new facing back.
   face(dir) {
     if (!this.myTurn || this.playing || this.over) return;
-    this.send({ t: 'face', dir: dir >= 0 ? 1 : -1 });
+    const me = this.players.find(p => p.pid === this.hooks.myId);
+    const d = dir >= 0 ? 1 : -1;
+    if (me && (me.aimDir || 1) === d) return; // already facing that way — nothing to send
+    this.send({ t: 'face', dir: d });
   }
   updateAim() {
     const me = this.players.find(p => p.pid === this.hooks.myId);
@@ -573,6 +610,66 @@ export class Game {
     let a = Math.atan2(Math.max(-40, dy), Math.max(6, dx));
     this.aimAngle = Math.max(-0.25, Math.min(1.55, a));
     this.updateAngleDial();
+  }
+  // Keyboard aiming: nudge the angle by `deg` degrees (0.5 fine, 2 with Shift).
+  // The mouse stays the faster path, but the keyboard no longer loses to it — the
+  // angle is a first-class value the arrows move, and the preview follows.
+  adjustAim(dir, deg) {
+    this.aimAngle = Math.max(-0.25, Math.min(1.55, this.aimAngle + dir * deg * Math.PI / 180));
+    this.updateAngleDial();
+  }
+  // Keys 4–9 select loadout slots 1–6, in the same order the weapon bar numbers them
+  // (Object.entries of the player's loadout, i.e. selection order).
+  selectLoadoutSlot(n) {
+    const me = this.players.find(p => p.pid === this.hooks.myId);
+    if (!me) return;
+    const ids = Object.keys(me.loadout || {});
+    if (n >= ids.length) { this.toast('No item in that slot'); return; }
+    const id = ids[n];
+    if (!((me.loadout[id] || 0) > 0)) { this.toast('No ammo left'); return; }
+    this.setWeapon('i:' + id);
+  }
+  // U / 0 deploys the selected item — the keyboard twin of the on-screen USE button.
+  useSelected() {
+    const it = this.selectedItem();
+    if (!it) { this.toast('Select an item first'); return; }
+    if (it.aim === 'ap' || it.aim === 'point') { this.toast(`${it.name} is aimed, not deployed`); return; }
+    this.send({ t: 'item', item: it.id });
+    this.moveUsed = 0;
+  }
+  // Tab cycles the weapons and items actually available this turn, wrapping around.
+  // Skips items with no ammo and the locked Super Shot.
+  cycleWeapon(dir) {
+    const me = this.players.find(p => p.pid === this.hooks.myId);
+    if (!me) return;
+    const avail = ['s1', 's2'];
+    if (this.ssAvailable()) avail.push('ss');
+    for (const [id, ammo] of Object.entries(me.loadout || {})) if ((ammo || 0) > 0) avail.push('i:' + id);
+    if (!avail.length) return;
+    let i = avail.indexOf(this.weapon);
+    if (i < 0) i = 0;
+    this.setWeapon(avail[(i + dir + avail.length) % avail.length]);
+  }
+  toggleControls() {
+    let ov = document.getElementById('controlsOverlay');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'controlsOverlay';
+      ov.className = 'controls-overlay hidden';
+      ov.innerHTML = '<div class="co-card"><h2 class="card-title light">Controls</h2>' +
+        KEYMAP.map(([act, keys]) => `<div class="co-row"><span>${act}</span><b>${keys}</b></div>`).join('') +
+        '<p class="co-hint">Press <b>?</b> again to close</p></div>';
+      document.getElementById('game').appendChild(ov);
+    }
+    ov.classList.toggle('hidden');
+  }
+  // Esc leaves. Off-turn it needs a second press so a stray key doesn't quit the match.
+  leaveMatch() {
+    if (this.over) { this.send({ t: 'leaveRoom' }); return; }
+    const now = Date.now();
+    if (this._escArmed && now - this._escArmed < 3000) { this._escArmed = 0; this.send({ t: 'leaveRoom' }); return; }
+    this._escArmed = now;
+    this.banner('Press Esc again to leave match');
   }
   selectedItem() { return this.weapon.startsWith('i:') ? ITEMS[this.weapon.slice(2)] : null; }
   ssAvailable() { const me = this.players.find(p => p.pid === this.hooks.myId); return !!(me?.ssReady); }

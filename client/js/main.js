@@ -19,15 +19,26 @@ function show(name) {
 // Menu shares the title screen's key-art background; the lobby screens
 // (browser/create/room/select/loadout/settings) use the streaming diagonal
 // pattern and results gets falling confetti.
-const BG_DIAG = '<svg aria-hidden="true" width="2400" height="1600" class="bgl-diag"><defs><pattern id="ckpt" width="160" height="160" patternUnits="userSpaceOnUse"><path d="M20 54L14 22L30 36L42 14L54 36L70 22L64 54Z" fill="#14182B"/><path d="M95 100H120Q142 112 120 124H95Z" fill="#14182B"/><circle cx="40" cy="120" r="16" fill="none" stroke="#14182B" stroke-width="6" stroke-dasharray="14 8"/></pattern></defs><rect width="2400" height="1600" fill="url(#ckpt)"/></svg>';
-const BG_CONFETTI = '<svg aria-hidden="true" width="1280" height="900" class="bgl-confetti"><defs><g id="ckcf"><rect x="20" y="30" width="9" height="18" rx="2" fill="#FFC53D" transform="rotate(30 20 30)"/><rect x="90" y="150" width="9" height="18" rx="2" fill="#fff" transform="rotate(-40 90 150)"/><rect x="150" y="60" width="9" height="18" rx="2" fill="#C62F35" transform="rotate(65 150 60)"/><rect x="200" y="200" width="9" height="18" rx="2" fill="#6DBB3C" transform="rotate(15 200 200)"/><rect x="60" y="215" width="9" height="18" rx="2" fill="#8AD4F4" transform="rotate(-20 60 215)"/><rect x="215" y="95" width="9" height="18" rx="2" fill="#FFC53D" transform="rotate(-60 215 95)"/></g></defs><use href="#ckcf" x="0"/><use href="#ckcf" x="320"/><use href="#ckcf" x="640"/><use href="#ckcf" x="960"/><use href="#ckcf" x="20" y="300"/><use href="#ckcf" x="340" y="300"/><use href="#ckcf" x="660" y="300"/><use href="#ckcf" x="980" y="300"/></svg>';
+//
+// SVG ids must be unique in a document: `url(#…)`/`href="#…"` resolve document-wide,
+// to the FIRST definition, so six screens sharing one `id="ckpt"` would all render the
+// first screen's pattern. Every injected pattern/group gets a unique id from a counter.
+let bgSeq = 0;
+function bgDiag() {
+  const id = 'ckpt' + (++bgSeq);
+  return `<svg aria-hidden="true" width="2400" height="1600" class="bgl-diag"><defs><pattern id="${id}" width="160" height="160" patternUnits="userSpaceOnUse"><path d="M20 54L14 22L30 36L42 14L54 36L70 22L64 54Z" fill="#14182B"/><path d="M95 100H120Q142 112 120 124H95Z" fill="#14182B"/><circle cx="40" cy="120" r="16" fill="none" stroke="#14182B" stroke-width="6" stroke-dasharray="14 8"/></pattern></defs><rect width="2400" height="1600" fill="url(#${id})"/></svg>`;
+}
+function bgConfetti() {
+  const id = 'ckcf' + (++bgSeq);
+  return `<svg aria-hidden="true" width="1280" height="900" class="bgl-confetti"><defs><g id="${id}"><rect x="20" y="30" width="9" height="18" rx="2" fill="#FFC53D" transform="rotate(30 20 30)"/><rect x="90" y="150" width="9" height="18" rx="2" fill="#fff" transform="rotate(-40 90 150)"/><rect x="150" y="60" width="9" height="18" rx="2" fill="#C62F35" transform="rotate(65 150 60)"/><rect x="200" y="200" width="9" height="18" rx="2" fill="#6DBB3C" transform="rotate(15 200 200)"/><rect x="60" y="215" width="9" height="18" rx="2" fill="#8AD4F4" transform="rotate(-20 60 215)"/><rect x="215" y="95" width="9" height="18" rx="2" fill="#FFC53D" transform="rotate(-60 215 95)"/></g></defs><use href="#${id}" x="0"/><use href="#${id}" x="320"/><use href="#${id}" x="640"/><use href="#${id}" x="960"/><use href="#${id}" x="20" y="300"/><use href="#${id}" x="340" y="300"/><use href="#${id}" x="660" y="300"/><use href="#${id}" x="980" y="300"/></svg>`;
+}
 
 function bgLayer(kind) {
   const wrap = document.createElement('div');
   wrap.className = 'bg-fx';
   if (kind === 'art') wrap.innerHTML = '<img class="bg-art" src="assets/gen/keyart_001.jpg" alt="">';
-  else if (kind === 'diag') wrap.innerHTML = BG_DIAG;
-  else if (kind === 'confetti') wrap.innerHTML = BG_CONFETTI;
+  else if (kind === 'diag') wrap.innerHTML = bgDiag();
+  else if (kind === 'confetti') wrap.innerHTML = bgConfetti();
   return wrap;
 }
 

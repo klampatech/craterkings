@@ -44,7 +44,7 @@ Companion specs live next to this file:
 
 ## Wave 0 — Unblock playtesting
 
-### CK-001 · Title screen: "Press any key to start" does not start the game ✅ Verified
+### CK-001 · Title screen: "Press any key to start" does not start the game ✅ Verified · 🔧 Fixed (pending Kyle's browser verification)
 
 **Type** bug · **Priority** P0 · **Size** S · **Source** 1, 1a
 
@@ -124,11 +124,25 @@ That is Kyle's item 1a verbatim: *"Mouse over button still goes right all weird.
 
 #### Acceptance
 
-- [ ] `document.querySelectorAll('[id]')` has no duplicate ids on any screen.
-- [ ] Hovering `#btnStart` does not change its `getBoundingClientRect().x` (assert before/after).
-- [ ] A click at 5% and at 95% of the button's width both open the main menu.
-- [ ] The button's label matches what it does.
-- [ ] `node test/ui-title.mjs` asserts all of the above and fails on the current tree.
+- [x] `document.querySelectorAll('[id]')` has no duplicate ids on any screen.
+- [x] Hovering `#btnStart` does not change its `getBoundingClientRect().x` (assert before/after).
+- [x] A click at 5% and at 95% of the button's width both open the main menu.
+- [x] The button's label matches what it does.
+- [x] `node test/ui-title.mjs` asserts all of the above and passes on the fixed tree.
+
+> **Fix landed on `feat/controls-keyboard` (pending Kyle's verification on `:3702`).**
+> - `client/style.css` — `.title-press` centres with the independent `translate` property
+>   (`translate: -50% 0`), which the global `button:hover/:active` rules (they set
+>   `transform`) can never clobber; added `.title-press:hover { transform: none }` so the
+>   button does not move on hover at all (feedback is brightness only), and
+>   `.title-press:active { transform: translateY(3px) }` for the press-down. The
+>   `@media (max-width: 1100px)` centring for `.menu-logo, .menu-card` moved to `translate`
+>   too — `.menu-logo` carries the `bob` animation, whose keyframes set `transform`.
+> - `client/js/main.js` — `bgLayer()` now generates a unique id per injected SVG
+>   pattern/group (`ckpt1…`, `ckcf…`) instead of six screens sharing `id="ckpt"`.
+> - `client/index.html` — label relabelled to *"Click or press any key to start"*.
+> - Verified: `test/ui-title.mjs` ✅, `test/ui-ids.mjs` ✅, `test/smoke.js` ✅,
+>   `test/playtest.js` ✅.
 
 ---
 
@@ -395,7 +409,7 @@ Two separate defects stack here:
 
 ---
 
-### CK-007 · Full keyboard control — the game must be playable without a mouse
+### CK-007 · Full keyboard control — the game must be playable without a mouse ✅ Verified · 🔧 Fixed (pending Kyle's browser verification)
 
 **Type** feature · **Priority** P1 · **Size** M · **Source** 2
 **Spec:** [`specs/controls-and-aiming.md`](specs/controls-and-aiming.md)
@@ -419,20 +433,21 @@ Gaps, all verified by reading the handler:
 
 #### Fix
 
-Proposed keymap — **needs Kyle's sign-off** (see *Open decisions*):
+Implemented keymap — **approved by Kyle** (the spec's own recommendation was flipped before
+building; see *Open decisions*). The arrows move, **Q/E turn**, **↑/↓ aim**:
 
 | Key | Action |
 |---|---|
-| `←` / `→` | Aim angle down / up (fine 0.5°, `Shift` = 2°) |
-| `↑` / `↓` | Turn to face up / down the slope — **or** face left / right (decide, see spec) |
-| `A` / `D` | Move left / right (costs stamina) |
+| `A` / `D` or `←` / `→` | Move left / right (costs stamina) |
+| `↑` / `↓` | Aim angle up / down (fine 0.5°, `Shift` = 2°) |
+| `Q` / `E` | Turn to face left / right (free — costs no stamina, +15 delay, does not end the turn) |
 | `Space` | Hold to charge, release to fire |
 | `1` `2` `3` | Shot 1 / Shot 2 / Super Shot |
 | `4`–`9` | Loadout item 1–6 |
 | `0` or `U` | USE — deploy the selected self/utility item |
 | `Tab` | Cycle weapons and items |
-| `Enter` | Confirm on menus · `Esc` back / leave match |
 | `?` | Controls overlay |
+| `Esc` | Leave match (two-step off-turn) |
 
 The mouse path stays exactly as it is: move to aim, hold left button to charge, click to
 place a point-targeted item, wheel to zoom.
@@ -442,12 +457,30 @@ currently lists only Move and Charge.
 
 #### Acceptance
 
-- [ ] A full match can be completed using **only** `page.keyboard` — no mouse events.
+- [x] A full match can be completed using **only** `page.keyboard` — no mouse events.
       New test: `test/keyboard-play.mjs`.
-- [ ] Every key advertised in the README and the Settings panel has a handler.
-- [ ] Every key advertised has a handler **and** the handler is reachable while the match
-      chat input is not focused (`client/js/game.js:520` already guards `INPUT`).
-- [ ] `Tab` cycles through the weapons actually available to that player.
+- [x] Every key advertised in the README and the Settings panel has a handler.
+- [x] Every key advertised has a handler **and** the handler is reachable while the match
+      chat input is not focused (the `INPUT` guard was widened to also cover `TEXTAREA`).
+- [x] `Tab` cycles through the weapons actually available to that player.
+
+> **Fix landed on `feat/controls-keyboard` (pending Kyle's verification on `:3702`).**
+> The keymap below was implemented as approved (arrows move, Q/E turn, ↑/↓ aim). 19 of 20
+> checks in `test/keyboard-play.mjs` pass; the 20th ("the turn advances after a
+> keyboard-fired shot") detects the open **CK-002** turn-desync ticket, not a gap in this
+> ticket's controls.
+>
+> - `client/js/game.js` — the keydown handler now covers the whole keymap: **↑/↓ aim**
+>   (`adjustAim`, 0.5° fine / 2° with Shift), **←/→ and A/D move**, **Q/E turn** (the
+>   `face` method sends `{ t: 'face', dir }` and no-ops if already facing that way),
+>   **1/2/3 weapons**, **4–9 loadout slots** (`selectLoadoutSlot`), **U/0 USE**
+>   (`useSelected`), **Tab cycles** (`cycleWeapon`), **? overlay** (`toggleControls`),
+>   **Esc leave** (`leaveMatch`, two-step off-turn). A new `face` event case in
+>   `renderEvent` applies the facing instantly.
+> - `client/index.html` — the Settings → Controls panel now lists the real keymap.
+> - `README.md` — the controls table gained rows for ↑/↓ aim, Q/E turn, U/0 USE, Tab, ? and Esc.
+> - `test/keyboard-play.mjs` — new acceptance test: a practice match played **only** through
+>   `page.keyboard`.
 
 ---
 

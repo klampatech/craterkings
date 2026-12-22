@@ -83,10 +83,15 @@ canvas art for) anything missing, so a pending generation never breaks a screen.
 | Hold **left mouse**, **spacebar**, or the **Hold Space to fire** button | Charge the power bar (oscillating) |
 | Release | Fire |
 | **A** / **D** (or ←/→) | Move (costs stamina per turn) |
+| **↑** / **↓** | Aim angle (hold **Shift** for coarse 2° steps) |
 | **1** / **2** / **3** | Standard shot 1 / shot 2 / Super Shot |
-| **4–9** area buttons | Armory items (plus a USE button for placed items) |
+| **4–9** | Armory items 1–6 (plus a USE button for placed items) |
+| **U** / **0** | USE the selected item |
+| **Tab** | Cycle weapons & items |
 | **Skip turn** button | Pass the turn (small delay penalty) |
 | **Mouse wheel** | Zoom in / out |
+| **?** | Toggle the controls cheat sheet |
+| **Esc** | Leave match |
 | **Click** during a replay | Skip to the end of the replay |
 | **GG / Nice / Oops** | Quick chat; **Chat** opens the match chat box |
 
