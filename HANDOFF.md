@@ -7,79 +7,80 @@
 
 ## Work done
 
-**Merged the diverged working tree (CK-001 title screen, CK-007 keyboard control) onto
-`origin/main` as the branch `feat/controls-keyboard`.**
+**Skill-based aiming rework (branch `feat/skill-aiming`, PR against `main`).**
+Kyle's direction: the shot indicator must NOT reveal where the shot lands — power is a
+skill you dial in by feel, calibrated against your previous shot. Five changes, all
+client-side:
 
-The working tree had drifted from `origin/main` (which already carries the authoritative
-CK-006 free-facing implementation and the CK-015 razor hang fix). Rather than copy the
-stale working tree over the authoritative base, the merge keeps `origin/main` as the base
-and layers only the genuinely unique, correct work on top:
+- **Short shot indicator** (`client/js/game.js` `drawAim`): the full-trajectory preview
+  and the landing dot are gone. In their place a fixed ~130 px stub of the arc is drawn
+  from the muzzle — a 3 px ink line under a 2 px marching-ants light line (the design
+  system's outlined-stroke rule, so it reads on pale skies too, per the old CK-008
+  complaint). The stub still uses the shared `previewTrajectory()`, so what it shows is
+  the true first instants of the real shot.
+- **Last-shot mark on the power gauge**: `this.lastPower` is recorded on every
+  `fireShot()`, and a dashed ink tick (`.pw-last` in `client/style.css`, `#powerLast`
+  in `client/index.html`) marks that power on the gauge whenever it is visible (i.e.
+  while charging). Every shot is now a calibration against the last one.
+- **Slower meter**: charge rate 95 → 60 units/s (0 → 100 in ~1.7 s instead of ~1.05 s),
+  matching the sweep target the old CK-008 spec asked for.
+- **Charge-mode toggle** (Settings → Controls, "Tap-to-fire mode", persisted in
+  `ck_settings` as `chargeTap`, exposed as `window.__ckChargeTap`):
+  - **Hold** (default, unchanged): hold Space/mouse to charge, release to fire.
+  - **Tap**: first tap starts the meter, second tap fires. Key/mouse *release* never
+    fires in tap mode. The hint line and the fire button label switch wording
+    accordingly.
+- **A/D (and ←/→) now turn you toward the way you move**: `move(dir)` sends the free
+  `face` action before the `move`, so you always fire the way you face. Q/E remain the
+  explicit turn keys.
 
-- **CK-001 — title screen start button** (`client/style.css`, `client/js/main.js`,
-  `client/index.html`):
-  - `.title-press` now centres with the independent `translate` property (`translate:
-    -50% 0`) instead of `transform: translateX(-50%)`. The global `button:hover` /
-    `button:active` rules set `transform` (specificity 0-1-1 beats the component's
-    0-1-0), so a transform-based centring was clobbered on hover: the button jumped right
-    and its right third dead-clicked. `translate` and `transform` compose, and the global
-    rules never touch `translate`. Added `.title-press:hover { transform: none }` (hover
-    feedback is brightness only — the button must not move) and
-    `.title-press:active { transform: translateY(3px) }` (press-down). The
-    `@media (max-width: 1100px)` centring for `.menu-logo, .menu-card` moved to `translate`
-    too, since `.menu-logo` carries the `bob` animation whose keyframes set `transform`.
-  - `bgLayer()` in `client/js/main.js` now mints a unique SVG id per injected pattern/group
-    (`ckpt1…`, `ckcf…`) via a `bgSeq` counter, instead of six screens sharing one
-    `id="ckpt"`. SVG ids resolve document-wide to the FIRST definition, so every screen
-    was rendering the first screen's pattern.
-  - The start button is relabelled "Click or press any key to start".
-
-- **CK-007 — full keyboard control** (`client/js/game.js`, `client/index.html`,
-  `README.md`, `test/keyboard-play.mjs`):
-  - The keydown handler now covers the whole keymap: **↑/↓ aim** (`adjustAim`, 0.5° fine /
-    2° with Shift), **←/→ and A/D move**, **Q/E turn** (the `face` method sends
-    `{ t: 'face', dir }` and no-ops if already facing that way), **1/2/3 weapons**,
-    **4–9 loadout slots** (`selectLoadoutSlot`), **U/0 USE** (`useSelected`),
-    **Tab cycles** (`cycleWeapon`), **? overlay** (`toggleControls`), **Esc leave**
-    (`leaveMatch`, two-step off-turn). The INPUT guard was widened to also cover TEXTAREA.
-  - A new `face` event case in `renderEvent` applies the server's facing instantly, without
-    waiting for the state message.
-  - The Settings → Controls panel and the README controls table now list the real keymap.
-  - New acceptance test `test/keyboard-play.mjs`: a practice match played **only** through
-    `page.keyboard`.
-
-**Deliberately NOT taken from the working tree** (these were regressions against
-`origin/main`): the working tree's `shared/sim.js` lacked the CK-015 razor hang fix
-(`RAZOR_MAX_RADIUS`, `MAX_CARVE_CELLS`), and its `client/js/game.js` dropped the muzzle
-offset in `updateAim` and deleted the facing indicator arrow. `origin/main`'s versions are
-kept.
+- **CK-002 turn desync fix** (prerequisite — without it none of the above could be
+  verified, and real players hit it on the opening turn): `applyState()` now derives
+  `myTurn` from the authoritative `currentPid` in every state message, instead of
+  relying solely on the one-way `yourTurn` notification. The server sends the first
+  actor's `yourTurn` from inside the `Match` constructor — *before* the `matchStart`
+  packet — so a notification-only flag was always `false` on the opening turn
+  ("It's my turn but I can't shoot"). `test/keyboard-play.mjs`'s previously-failing
+  20th check ("the turn advances after a keyboard-fired shot") now passes.
+- **Tests updated, not weakened**: `test/keyboard-play.mjs`'s Q/E section assumed the
+  movement section left the machine facing right; with facing-follows-movement that
+  assumption is invalid, so the test now forces a known facing (press E) before
+  checking the Q transition. Same assertions, deterministic precondition.
+- **Docs**: `docs/BACKLOG.md` CK-008 re-labelled "🔁 Redefined" with a note that the
+  landing-marker design is superseded by the skill-based indicator; `README.md`
+  controls table updated (stub, last-shot mark, tap mode, A/D turn).
 
 ## Verification
+
+All against a worktree server on `:3802` (`PORT=3802 npm start`, `CK_URL=…`):
 
 ```
 node test/fuzz.js            ✅ 5184 checks
 node test/interactions.js    ✅ 105 checks
 node test/gameplay-tests.js  ✅ 64 checks
-node test/turn-notify.mjs    ✅ turn notification addressed to the acting player only
+node test/turn-notify.mjs    ✅ actor-only turn notification
 node test/smoke.js           ✅ passed, zero page errors
 node test/playtest.js        ✅ ALL PLAYTEST CHECKS PASSED
+node test/keyboard-play.mjs  ✅ 25/25 (the previously-failing turn-advance check passes)
+node test/ui-ids.mjs         ✅ no duplicate or missing ids (new: #powerLast, #setChargeTap)
 node test/ui-title.mjs       ✅ title screen OK
-node test/ui-ids.mjs         ✅ no duplicate or missing element ids
-node test/keyboard-play.mjs  ⚠ 19/20 — see below
+node test/e2e.js (baseline)  TEST 1 ✅, TEST 2 ❌ "winner=undefined" at the 697-action cap
 ```
 
-`test/keyboard-play.mjs` passes 19 of 20 checks. The one failure — "the turn advances
-after a keyboard-fired shot" — is **not** a gap in the controls. The test polls the
-client-side `myTurn` flag, which only ever flips on a `yourTurn` message, and the server
-sends `yourTurn` to the **actor** alone. A non-acting client's flag therefore goes stale,
-so the check can never pass. That is the open **CK-002** turn-desync ticket
-("It's my turn but I can't shoot"), not a controls bug.
+The `e2e.js` TEST 2 failure was reproduced **identically on the baseline** (`:3702`,
+untouched `main` checkout) — the documented flake, not a regression from this branch.
+Per `AGENTS.md`, a single red run of that suite is not read as a regression.
+
+A scratch puppeteer probe (`test/tmp/aiming-probe.mjs`, gitignored) additionally
+verified in a live match: charge rate ~60/s, release fires (hold), second tap fires
+(tap), key/mouse release never fires in tap mode, A/D send `face`+`move` and flip
+`aimDir`, the last-shot mark tracks `lastPower`, and the settings toggle persists
+`chargeTap` through the real Settings UI.
 
 ## Next task
 
-- **CK-002** — client/server turn desync. The client's belief about whose turn it is
-  (`myTurn`) is only ever set to `true` by `onYourTurn` and is never cleared, so after the
-  server auto-fires on the turn timer and advances, the client still shows "YOUR TURN" and
-  lets the player charge and release into a "Not your turn" refusal. The fix is to make the
-  turn ownership authoritative on the client (e.g. carry `currentPid` in the state message
-  and derive `myTurn` from it) rather than relying on a one-way notification.
-- Then **CK-008** — the ideal-power landing marker (the playtest report's #4).
+- **CK-002 residual**: `myTurn` is now state-derived, but the client still never
+  *clears* `moveUsed`/point-target state on turn change except via `yourTurn`. With
+  the desync fixed this is minor, but a cleanup pass over turn-transition state
+  (single owner for turn bookkeeping) would be the next hardening step.
+- Then **CK-009** (abilities) — the last unstarted Wave 1/2 ticket.

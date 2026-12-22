@@ -57,17 +57,19 @@ function injectBackgrounds() {
 
 // ---------------------------------------------------------------- settings
 const SETTINGS_KEY = 'ck_settings';
-let settings = { master: 80, music: 60, effects: 80, shake: true, reduceMotion: false, teamShapes: false };
+let settings = { master: 80, music: 60, effects: 80, shake: true, reduceMotion: false, teamShapes: false, chargeTap: false };
 try { Object.assign(settings, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')); } catch {}
 function applySettings() {
   document.body.classList.toggle('reduce-motion', !!settings.reduceMotion);
   window.__ckShake = settings.shake;
   window.__ckTeamShapes = settings.teamShapes;
+  window.__ckChargeTap = !!settings.chargeTap;
 }
 applySettings();
 function fillSettingsUI() {
   $('setMaster').value = settings.master; $('setMusic').value = settings.music; $('setEffects').value = settings.effects;
   $('setShake').checked = settings.shake; $('setReduceMotion').checked = settings.reduceMotion; $('setTeamShapes').checked = settings.teamShapes;
+  $('setChargeTap').checked = !!settings.chargeTap;
 }
 $('btnSettingsOpen').onclick = () => { fillSettingsUI(); show('settings'); };
 $('btnSettingsBack').onclick = () => show(currentRoom ? 'room' : 'menu');
@@ -75,6 +77,7 @@ $('btnSettingsSave').onclick = () => {
   settings = {
     master: +$('setMaster').value, music: +$('setMusic').value, effects: +$('setEffects').value,
     shake: $('setShake').checked, reduceMotion: $('setReduceMotion').checked, teamShapes: $('setTeamShapes').checked,
+    chargeTap: $('setChargeTap').checked,
   };
   localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
   applySettings();
