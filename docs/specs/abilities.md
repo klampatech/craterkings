@@ -316,3 +316,29 @@ roster (`statWord` terciles / normalized fractions), never hardcoded in the clie
 | Orbit-7 "Ori" | Marked targets: uplink pings them for 25 | Fast retakers: the ping needs a clean hit |
 | Mammoth Mo Rumbleton | Single-target trades: frost stacks pile on | Swarm weapons: frost does not slow fans |
 | Dame Arachne Thorne | Repeated hits: Thor Charge scales the beam | One-shot kills: charge needs sustained hits |
+
+---
+
+## Loadout item descriptions (bead 01c)
+
+Every item carries a one-line `desc` in `shared/data.js` (merged from `ITEM_BLURBS`),
+rendered on the loadout cards. The cards show a **red damage bar**, a **blue delay bar**
+and **yellow ammo squares**, all driven by the item's `dmg` / `delay` / `ammo` numbers —
+not hardcoded markup. Utility items (no damage) show `UTILITY, NO DAMAGE` and no damage
+bar. The bar legend (`Bars: damage / delay / ammo`) sits above the pool. Slot rows show
+icon + name + `×N` ammo and a working `×` remove; the lock button reads
+`Pick N more to lock in` and is disabled until the loadout is full.
+
+| Item | desc |
+|---|---|
+| Siege Rocket | Files with the wind |
+| Lobber | Timed bounce |
+| Hailburst | Splits into five |
+| Proximity Mine | Waits for a victim |
+| Glide Cloth | Cancels fall damage |
+| Hollowed Charge | Huge blast |
+| Ember Run | Fire from the sky |
+| Bunker Cracker | Digs deep |
+| Monolith Drop | Smashes columns |
+
+(the remaining items' `desc` live in `ITEM_BLURBS` and are attached to `ITEMS[*].desc` at load.)

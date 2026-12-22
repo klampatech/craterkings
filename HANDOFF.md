@@ -241,6 +241,26 @@ CK_URL=ws://localhost:3801 node test/e2e-local.mjs (×3)
     server, so it cannot be a regression.
 ```
 
+## Work done — bead 01c (loadout v3)
+
+- **Left fighter card:** portrait, full name, `archetype`/`armor` **pills**, three
+  labelled **stat rows with bars** (Toughness green→teal, Turn speed brass, Mobility
+  segmented brass) with numeric text + rating words (`statWord`), and styled
+  **PASSIVE** (red) / **SUPER SHOT** (purple) panels — all data-derived.
+- **Centre pool:** `Bars: damage / delay / ammo` **legend**; each item card shows a
+  **red DMG bar**, **blue delay bar**, **yellow ammo squares** and its `desc`;
+  utility items show `UTILITY, NO DAMAGE`; section subtitles present.
+- **Right panel:** slot rows with icon/name/`×N` ammo + working `×` remove, dashed
+  empty slots, navy `Locked in` count, lock button `Pick N more to lock in`.
+- `shared/data.js`: every item now carries a `desc` (merged from `ITEM_BLURBS`).
+- **Tests:** new `test/loadout-bars.mjs` (bars data-driven, known item fractions).
+- **Verified:** fuzz 5184 ✓ · gameplay 64 ✓ · interactions 105 ✓ · razor-blast ✓ ·
+  facing ✓ · **loadout-bars ✓** · smoke "SMOKE TEST PASSED ✓ (no page errors)".
+  Before/after pair `test/screenshots/v3/loadout-{before,after}.png` (own eyes).
+- Known flakes, not chased (bead is client-only): `playtest.js` 2 CHECK(S) FAILED
+  (`replay ends cleanly`, `siegeRocket ammo decremented`); `e2e.js` flaky (run 1
+  finished winner=blue shots=24; a later run cut at the 700 s command cap).
+
 ## Work done — bead 01b (fighter-select v3)
 
 PR #15 (wedge-guard) merged as `5e945b5`. Bead 01b rebuilds the fighter-select

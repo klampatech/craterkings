@@ -289,3 +289,7 @@ export function statWord(value, ranked) {
   const t = Math.floor(s.length / 3);
   return i < t ? 'Below average' : i < 2 * t ? 'Average' : 'High';
 }
+
+// Bead 01c — every item carries a one-line `desc` (its blurb) as data, so the
+// loadout renders descriptions from data, not hardcoded UI strings.
+for (const [k, v] of Object.entries(ITEM_BLURBS)) if (ITEMS[k]) ITEMS[k].desc = v;
