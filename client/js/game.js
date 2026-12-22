@@ -5,6 +5,13 @@ import { ASSET, loadImage, loadedImage, preload, manifestP, hasAsset } from './a
 
 const TAU = Math.PI * 2;
 
+// Placeholder-art mode: the generated sprite images are disabled until the art set is
+// replaced (the current batch has inconsistent facing — some sprites face left, some
+// front — while the renderer assumes all of them face right). The procedural renderer
+// below draws every character from its `shape` + palette, and it honours facing, so it
+// is a correct stand-in. Flip this back to true when the replacement art lands.
+const USE_GENERATED_SPRITES = false;
+
 // The one keymap the in-match handler, the "?" overlay and the Settings panel all
 // describe. Keys are matched on e.key (lower-cased) / e.code in bindInput().
 const KEYMAP = [
@@ -433,7 +440,7 @@ export class Game {
       if ((man.worlds || []).includes(w.id)) urls.push(this.worldBgUrl);
       if ((man.terrain || []).includes(w.id)) urls.push(this.terrainTexUrl);
       if ((man.misc || []).includes('vfx')) urls.push(this.vfxUrl);
-      for (const ch of Object.values(CHARACTERS)) if ((man.sprites || []).includes(ch.id)) urls.push(ASSET.sprite(ch.id));
+      if (USE_GENERATED_SPRITES) for (const ch of Object.values(CHARACTERS)) if ((man.sprites || []).includes(ch.id)) urls.push(ASSET.sprite(ch.id));
       for (const id of Object.keys(ITEMS)) if ((man.items || []).includes(id)) urls.push(ASSET.item(id));
       return preload(urls);
     }).then(() => { this.applyTerrainTexture(); this.drawSkyCanvas(w); });
@@ -1200,9 +1207,9 @@ export class Game {
       c.beginPath(); c.ellipse(0, 2 * z, 20 * z, 5 * z, 0, 0, TAU); c.fill();
     }
 
-    const sprite = loadedImage(ASSET.sprite(ch.id));
+    const sprite = USE_GENERATED_SPRITES ? loadedImage(ASSET.sprite(ch.id)) : null;
     if (sprite) {
-      // generated battle sprite (faces right; mirrored by facing)
+      // generated battle sprite (assumed to face right; mirrored by facing)
       const h = 92 * z;
       const w = h * (sprite.width / sprite.height);
       c.save();
