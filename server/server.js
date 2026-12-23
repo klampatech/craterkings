@@ -292,12 +292,14 @@ class Match {
     for (const p of this.players) if (p.alive) teams[p.team]++;
     if (this.mode === 'beacon') {
       for (const p of this.players) {
-        if ((p.beaconScore || 0) >= 100) return this.finish(p.team);
+        if ((p.beaconScore || 0) >= 100) return this.finish(p.team, 'beacon');
       }
       return;
     }
     const aliveRed = this.players.some(p => p.team === 'red' && (p.alive || p.lives > 0 || p.respawnIn > 0));
     const aliveBlue = this.players.some(p => p.team === 'blue' && (p.alive || p.lives > 0 || p.respawnIn > 0));
+    // 02a: if BOTH teams are out, it is a DRAW — never a win by default.
+    if (!aliveRed && !aliveBlue) return this.finish(null, 'draw');
     if (!aliveRed || !aliveBlue) {
       const winner = aliveRed ? 'red' : 'blue';
       if (this.mode === 'score') {
@@ -309,7 +311,7 @@ class Match {
       return this.finish(winner);
     }
   }
-  finish(forceTeam) {
+  finish(forceTeam, reason) {
     if (this.over) return;
     this.over = true;
     clearTimeout(this.timerHandle);
@@ -318,10 +320,11 @@ class Match {
     if (!winner) {
       const teams = { red: 0, blue: 0 };
       for (const p of this.players) if (p.alive) teams[p.team]++;
-      winner = teams.red > 0 ? 'red' : 'blue';
+      // 02a: no default-blue-wins. Both out → draw.
+      winner = teams.red > 0 ? 'red' : (teams.blue > 0 ? 'blue' : 'draw');
     }
     this.broadcast({
-      t: 'gameover', winner,
+      t: 'gameover', winner, reason: reason || (winner === 'draw' ? 'draw' : 'elimination'),
       stats: this.players.map(p => ({ pid: p.pid, name: p.name, team: p.team, char: p.char, dealt: Math.round(p.dealt), kills: p.kills, ringouts: p.ringouts, alive: p.alive })),
     });
     // cleanup after a bit
