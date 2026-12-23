@@ -323,8 +323,10 @@ class Match {
       // 02a: no default-blue-wins. Both out → draw.
       winner = teams.red > 0 ? 'red' : (teams.blue > 0 ? 'blue' : 'draw');
     }
+    // 02a: every gameover carries an explicit reason — no silent wins, ever.
+    if (!reason) reason = winner === 'draw' ? 'draw' : (this.lastCause === 'ringout' ? 'ringout' : 'damage');
     this.broadcast({
-      t: 'gameover', winner, reason: reason || (winner === 'draw' ? 'draw' : 'elimination'), shots: this.shots || 0,
+      t: 'gameover', winner, reason, shots: this.shots || 0,
       stats: this.players.map(p => ({ pid: p.pid, name: p.name, team: p.team, char: p.char, dealt: Math.round(p.dealt), kills: p.kills, ringouts: p.ringouts, alive: p.alive })),
     });
     // cleanup after a bit
@@ -513,6 +515,10 @@ class Match {
       drones: this.drones || null,
     };
     this.broadcast(msg);
+    // 02a: remember why the last death happened so finish() can label the win
+    // (ringout vs damage) — every gameover must say WHY it ended.
+    const dieEv = ctx.events.filter(e => e.k === 'die').pop();
+    if (dieEv) this.lastCause = dieEv.cause;
     this.checkWin();
     if (!this.over) {
       // slight pause, then next turn
@@ -573,7 +579,7 @@ function abortMatch(room, why) {
   if (!m) return;
   m.over = true;
   clearTimeout(m.timerHandle);
-  m.broadcast({ t: 'gameover', winner: null, aborted: why });
+  m.broadcast({ t: 'gameover', winner: null, reason: 'aborted', aborted: why });
   room.match = null;
   for (const s of roomPlayers(room)) { s.ready = false; if (s.ws) send(s.ws, { t: 'roomCleared' }); }
   broadcastRooms();
@@ -763,7 +769,6 @@ function handle(ws, m) {
       break;
     }
     case 'move': case 'face': case 'shot': case 'ss': case 'item': case 'pass': {
-      if (action.kind === 'shot') this.shots = (this.shots || 0) + 1;
       const room = ws.ck.room;
       if (!room?.match) break;
       let action;
@@ -774,6 +779,9 @@ function handle(ws, m) {
       else if (m.t === 'shot') action = { kind: 'shot', shot: m.shot === 's2' ? 's2' : 's1', angle: +m.angle || 0.6, power: +m.power || 50 };
       else if (m.t === 'ss') action = { kind: 'ss', angle: +m.angle || 0.6, power: +m.power || 60, targetX: m.targetX };
       else action = { kind: 'item', item: m.item, angle: +m.angle || 0.6, power: +m.power || 60, targetX: m.targetX, targetY: m.targetY };
+      // 02a: count fired shots on the Match instance (the old line read
+      // `action` before its `let` — a TDZ crash on every shot message).
+      if (m.t === 'shot' || m.t === 'ss') room.match.shots = (room.match.shots || 0) + 1;
       room.match.handleAction(ws, action);
       break;
     }

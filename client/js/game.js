@@ -160,13 +160,18 @@ export class Game {
     const el = document.getElementById('results');
     el.classList.remove('hidden');
     const wt = document.getElementById('winnerText');
+    // 02a: the results screen always says the winner AND the reason —
+    // "You won" with no reason is not acceptable.
+    const REASON = { damage: 'by damage', ringout: 'by ringout', beacon: 'by beacon', draw: 'draw — both teams are out', aborted: 'match abandoned' };
+    const why = REASON[m.reason] || m.reason || '';
     if (m.winner) {
-      wt.textContent = m.winner === 'red' ? 'Red team wins!' : m.winner === 'blue' ? 'Blue team wins!' : 'Match over!';
+      const head = m.winner === 'red' ? 'Red team wins!' : m.winner === 'blue' ? 'Blue team wins!' : 'Draw!';
+      wt.textContent = why ? `${head} · ${why}` : head;
       const winner = (m.stats || []).find(s => s.team === m.winner);
       const art = document.getElementById('victoryArt');
       if (winner) { art.src = ASSET.card(winner.char); art.style.display = ''; }
       else art.style.display = 'none';
-    } else { wt.textContent = 'Match aborted'; document.getElementById('victoryArt').style.display = 'none'; }
+    } else { wt.textContent = 'Match abandoned' + (m.aborted ? ` (${m.aborted})` : ''); document.getElementById('victoryArt').style.display = 'none'; }
     const rows = (m.stats || []).map(s => {
       const gold = 50 + s.kills * 50 + (s.ringouts || 0) * 30 + Math.round(s.dealt / 20);
       return `<div class="res-row"><span class="res-teambar ${s.team}"></span>
@@ -175,7 +180,8 @@ export class Game {
         <span class="rdmg">${s.dealt} dmg</span><span class="rko">${s.kills} KOs · ${s.ringouts || 0} ROs</span>
         <b class="rgold">+${gold} Gold</b></div>`;
     }).join('');
-    document.getElementById('finalStats').innerHTML = rows || '<div class="res-row">No stats</div>';
+    const meta = `<div class="res-row" style="justify-content:center;opacity:.75;font-size:12px">Shots fired: ${m.shots ?? 0}${m.reason ? ` · reason: ${m.reason}` : ''}</div>`;
+    document.getElementById('finalStats').innerHTML = meta + (rows || '<div class="res-row">No stats</div>');
   }
 
   // ---------------------------------------------------- replay

@@ -5,6 +5,45 @@
 
 ---
 
+## Work done — bead 02a (gameplay flow: matches must be won by fighting)
+
+Branch `feat/craterkings-agent-2` off `origin/main` @ 8146e7c. The end-of-match
+rules are now enforced and labelled, and the audit caught a live crash bug:
+
+- **Match-end rules** (`server/server.js`): both teams out → **DRAW** (no default
+  blue win); every `gameover` carries `reason` ∈ `damage` / `ringout` / `beacon` /
+  `draw` / `aborted` **and** a shot count; an abort is `winner: null` + reason
+  `aborted`, never a win; a ringout win is labelled (`lastCause` tracked from the
+  last `die` event in `applyShot`). Beacon mode only fires in beacon mode.
+- **Results screen** (`client/js/game.js` `onGameOver`): winner text + reason
+  (`"Red team wins! · by ringout"`, `"Draw! · …"`, `"Match abandoned (why)"`) plus
+  a `Shots fired: N · reason: X` meta line.
+- **Fixed en route — TDZ crash (caught by this bead's audit):** PR #21 merged
+  `if (action.kind === 'shot') this.shots = …` **before** `let action;` — every
+  action/shot message crashed the server (`ReferenceError: Cannot access
+  'action' before initialization`). Shots are now counted on `room.match` after
+  `action` is built. The live `:3702` server was found **not listening** at this
+  session; restart it from main after this PR merges.
+- **`test/flow-audit.mjs` rewritten** to the real protocol
+  (`setName → practice → select → yourTurn/shot`): PART 1 plays 3 live practice
+  matches and asserts the rules; PART 2 drives the UI to matchStart and forces
+  end-states through `onGameOver()` and asserts the results screen. It fails on
+  unmodified main (❌ 2 failed — crash + unlabelled screen) and passes after
+  (✅ FLOW AUDIT OK). The old committed flow-audit sent an invalid `create`
+  message and never exercised the real flow — that is why PR #21 merged with the
+  crash bug.
+- **Suites (all on own :3801, never :3702):** fuzz ✅ 5184 · gameplay-tests ✅ 64 ·
+  interactions ✅ 105 · razor-blast ✅ 4 · facing ✅ · perfect-shot ✅ 24/24 ·
+  flow-audit ✅ · smoke ✅ 0 page errors · playtest ✅ (known siegeRocket flake
+  passed this run) · playthrough-ws ✅ 228 actions / 0 err / 0 stall ·
+  e2e-local ×3: 2× TEST 1 timeout (documented practice flake), 1× TEST 1 pass +
+  TEST 2 cap-hit at 697 actions (documented known pattern — the server-side
+  `winner=undefined` path is provably eliminated; TEST 2's remaining failure is
+  its own 240 s action cap). `test/e2e-local.mjs` deleted after use.
+- `docs/BACKLOG.md`: CK-003 annotated with the 02a update (remaining scope:
+  single liveness predicate, `finish()` logging, CK-004 soak; `handleLeave`
+  dead-code note).
+
 ## Work done
 
 **GunBound original-mechanics research** (branch `docs/gunbound-original-mechanics`,
@@ -329,37 +368,17 @@ Proves every character can land damage on both facings — the CK-006 regression
 
 ## Next task
 
-- **Optional follow-up on the GunBound research (no ticket, docs only):** the
-  largest *implementable* gap it exposes for Crater Kings is that the original
-  charges a **time-spent delay penalty** (10/s, 12/s for Turtle) that
-  `shared/sim.js` has no equivalent of — so in Crater Kings there is no reason to
-  hurry and the "who goes next" texture that makes GunBound's turns tense is
-  absent. If Kyle wants that adopted, it needs its own ticket (it touches the
-  delay model, the turn timer, the HUD delay list and the AI planner, and it
-  interacts with `TURN_TIME = 30` / `PREP_TIME = 40` in `shared/data.js`). The
-  research doc is `docs/gunbound-original-mechanics.md` — read §5.1 and §7 first;
-  do **not** re-derive it from wikis.
-- **Finish bead 02 Part B — `02-perfect-shots`.** PR #18 (`2a08a9c`) merged
-  Part A only (the perfect-shot test, 24/24 both facings). Part B is still
-  open: close CK-002 / CK-003 / CK-005 with tests/repros, bound or fix the e2e
-  flake, make the `test/tmp/*.mjs` scratch probes stop aiming from `ch.aimDir`,
-  update `docs/BACKLOG.md`, and fill `~/.hermes/state/craterkings/queue/
-  02-perfect-shots.scorecard.md` (every item checked with evidence) before the
-  bead is done. The perfect-shot test (`test/perfect-shot.mjs`) is the CK-006
-  regression guard and is green; keep it green. One bead at a time; do not stop
-  and wait for a prompt.
-- **Replace the generated character art.** When the new sprite set lands, flip
-  `USE_GENERATED_SPRITES` back to `true` and re-run `test/screenshots.mjs` to confirm
-  every character's facing matches the facing arrow. If the new art has per-character
-  orientation quirks, a `baseFacing` field in `shared/data.js` (and mirror logic of
-  `if (face !== ch.baseFacing)`) is the permanent fix — the art should honor the
-  "faces right" convention, but the renderer shouldn't have to assume it blindly.
-- **House rule learned (bead 01a):** when a test's timeout or guard is SHORTER
-  than a timer in the code under test, that is a test bug by default — check the
-  constants (`TURN_TIME`, `PREP_TIME`) before ever reporting a stall as a server
-  bug. The wedge guard and the per-character backstop are now both derived from
-  those constants; if `playthrough-ws` ever reports a stall again, capture the
-  exact character and item and treat it as a real turn-flow bug.
-- **Bead 02 rule:** never reimplement ballistics — use the shared
-  `previewTrajectory()`; a perfect-shot test must cover **both facings** to guard
-  CK-006. The new `test/perfect-shot.mjs` is the regression test; keep it green.
+- **Bead 03 — bot AI levels, per character** (`~/.hermes/state/craterkings/queue/
+  03-bot-ai-levels.md`, 19 open items). Read the brief and do only that bead:
+  bots get measurable levels and play as the character they were given; fill the
+  scorecard with evidence, one bead at a time, do not stop and wait.
+- **Restart the live game server after this PR merges.** `:3702` was not
+  listening at this session, and `origin/main`'s `server.js` carried the TDZ
+  crash on every action message (fixed in this PR). Kyle (or the next session)
+  should restart the live server from main so the fix is live — do it from
+  `~/Development/craterkings` only, and never kill processes you did not start.
+- **Carry-forward:** CK-003's remaining scope (one liveness predicate shared by
+  `beginTurn` / `checkWin` / `endRound`, `finish()` reason logging, CK-004 soak)
+  stays open; the GunBound time-spent delay penalty
+  (`docs/gunbound-original-mechanics.md` §5.1/§7) is an optional Kyle-call item;
+  the generated-character-art flip (`USE_GENERATED_SPRITES`) stays parked.
