@@ -119,3 +119,5 @@ unchecked item means the bead is NOT done.
   adds +10% beam power." CK-002 (turn desync) was fixed by PR #4 (addressed
   turn notification) — confirm closed. CK-003 (match start/end) needs
   instrumentation. e2e flake is documented (run 3× on :3801, known pattern).
+
+- **CK-005 CLOSED** (PR #19, sha 5538048d7bd29e431373483b8b9d208b1f0ef4d7): Thor Charge is now per-player pl.thorCharge (increments on each Thor Lance hit, caps at 10); static thorCharge field removed from the shared CHARACTERS const — no leak across matches. Suites green.
