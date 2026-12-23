@@ -70,3 +70,5 @@ unchecked item means the bead is NOT done.
 - 02a FIX MERGED (PR #21, sha c2376bebe7e985e35326e8e615ff7043bbe36d6c): both-out=DRAW; gameover carries reason+shots; flow-audit.mjs asserts the rules. OPEN: full flow audit, ringout label, abort-never-win, e2e TEST 2 winner=undefined chase.
 
 - 02a abort path already correct: abortMatch → winner:null + aborted reason (never a win). Open: ringout label, e2e TEST 2 chase, full audit.
+
+- 02a: e2e TEST 2 winner=undefined addressed by the draw fix (both-out → "draw", not undefined). Open: ringout label, full flow audit.
