@@ -271,11 +271,36 @@ orange Pick button), 4x3 grid filling the viewport, navy "Locked in" pill. The
 matchup lines live in `shared/data.js` `MATCHUPS` (data, not UI strings) and the
 rating words/bars are derived (`statWord`), proven by `test/select-dossier.mjs`.
 
+## Work done — bead 02 (`02-perfect-shots`)
+
+Proves every character can land damage on both facings — the CK-006 regression
+ guard (a right-only test would not have caught the old shot-left-with-
+ `ch.aimDir` bug).
+
+- **New `test/perfect-shot.mjs`** (in-process, no server): for each of the 12
+  characters and **both facings**, a perfect-aim bot sweeps angle 0.15…1.45 step
+  0.06 × power 30…100 step 3 against the shared `previewTrajectory()` and fires
+  the first `{kind:'shot', angle, power}` that lands damage. The target is placed
+  in the firing direction (facing=1 → shooter on the left fires right; facing=-1
+  → shooter on the right fires left), so the shot can actually hit. Exit 1 on any
+  miss. **Result: ✅ PERFECT SHOTS OK — 24/24 landed damage** (deterministic,
+  identical across runs).
+- **Part B (debug every fight):** `playthrough-ws.js` ran the full 12-character
+  × 10-item sweep clean — `✅ WS PLAYTHROUGH CLEAN — no interaction bugs found`,
+  `Unexpected server errors: 0 / Turn stalls/wedges: 0`.
+- **Suites:** fuzz 5184 ✓ · gameplay 64 ✓ · interactions 105 ✓ · razor-blast ✓ ·
+  facing ✓ · loadout-bars ✓ · select-dossier ✓ · **perfect-shot ✓ 24/24** ·
+  smoke ✓ (no page errors) · **playthrough-ws ✓ CLEAN**.
+- **Known flakes, not chased (documented in `AGENTS.md`):** `playtest.js`
+  1 CHECK(S) FAILED (`siegeRocket ammo`); `e2e.js` 3 runs — TEST 1 flaky timeout
+  / winner=red·blue and TEST 2 `winner=undefined` at the 697-action cap, the
+  documented flake pattern.
+
 ## Next task
 
-- **Bead 02 — `02-perfect-shots`** (the queue's second brief, at
-  `~/.hermes/state/craterkings/queue/02-perfect-shots.md`). Read its brief and
-  scorecard before starting; do only that bead.
+- **Bead 03 — read `~/.hermes/state/craterkings/queue/03-*.md`** (the next brief
+  in the lane). Read its brief and scorecard before starting; do only that bead,
+  then merge and proceed. One bead at a time; do not stop and wait for a prompt.
 - **Replace the generated character art.** When the new sprite set lands, flip
   `USE_GENERATED_SPRITES` back to `true` and re-run `test/screenshots.mjs` to confirm
   every character's facing matches the facing arrow. If the new art has per-character
@@ -288,3 +313,6 @@ rating words/bars are derived (`statWord`), proven by `test/select-dossier.mjs`.
   bug. The wedge guard and the per-character backstop are now both derived from
   those constants; if `playthrough-ws` ever reports a stall again, capture the
   exact character and item and treat it as a real turn-flow bug.
+- **Bead 02 rule:** never reimplement ballistics — use the shared
+  `previewTrajectory()`; a perfect-shot test must cover **both facings** to guard
+  CK-006. The new `test/perfect-shot.mjs` is the regression test; keep it green.
