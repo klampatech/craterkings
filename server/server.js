@@ -324,7 +324,7 @@ class Match {
       winner = teams.red > 0 ? 'red' : (teams.blue > 0 ? 'blue' : 'draw');
     }
     this.broadcast({
-      t: 'gameover', winner, reason: reason || (winner === 'draw' ? 'draw' : 'elimination'),
+      t: 'gameover', winner, reason: reason || (winner === 'draw' ? 'draw' : 'elimination'), shots: this.shots || 0,
       stats: this.players.map(p => ({ pid: p.pid, name: p.name, team: p.team, char: p.char, dealt: Math.round(p.dealt), kills: p.kills, ringouts: p.ringouts, alive: p.alive })),
     });
     // cleanup after a bit
@@ -763,6 +763,7 @@ function handle(ws, m) {
       break;
     }
     case 'move': case 'face': case 'shot': case 'ss': case 'item': case 'pass': {
+      if (action.kind === 'shot') this.shots = (this.shots || 0) + 1;
       const room = ws.ck.room;
       if (!room?.match) break;
       let action;
