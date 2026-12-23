@@ -113,7 +113,7 @@ export const CHARACTERS = {
   },
   arachne: {
     id: 'arachne', name: 'Dame Arachne Thorne', archetype: 'Aduka', hp: 950, shield: 0,
-    armor: 'Mech', baseDelay: 710, stamina: 5, aimDir: -1, thorCharge: 0,
+    armor: 'Mech', baseDelay: 710, stamina: 5, aimDir: -1,
     tagline: 'Thor Charge. Each hit empowers the beam.',
     passive: 'Thor Charge: each Thor Lance hit permanently adds +10% beam power.',
     ss: { id: 'thorsReckoning', name: "Thor's Reckoning", delay: 600, desc: 'Sky beam on the impact point; scales with Thor Charge.' },
