@@ -298,9 +298,15 @@ Proves every character can land damage on both facings — the CK-006 regression
 
 ## Next task
 
-- **Bead 03 — read `~/.hermes/state/craterkings/queue/03-*.md`** (the next brief
-  in the lane). Read its brief and scorecard before starting; do only that bead,
-  then merge and proceed. One bead at a time; do not stop and wait for a prompt.
+- **Finish bead 02 Part B — `02-perfect-shots`.** PR #18 (`2a08a9c`) merged
+  Part A only (the perfect-shot test, 24/24 both facings). Part B is still
+  open: close CK-002 / CK-003 / CK-005 with tests/repros, bound or fix the e2e
+  flake, make the `test/tmp/*.mjs` scratch probes stop aiming from `ch.aimDir`,
+  update `docs/BACKLOG.md`, and fill `~/.hermes/state/craterkings/queue/
+  02-perfect-shots.scorecard.md` (every item checked with evidence) before the
+  bead is done. The perfect-shot test (`test/perfect-shot.mjs`) is the CK-006
+  regression guard and is green; keep it green. One bead at a time; do not stop
+  and wait for a prompt.
 - **Replace the generated character art.** When the new sprite set lands, flip
   `USE_GENERATED_SPRITES` back to `true` and re-run `test/screenshots.mjs` to confirm
   every character's facing matches the facing arrow. If the new art has per-character
