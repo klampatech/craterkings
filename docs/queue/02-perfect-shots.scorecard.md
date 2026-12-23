@@ -109,3 +109,13 @@ unchecked item means the bead is NOT done.
   flake bound, scratch-probe `ch.aimDir` fix, BACKLOG update, and this
   scorecard filled in. The perfect-shot test is the CK-006 regression guard and
   is green; keep it green. Part B is the next task.
+
+  **CK-005 diagnosis (confirmed 2026-06-10):** `shared/data.js:116` has
+  `thorCharge: 0` on the shared `CHARACTERS.arachne` const, and
+  `shared/sim.js:636` reads `ch.thorCharge` (shared) → always `0` → boost `1`
+  (the `+0` bug) and leaks across matches. Fix: per-player `pl.thorCharge`,
+  incremented on each Thor Lance hit, used in the `thorsReckoning` boost; no
+  shared-const write. Passive (data.js:118): "each Thor Lance hit permanently
+  adds +10% beam power." CK-002 (turn desync) was fixed by PR #4 (addressed
+  turn notification) — confirm closed. CK-003 (match start/end) needs
+  instrumentation. e2e flake is documented (run 3× on :3801, known pattern).
