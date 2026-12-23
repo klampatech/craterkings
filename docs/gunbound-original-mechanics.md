@@ -121,13 +121,17 @@ Boomer's 10–90° arc and Knight's 10–80° arc are the signature "wide-arc" m
 Aduka fires **over its own shoulder** (it is the rear-facing mobile; its art faces
 the other way, and its native angle band sits at 130–170° in screen terms).
 
+*Note for implementers:* the angle limits come from the **catalogue only** — there is
+no additional ceiling above them. The faithful rewrite explicitly calls out that it
+removed an "extra 85° cap" that earlier drafts had introduced, so that the CPU
+search considers the true legal extremes. **[REWRITE]**
+
 **True angle vs false angle [PERIOD] [MODERN].** Inside a mobile's permitted range
 there is a **true-angle band** — the inner slice, drawn darker on the angle gauge.
 Firing inside it deals full damage; firing in the outer part of the range still
 fires, at reduced damage. Not every mobile has one. The band is per shot type, so a
-mobile's S1 true band is not its S2 true band (Boomer's arc is 10–90° but only about
-a third of it is true angle). **This is a mechanic, not flavour: it is a second
-tiered constraint layered on top of the aim clamp.**
+mobile's S1 true band is not its S2 true band. **This is a mechanic, not flavour: a
+second tiered constraint layered on top of the aim clamp.** **[PERIOD]**
 
 *Caveat:* this one is **not** traced in the decompilation — the aim-limit pairs are,
 the true/false split is not. It rests on the period FAQ (a dedicated "4f. True
