@@ -402,6 +402,12 @@ function flyProjectiles(ctx, projs, wind, dt, steps) {
   for (const p of projs) {
     if (p.frames && p.frames.length > 4) events.push({ k: 'trail', frames: p.frames, color: p.color || '#FFB347', size: p.boomR ? Math.min(10, (p.boomR || 40) / 8) : 4 });
     if (p.done && (p.impact || p.hitPlayer || p.fuseTimer !== undefined)) {
+      // CK-005: Thor Charge — each Thor Lance (basic shot) hit permanently empowers
+      // Arachne's beam. Per-player charge, capped; no write to the shared CHARACTERS const.
+      if (p.hitPlayer) {
+        const shooter = players.find(q => q.pid === p.srcPid);
+        if (shooter && shooter.char === 'arachne') shooter.thorCharge = Math.min((shooter.thorCharge || 0) + 1, 10);
+      }
       const x = p.hitPlayer ? p.hitPlayer.x : p.x;
       const y = p.hitPlayer ? p.hitPlayer.y - 20 : p.y;
       events.push({ k: 'impact', x, y, color: p.color });
@@ -633,7 +639,7 @@ function runSS(ctx, pl, action, K) {
     }
     case 'thorsReckoning': {
       const tx = action.targetX !== undefined ? action.targetX : pl.x + (pl.aimDir ?? ch.aimDir) * 400;
-      const boost = 1 + (ch.thorCharge || 0) * 0.1;
+      const boost = 1 + (pl.thorCharge || 0) * 0.1;
       events.push({ k: 'thorbeam', x: tx });
       strikeAt(ctx, tx, { dmg: 150 * boost, type: 'electric', radius: 85, kb: 380, srcPid: pl.pid, isSS: true });
       break;
