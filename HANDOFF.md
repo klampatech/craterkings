@@ -7,6 +7,37 @@
 
 ## Work done
 
+**GunBound original-mechanics research** (branch `docs/gunbound-original-mechanics`,
+PR open; docs only, no code touched). New file:
+`docs/gunbound-original-mechanics.md` — how the *original* GunBound's aiming,
+power, turn-order and delay systems actually worked, recovered from the shipped
+client's decompilation rather than from fan wikis.
+
+- **Sources:** `github.com/colemancda/GunBound-Decomp` (Ghidra decompile of
+  `GunBound.gme`) as primary ground truth; `github.com/guichafy/gunbound-recomp`
+  (a fidelity port pinned to that binary) as a second derivation; the 2002–2004
+  GameFAQs/Neoseeker FAQ as the contemporary designer's own model; StrategyWiki and
+  fan guides as corroboration only.
+- **Headline findings:** the delay formula is
+  `(base + ((400 − clock) / 20) × perSecond + shotCost + itemTerm) × 10`; turn order
+  is re-sorted ascending by accumulated delay every turn (not a rotation); the
+  player list prints **absolute delay for your own row and relative for everyone
+  else** (`"%5d"` vs `"%+5d"`); power is a native integer `1 … 10·forceMax`, not a
+  percentage, with a hard floor of 1; aim limits are per-mobile **and per shot
+  type**; delay grows **10 per second spent** (12 for Turtle).
+- **Correction to an earlier assumption:** the SS lock is *not* binary-proven —
+  the original's lock was never traced; the faithful port's "four of your own
+  turns" is that project's rule, and the fan-guide "nine turns" is unverified
+  either way. Same for the turn window (~20 s is inferred) and the timeout-pass
+  cost (never isolated).
+- **Chronology caveat:** the 2001 Softnyx build was the closed-beta tank/fortress
+  prototype; the delay economy belongs to the 2002 "Thor's Hammer" open beta and
+  the 2003 international release. The decompiled client is that lineage.
+- Every claim in the doc is tagged **[BINARY] / [REWRITE] / [PERIOD] / [MODERN] /
+  [INFER]** so the evidence tier is visible at the point of use.
+- **Tested:** none — docs-only change, no code, no suite run needed. Markdown
+  cross-checked against the sources cited inline.
+
 **v3 UI design system** (bead `01-v3-design`, branch `feat/craterkings-agent`).
 The v2→v3 delta was extracted from the mockup's own bundled templates
 (`test/tmp/mockup/v2tpl/` vs `v3tpl/`) and implemented exactly — no redesign:
@@ -298,6 +329,16 @@ Proves every character can land damage on both facings — the CK-006 regression
 
 ## Next task
 
+- **Optional follow-up on the GunBound research (no ticket, docs only):** the
+  largest *implementable* gap it exposes for Crater Kings is that the original
+  charges a **time-spent delay penalty** (10/s, 12/s for Turtle) that
+  `shared/sim.js` has no equivalent of — so in Crater Kings there is no reason to
+  hurry and the "who goes next" texture that makes GunBound's turns tense is
+  absent. If Kyle wants that adopted, it needs its own ticket (it touches the
+  delay model, the turn timer, the HUD delay list and the AI planner, and it
+  interacts with `TURN_TIME = 30` / `PREP_TIME = 40` in `shared/data.js`). The
+  research doc is `docs/gunbound-original-mechanics.md` — read §5.1 and §7 first;
+  do **not** re-derive it from wikis.
 - **Finish bead 02 Part B — `02-perfect-shots`.** PR #18 (`2a08a9c`) merged
   Part A only (the perfect-shot test, 24/24 both facings). Part B is still
   open: close CK-002 / CK-003 / CK-005 with tests/repros, bound or fix the e2e
