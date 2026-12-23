@@ -195,6 +195,19 @@ There is a second desync path: during a replay the client defers `state` message
 
 ### CK-003 · Match can start and end immediately — needs instrumentation ✅ Partially verified
 
+> **02a update (bead 02a):** the end-of-match rules are now enforced and labelled:
+> both teams out → **DRAW** (never a default blue win); every `gameover` carries an
+> explicit `reason` (`damage` / `ringout` / `beacon` / `draw` / `aborted`) and a shot
+> count; the results screen shows the winner **and** the reason; an abort is
+> `winner: null` + reason `aborted`, never a win; a ringout win says so.
+> Also fixed en route: PR #21 introduced a TDZ crash (`action.kind` read before its
+> `let action`) that killed the server on **every** action message — caught by
+> `test/flow-audit.mjs`, which PR #21 committed with an invalid protocol
+> (`create`, not a real message) and therefore never actually ran.
+> **Still open here:** one liveness predicate shared by `beginTurn` / `checkWin` /
+> `endRound` (the `alive` vs `alive||lives||respawnIn` disagreement), `finish()`
+> logging, and the CK-004 soak. Ticket stays open.
+
 **Type** bug · **Priority** P0 · **Size** M · **Source** 5
 
 #### Problem
