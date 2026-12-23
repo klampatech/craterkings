@@ -66,3 +66,5 @@ unchecked item means the bead is NOT done.
 - Notes / what is still open:
 
 - 02a PRIMARY FIX MERGED (PR #20, sha cd6f8745d4bb9fa9ef33c2647cbbd0b0a55dccc9): both-teams-out is now a DRAW (no default blue win); gameover carries a reason (draw/beacon/elimination); beacon passes "beacon". OPEN: full flow audit, ringout label, abort-never-win, e2e TEST 2 winner=undefined chase.
+
+- 02a FIX MERGED (PR #21, sha c2376bebe7e985e35326e8e615ff7043bbe36d6c): both-out=DRAW; gameover carries reason+shots; flow-audit.mjs asserts the rules. OPEN: full flow audit, ringout label, abort-never-win, e2e TEST 2 winner=undefined chase.
