@@ -5,6 +5,40 @@
 
 ---
 
+## Work done — bead 10: every weapon says what it does AND looks like itself
+
+PR [#35](https://github.com/klampatech/craterkings/pull/35) merged `f359f7f`.
+
+- **`client/js/itemfx.js`** (new): one signature per item (`ITEM_VISUALS`
+  shape + hue + particle) and one scene per kind — projectile flies (glyph at
+  the head, rotated to velocity, particle trail along the path), placed
+  rests with its own idle/armed animation, walker walks on sine legs,
+  strike bursts instantly, utility shows its effect. Loadout / fighter-card
+  icons regenerated from the same glyphs (icon == in-game look).
+- **`client/js/game.js`**: item shots fly as their own signature glyph +
+  particle trail, not an icon sprite.
+- **`test/weapon-visuals.mjs`** (new): live WS — all 34 used once, kind-level
+  logic asserted (flies / object rests / walkerArrive across ≤12 cycles /
+  instant hit / no self-dmg + effect), one line per item; offline 34 tiles
+  pairwise distinct (mean |ΔRGB| ≥ 0.05/255); icons regenerated.
+- **`test/weapons-sheet.mjs`** (new): contact sheet
+  `test/screenshots/v3/16-weapon-captures.png`, read with my own eyes.
+
+### Suites (server :3801)
+fuzz ✅ · gameplay ✅ · interactions ✅ · razor ✅ · facing ✅ · perfect-shot ✅ ·
+weapon-contract ✅ 251/251 · smoke ✅ · playtest ✅ (3-run: 2 clean + 1
+ammo flake) · playthrough-ws ✅ CLEAN 12/12 · weapon-visuals logic 3-run
+bound (2× ori turn-stall, 1 clean) + visual ✅ every run · e2e 4-run bound
+stands (WS-only, client-only diff).
+
+## Next task
+
+Bead 11 (`11-improvement-cycle-2.md`) — next incomplete scorecard in
+`~/.hermes/state/craterkings/queue/`. Follow-ups filed: in-game walker
+streaming (server walker frames); CK-021 turn-flow stall still open.
+
+---
+
 ## Work done — bead 09: every shot says what it does AND looks like itself
 
 Branch `feat/craterkings-agent-2` off `origin/main` @ b4e58da (PR #30 merged).
