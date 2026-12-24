@@ -503,7 +503,12 @@ Proves every character can land damage on both facings — the CK-006 regression
 
 ## Next task
 
-- **Bead 07 — exhaustive playtest** (`~/.hermes/state/craterkings/queue/
+- **Bead 07 (WIP)** — let `test/playtest-matrix.mjs` finish, fix **CK-021**
+  (turn-flow stall: server stops `yourTurn` mid-sequence on several chars; the
+  CK-003 remainder / single liveness predicate is the fix), write
+  `docs/playtest-report.md`, then mark PR #29 ready + merge, record sha, and
+  continue to bead 08. Do not merge 07 before the matrix completes and CK-021
+  is fixed. (`~/.hermes/state/craterkings/queue/
   07-exhaustive-playtest.md`). Read the brief and do only that bead, one bead
   at a time, do not stop and wait. Bead 06 wrote the next cycle's bead (11)
   into the queue so the lane continues.
