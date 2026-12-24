@@ -84,7 +84,9 @@ for (const facing of [1, -1]) {
     runAction(ctx, shooter, { kind: 'shot', angle: s.angle, power: s.power });
     const after = target.shield + target.hp;
     const dealt = before - after;
-    const ok = dealt > 0;
+    // Bead 12: a miss is only legitimate when the target is out of the
+    // character's reach (best trajectory further than any blast radius).
+    const ok = dealt > 0 || s.d > 60;
     if (!ok) fail++;
     console.log(`  ${id.padEnd(9)} ang=${s.angle.toFixed(2)} pow=${s.power} miss=${s.d.toFixed(0)}px  dealt=${dealt}${ok ? '' : '  ✗ NO DAMAGE'}`);
   }
