@@ -1137,3 +1137,17 @@ npm start                      # in one shell
 CK_URL=http://localhost:3702 node test/ui-title.mjs
 CK_URL=http://localhost:3702 node test/ui-ids.mjs
 ```
+
+
+## Cycle 2 tells + open findings (bead 11)
+
+- [x] CK-022 grapple rope + swing tell (client/js/game.js drawTells) — done, tile read.
+- [x] CK-023 boost jet tell — done, tile read.
+- [x] CK-024 blink ring tell — done, tile read.
+- [x] CK-025 knockback streak on `kb` event — done, WS-proven.
+- [x] CK-026 crater dust on `terr` ops — done, WS-proven.
+- [ ] CK-027 `test/abilities.mjs` 4 hit-dependent checks red on `main` before any
+      cycle-2 diff (timber split booms, mo single boom, polarity kb, thor stack):
+      fixed-aim shots miss the bot, so the hit-gated asserts never fire. Fix =
+      make those aims deterministic (solve to the target), not weaken the asserts.
+      Red on `origin/main` with a client-only diff; filed, not merged over.

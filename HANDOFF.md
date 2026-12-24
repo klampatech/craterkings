@@ -33,9 +33,13 @@ stands (WS-only, client-only diff).
 
 ## Next task
 
-Bead 11 (`11-improvement-cycle-2.md`) — next incomplete scorecard in
-`~/.hermes/state/craterkings/queue/`. Follow-ups filed: in-game walker
-streaming (server walker frames); CK-021 turn-flow stall still open.
+Bead 11 is **PARTIAL** (PR #37 open, NOT merged): five cycle-2 tells
+implemented and proven (grapple rope+swing, boost jet, blink ring tiles read;
+`kb` streak + `terr` crater dust WS-proven), but `test/abilities.mjs` is
+**13/16 — red on `origin/main`** (CK-027: 3 reds — timber/mo booms fire bounce grenades that never impact at solved aim; thor WS hit window). WS solver crash fixed (world passed). Per the no-weakening rule
+the checks were not touched and the PR was not merged over a red suite.
+Bead 12 (`12-improvement-cycle-3.md`, written) resolves CK-027 with
+deterministic aims first, then five more tells.
 
 ---
 

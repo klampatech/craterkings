@@ -385,3 +385,18 @@ Portraits and cards (`client/assets/gen/{portraits,cards}/*_ref_001.jpg`) are
 regenerated **from these models** (`test/model-sheet.mjs`) at the 420×250
 detail size; the contact sheet of all twelve (idle / aim / mid-recoil / rider
 proof) is `test/screenshots/v3/14-character-models.png`.
+
+## Cycle 2 — utility tells (bead 11)
+
+Every utility and knockback moment gets a visible tell, drawn in
+`client/js/game.js drawTells` / event bursts:
+
+- **grapple** — ink rope from the player to the anchor plus a swing arc;
+- **boost** — three fading jet dots behind the player along -aim;
+- **blink** — an expanding ring at the teleport origin;
+- **knockback** (`kb` event) — spark streak at the struck player;
+- **crater dust** (`terr` ops) — dust burst at the crater lip.
+
+The three utility tiles are proven by `test/tells.mjs` (stub-drawn through
+`Game.prototype.drawTells`) + contact sheet `test/screenshots/v3/17-tells.png`;
+`kb`/`terr` are proven live (WS event halves).
