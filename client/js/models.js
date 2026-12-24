@@ -26,6 +26,8 @@
 //   recoil 0..1 — 1 the instant the shot leaves; the weapon pulls back along
 //          its own axis and flashes at the muzzle, then settles
 
+import { drawFlash } from './shotfx.js';
+
 export const TAU = Math.PI * 2;
 
 // Generic front-of-rider parts, drawn in seat-relative mirrored space.
@@ -147,16 +149,12 @@ export function drawCharacterModel(c, ch, o) {
     c.translate(-recoil * 7 * z, 0);
     draw();
     if (recoil > 0.7) {
-      c.fillStyle = '#FFF3D6';
-      c.strokeStyle = O; c.lineWidth = 1.5 * z;
-      c.beginPath();
-      const fx = len * z, fy = 0;
-      for (let k = 0; k < 6; k++) {
-        const a = k * Math.PI / 3;
-        c.lineTo(fx + Math.cos(a) * 6 * z, fy + Math.sin(a) * 6 * z);
-        c.lineTo(fx + Math.cos(a + Math.PI / 6) * 2.5 * z, fy + Math.sin(a + Math.PI / 6) * 2.5 * z);
-      }
-      c.closePath(); c.fill(); c.stroke();
+      // Bead 09 — the muzzle flash comes from the shot's own visual
+      // signature (hue + shape), drawn at the weapon's muzzle.
+      c.save();
+      c.translate(len, 0);
+      drawFlash(c, o.flash || { hue: 45, shape: 'std' }, z);
+      c.restore();
     }
     c.restore();
   };

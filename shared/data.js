@@ -380,3 +380,13 @@ export const SS_VISUALS = {
   glacierBurst:   { shape: 'glacier-ring',hue: 196, particle: 'frost' },
   thorsReckoning: { shape: 'sky-beam',   hue: 46,  particle: 'thor' },
 };
+
+// Bead 09 — every shot (keys 1–3: Shot 1, Shot 2, Super Shot) carries its own
+// VISUAL SIGNATURE: flight silhouette (shape), trail particle and hue. The
+// flight glyph, muzzle flash and impact debris are all drawn from this data,
+// so no two shots look alike in the air or on impact. Super shots reuse the
+// SS_VISUALS signatures above (already unique per super shot).
+export const SHOT_VISUALS = {
+  s1: { shape: 'shell', hue: 45,  particle: 'smoke' },
+  s2: { shape: 'ball',  hue: 15,  particle: 'spark' },
+};

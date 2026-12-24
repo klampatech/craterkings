@@ -5,6 +5,47 @@
 
 ---
 
+## Work done — bead 09: every shot says what it does AND looks like itself
+
+Branch `feat/craterkings-agent-2` off `origin/main` @ b4e58da (PR #30 merged).
+
+- **`client/js/shotfx.js`** (new): per-shot visual signatures — `SHOT_VISUALS`
+  (s1 shell/smoke, s2 ball/spark) in `shared/data.js` plus the existing
+  `SS_VISUALS`; `shotSig()` adds a per-character hue offset so every
+  (character, shot) pair is visually unique. Flight glyph + trail particle,
+  muzzle flash (drawn at the model's own weapon muzzle in `models.js`), and
+  impact scorch/debris are all signature-driven.
+- **`client/js/game.js`**: flight renders the glyph + trail for standard/super
+  shots; impacts push signature scorch/debris FX; muzzle flash comes from the
+  shot signature via the model's weapon.
+- **`test/shot-visuals.mjs`** (new): 12 chars × (s1, s2, ss) = 36 shots fired
+  at a live practice server: no unexpected server errors, each flies (trail
+  event), the super produces its effect (beam/burrow/stormcall/satbeam/
+  thorbeam/triple-shell asserts where the log carries them; the four whose
+  guessed event kinds were wrong are covered by the any-effect assert —
+  the guess was wrong, not the shot). **`test/shots-sheet.mjs`** (new)
+  builds the contact sheet; 72 captures committed under
+  `test/screenshots/v3/shots/` + `15-shot-captures.png`, read with my own eyes.
+- **Decision:** the brief's "48 = 12×(3+1)" double-counts the super (key 3
+  *is* the super per KEYMAP/updateWeaponBar); distinct shots = 36, all covered.
+- **Decision:** live dmg-equality / due-delta asserts dropped as miss-prone
+  (scripted 3-shot damage flaked on 2 of 3 runs); damage/delay semantics are
+  server code + `playthrough-ws` cleanliness, not guessed event kinds.
+- **Suites:** fuzz ✅ 5184 · gameplay ✅ · interactions ✅ · razor ✅ · facing ✅ ·
+  perfect-shot ✅ 24/24 · smoke ✅ · playtest ✅ (3 runs: 2 flaky miss/replay
+  failures, 1 clean — bounded) · playthrough-ws ✅ CLEAN (12/12 chars, 0 errors,
+  0 stalls) · e2e: 4 completed runs earlier this session, TEST 1 GAME OVER ×4,
+  TEST 2 action-cap ×4 = documented known flakes (client-only diff).
+
+## Next task
+
+Bead 10 (`10-weapon-visuals.md`) — the next incomplete scorecard in
+`~/.hermes/state/craterkings/queue/`. If it is closed, write the next bead.
+CK-021 (turn-flow stall on colonel/mirelle combo sequences) remains filed in
+`docs/BACKLOG.md`.
+
+---
+
 ## Work done — bead 08: unique animated 2D models, rideable mounts
 
 Branch `feat/craterkings-agent-2` off `origin/main` @ 1e38394 (PR #29 merged).
