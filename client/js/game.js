@@ -5,6 +5,7 @@ import { ASSET, loadImage, loadedImage, preload, manifestP, hasAsset } from './a
 import { audio } from './audio.js';
 import { drawCharacterModel } from './models.js';
 import { flightShape, trailParticle, drawImpact, shotSig } from './shotfx.js';
+import { itemSig, drawItemGlyph } from './itemfx.js';
 
 const TAU = Math.PI * 2;
 
@@ -197,8 +198,8 @@ export class Game {
     this.playing = true;
     this.liveFx.trail = null; this.liveFx.burrow = null;
     // remember which projectile art to draw for this replay
-    this.pendingProjIcon = null;
-    if (job.kind === 'shot' && m.t === 'item' && ITEMS[m.item]) this.pendingProjIcon = ASSET.item(m.item);
+    this.pendingProjId = null;
+    if (job.kind === 'shot' && m.t === 'item' && ITEMS[m.item]) this.pendingProjId = m.item;
     document.getElementById('replayHint').classList.remove('hidden');
     this.curAnim = { events: m.events || [], idx: 0, t: 0, final: m };
     // pre-apply move events immediately for snappiness
@@ -1112,18 +1113,19 @@ export class Game {
       if (hi >= 0) {
         const hx = this.sx(tf.ev.frames[hi * 2]), hy = this.sy(tf.ev.frames[hi * 2 + 1]);
         const r = (tf.ev.size || 4) * this.zoom;
-        const icon = loadedImage(this.pendingProjIcon || '');
-        if (icon) {
-          // generated projectile sprite for item shots
-          c.save();
-          c.globalAlpha = 1;
-          c.translate(hx, hy);
+        if (this.pendingProjId) {
+          // Bead 10 — item shots fly as their own signature glyph,
+          // rotated to velocity, with a particle trail along the path.
+          const sig = itemSig(this.pendingProjId);
           const vx = tf.ev.frames[Math.min(hi + 1, n - 1) * 2] - tf.ev.frames[Math.max(0, hi - 1) * 2];
           const vy = tf.ev.frames[Math.min(hi + 1, n - 1) * 2 + 1] - tf.ev.frames[Math.max(0, hi - 1) * 2 + 1];
-          c.rotate(Math.atan2(vy, vx));
-          const s = Math.max(28, r * 6);
-          c.drawImage(icon, -s / 2, -s / 2, s, s);
+          const ang = Math.atan2(vy, vx);
+          c.save();
+          c.translate(hx, hy);
+          c.rotate(ang);
+          drawItemGlyph(c, sig, performance.now() / 1000);
           c.restore();
+          for (let i = s0; i < upto; i++) trailParticle(c, sig, this.sx(tf.ev.frames[i * 2]), this.sy(tf.ev.frames[i * 2 + 1]), performance.now() / 1000, this.zoom);
         } else if (this.curShotSig) {
           // Bead 09 — each standard/super shot flies with its own
           // silhouette + trail particle, rotated to its velocity.
