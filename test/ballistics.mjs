@@ -15,8 +15,23 @@
 // Run:  node server/server.js on your own port (CK_URL below), then
 //       CK_URL=ws://localhost:38xx node test/ballistics.mjs
 import WebSocket from 'ws';
-import { genTerrain, previewTrajectory, slopeRad, clampAimDeg, D2R, powerToSpeed } from '../shared/sim.js';
-import { CHARACTERS, ITEMS, WORLDS, CELL } from '../shared/data.js';
+import * as SIM from '../shared/sim.js';
+import * as DATA from '../shared/data.js';
+
+// Namespace import + guards: on origin/main `slopeRad` does not exist yet and
+// `CHARACTERS[*].gravity` is absent — the test must report clean per-item
+// failures (the before/after evidence), not crash on a missing export.
+const genTerrain = SIM.genTerrain;
+const previewTrajectory = SIM.previewTrajectory;
+const clampAimDeg = SIM.clampAimDeg;
+const D2R = SIM.D2R;
+const powerToSpeed = SIM.powerToSpeed;
+const slopeRad = SIM.slopeRad;
+const CHARACTERS = DATA.CHARACTERS;
+const ITEMS = DATA.ITEMS;
+const WORLDS = DATA.WORLDS;
+const CELL = DATA.CELL;
+const HAS_SLOPE = typeof slopeRad === 'function';
 
 const URL = process.env.CK_URL || 'ws://localhost:3801';
 const failures = [];
@@ -93,6 +108,9 @@ console.log('\n--- A. per-character gravity (closed-form range check) ---');
 
 // ---------------------------------------------------------------- part B
 console.log('\n--- B. terrain slope folded into the launch angle ---');
+if (!HAS_SLOPE) {
+  bad('slopeRad is not exported — terrain slope is not folded into the launch angle (bead 13 missing)');
+} else {
 {
   // Staircase pad rising 6 px per cell to the right (cols 0..19), then a flat
   // landing field at row 120. Muzzle at col 10 → slope = atan(6/6) = 45°.
@@ -141,6 +159,7 @@ console.log('\n--- B. terrain slope folded into the launch angle ---');
     { ch, facing: -1, shot: 's1', forceMax: ch.forceMax });
   if (ptsL[ptsL.length - 2] < 10 * CELL - 40) ok(`facing -1: the shot launches the other way (final x ${ptsL[ptsL.length - 2].toFixed(0)} < launch ${10 * CELL})`);
   else bad(`facing -1: the shot did not travel in the mirrored direction`);
+}
 }
 
 // ---------------------------------------------------------------- part C/D
