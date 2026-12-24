@@ -5,6 +5,22 @@
 
 ---
 
+## Work done — bead 02 Part B (perfect-shot proof + fight-flow closure)
+
+Branch `feat/craterkings-agent-2` off `origin/main` @ 044c09b (PR #27).
+
+- **Perfect-shot proof:** `test/perfect-shot.mjs` 24/24 landed damage, identical
+  across two consecutive runs (deterministic); one line per character per facing.
+- **CK-002 closed:** `test/turn-notify.mjs` ✅ (PR #4). **CK-003 flow proof:**
+  `test/flow-audit.mjs` ✅. **CK-005 closed:** Thor Charge per-player
+  (`pl.thorCharge`, cap 5), no shared-const write.
+- **e2e flake bounded + documented:** 3-run pattern (TEST1 timeout / TEST1 pass
+  + TEST2 cap / overall timeout) recorded; AGENTS.md TEST1 row annotated;
+  root-fix (deterministic seed/script) out of scope — not weakened.
+- **Scratch probes fixed:** `test/tmp/boomcap.mjs`, `visualcap.mjs` now use
+  `me.aimDir` (not `ch.aimDir`).
+- `docs/BACKLOG.md`: **CK-019** filed (perfect-shot proof, acceptance ticked).
+
 ## Work done — bead 06 (improvement cycle 1: audio + feedback layer)
 
 Branch `feat/craterkings-agent-2` off `origin/main` @ 407476a (PR #26).

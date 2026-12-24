@@ -37,7 +37,7 @@ while (!got && Date.now() < tEnd) {
     const foe = G.players.find(p => p.pid !== G.hooks.myId && p.alive);
     if (!me || !foe) return;
     const ch = CHARACTERS[me.char];
-    const ox = me.x + ch.aimDir * 26, oy = me.y - 34;
+    const ox = me.x + me.aimDir * 26, oy = me.y - 34;
     const facing = me.facing ?? 1;
     const toWorld = (a) => facing >= 0 ? -a : Math.PI + a;
     let best = { angle: 0.9, power: 70, d: 1e9 };
