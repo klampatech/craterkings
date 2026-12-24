@@ -129,7 +129,7 @@ computed each value correctly (the `30.34` is `10 × 3.034 s`, and the pass's
 
 ## Merge
 
-- PR: open, **unmerged** — the suite is red, so the merge guard forbids merging.
+- PR: https://github.com/klampatech/craterkings/pull/63 — open, **unmerged**, titled `feat: 14 — GunBound turn economy (MID-FLIGHT: suite 9/17, do not merge)`. The suite is red, so the merge guard forbids merging.
 - Merge sha: —
 
 ## Result
