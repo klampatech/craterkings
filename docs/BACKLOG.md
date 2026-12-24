@@ -1156,3 +1156,8 @@ CK_URL=http://localhost:3702 node test/ui-ids.mjs
 
 `node test/abilities.mjs` crashes (`Cannot read properties of undefined (reading 'gravity')` in `previewTrajectory`) on every run this session: the harness reads `m.match.worldId` off `matchStart`, so if the server's `matchStart` payload shape changed (fields at top level, or `worldId` renamed), `WORLDS[worldId]` is `undefined` and `solveAim`/`landX` crash. Suite was 16/16 in prior sessions, so this is a regression in the harness/server handshake, not in game logic. Fix: pin the harness to whatever shape the server actually sends (assert the shape in the test), re-run to 16/16, then merge PR #49. Do not weaken the checks.
 
+
+## CK-028 — abilities WS harness crashes before matchStart (`W`/`gravity` of null)
+
+`node test/abilities.mjs` crashes on every run this session (`Cannot read properties of null (reading 'W')` / earlier `gravity`) inside the WS `yourTurn` handler's `solveAim` — the harness never logs `matchStart`, so `terr` is null when `solveAim` runs. Suite was 16/16 in prior sessions, so this is a regression in the harness/server handshake (message ordering or payload shape), not in game logic. Fix: pin the harness to the server's actual `matchStart`/`yourTurn` ordering and payload (assert the shape in the test), re-run to 16/16, then merge PR #49. Do not weaken the checks.
+

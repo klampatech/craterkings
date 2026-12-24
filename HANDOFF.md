@@ -37,10 +37,11 @@ Bead 17 is **IN PROGRESS** (PR #49 open, NOT merged): five cycle-8 tells
 implemented + stub-proven (`test/cycle8.mjs`, sheet `23-cycle8-tells.png` read
 with my own eyes); fuzz/gameplay/interactions/razor/facing/perfect-shot/
 weapon-contract/smoke/playtest all green, **but `test/abilities.mjs` crashes**
-(`gravity` of undefined — CK-028, filed in BACKLOG): the merge gate needs it
-green. Next: pin the abilities WS harness to the server's actual `matchStart`
-shape, re-run to 16/16, merge #49, then write bead 18. Bead 17 brief and scorecard
-drafted at `queue/17-improvement-cycle-8.md`; docs/queue copies pending the merge.
+(`W`/`gravity` of null — CK-028, filed in BACKLOG): the merge gate needs it
+green. Next: pin the abilities WS harness to the server's actual
+`matchStart`/`yourTurn` ordering and payload, re-run to 16/16, merge #49,
+then write bead 18. Bead 17 brief drafted at `queue/17-improvement-cycle-8.md`;
+docs/queue copies pending the merge.
 
 ---
 

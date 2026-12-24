@@ -160,10 +160,10 @@ log('=== Thor Charge / Uplink (WS: after-turn trigger, no leak) ===');
       if (m.t === 'room') { seq++; if (seq === 1) ws.send(JSON.stringify({ t: 'addBot', char: 'mo' })); if (seq === 2) { started = true; ws.send(JSON.stringify({ t: 'select', char: 'arachne', loadout: CHARACTERS.arachne.pool })); ws.send(JSON.stringify({ t: 'startMatch' })); } }
       if (process.env.AB_DBG) console.log('MSG', m.t);
       if (m.t === 'state') { st = m; }
-      if (m.t === 'matchStart') { terr = genTerrain(m.match.worldId, m.match.seed, m.match.size); worldId = m.match.worldId; }
+      if (m.t === 'matchStart') { if (process.env.AB_DBG) console.log('MS', JSON.stringify(m).slice(0, 300)); const w = m.match || m; terr = genTerrain(w.worldId || 'verdant', w.seed, w.size); worldId = w.worldId || 'verdant'; }
       if (m.t === 'yourTurn' && started && st) {
         const me = st.players.find(p => !p.bot), bot = st.players.find(p => p.bot);
-        const a = me && bot ? solveAim({ t: terr, wind: st.wind, world: WORLDS[worldId], players: [{ x: me.x, y: me.y, aimDir: me.aimDir }] }, bot.x) : null;
+        const a = me && bot ? solveAim({ t: terr, wind: st.wind, world: WORLDS[worldId] || WORLDS.verdant, players: [{ x: me.x, y: me.y, aimDir: me.aimDir }] }, bot.x) : null;
         ws.send(JSON.stringify({ t: 'shot', shot: 's1', angle: a ? a.angle : 0.6, power: a ? a.power : 70 }));
         if (process.env.AB_DBG) console.log('DBG thor', JSON.stringify(a), 'me', me && me.x, me && me.y, 'bot', bot && bot.x, bot && bot.y);
       }
