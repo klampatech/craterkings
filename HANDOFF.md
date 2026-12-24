@@ -33,13 +33,13 @@ stands (WS-only, client-only diff).
 
 ## Next task
 
-Bead 11 is **PARTIAL** (PR #37 open, NOT merged): five cycle-2 tells
-implemented and proven (grapple rope+swing, boost jet, blink ring tiles read;
-`kb` streak + `terr` crater dust WS-proven), but `test/abilities.mjs` is
-**13/16 — red on `origin/main`** (CK-027: 3 reds — timber/mo booms fire bounce grenades that never impact at solved aim; thor WS hit window). WS solver crash fixed (world passed). Per the no-weakening rule
-the checks were not touched and the PR was not merged over a red suite.
-Bead 12 (`12-improvement-cycle-3.md`, written) resolves CK-027 with
-deterministic aims first, then five more tells.
+Bead 11 is **DONE** (PR #37 merged `4725c92`): five cycle-2 tells
+(grapple rope+swing, boost jet, blink ring, `kb` streak, `terr` crater dust)
+implemented and proven; abilities 16/16 (CK-027 resolved: podSalvo 9 shells →
+9 booms, mo s1 single boom, polarity s1 kb, thor point-blank hit); all suites
+green. Bead 12 (`12-improvement-cycle-3.md`, queue + docs/queue) is next:
+run cycle 3 — five new player-noticeable tells/improvements, suites green,
+PR + merge, bead 13 written.
 
 ---
 

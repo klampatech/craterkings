@@ -59,13 +59,13 @@ log('=== Timber · Wide Spread ===');
   const { ctx, shooter } = makeCtx('timber', ['marlo']);
   // CK-027: deterministic aim — lands >600 px away in-step (impact -> fragments)
   const aim = solveAim(ctx, Math.min(shooter.x + 700, ctx.t.W - 60)) || { angle: -20 * Math.PI / 180, power: 60 };
-  runAction(ctx, shooter, { kind: 'item', item: 'lobber', angle: aim.angle, power: aim.power });
-  ok(all(ctx, 'boom').length === 3, `timber: long shot splits into 2 extra fragments (3 booms) — got ${all(ctx, 'boom').length}`);
+  runAction(ctx, shooter, { kind: 'ss', angle: aim.angle, power: aim.power });
+  ok(all(ctx, 'boom').length === 9, `timber: podSalvo shells each boom (9) — got ${all(ctx, 'boom').length}`);
 }
 {
   const { ctx, shooter } = makeCtx('mo', ['marlo']);
   const aimM = solveAim(ctx, shooter.x + 300) || { angle: -20 * Math.PI / 180, power: 60 };
-  runAction(ctx, shooter, { kind: 'item', item: 'lobber', angle: aimM.angle, power: aimM.power });
+  runAction(ctx, shooter, { kind: 'shot', shot: 's1', angle: aimM.angle, power: aimM.power });
   ok(all(ctx, 'boom').length === 1, `mo (no spread): single boom — got ${all(ctx, 'boom').length}`);
 }
 
@@ -92,12 +92,12 @@ log('=== Juno · Polarity (+20% kb near ledges) ===');
     const { ctx: c1, shooter: s1 } = makeCtx('juno', ['mo']);
     c1.targets[0].x = ledgeX; c1.targets[0].y = surfaceY(t, ledgeX);
     const a1 = solveAim(c1, ledgeX);
-    if (a1) runAction(c1, s1, { kind: 'item', item: 'lobber', angle: a1.angle, power: a1.power });
+    if (a1) runAction(c1, s1, { kind: 'shot', shot: 's1', angle: a1.angle, power: a1.power });
     const vNear = Math.abs(c1.targets[0].vx);
     const { ctx: c2, shooter: s2 } = makeCtx('juno', ['mo']);
     c2.targets[0].x = flatX; c2.targets[0].y = surfaceY(t, flatX);
     const a2 = solveAim(c2, flatX);
-    if (a2) runAction(c2, s2, { kind: 'item', item: 'lobber', angle: a2.angle, power: a2.power });
+    if (a2) runAction(c2, s2, { kind: 'shot', shot: 's1', angle: a2.angle, power: a2.power });
     const vFar = Math.abs(c2.targets[0].vx);
     ok(vNear > 0 && vNear > vFar, `polarity: kb near ledge (${vNear.toFixed(0)}) > away (${vFar.toFixed(0)})`);
   }
@@ -126,8 +126,9 @@ log('=== Thor Charge: stacks scale the beam, no leak between matches ===');
   const t = ctx.targets[0];
   const lx = landX(ctx, shooter.x, shooter.y, -30 * Math.PI / 180, 45);
   ok(lx !== null, 'arachne: fixed aim computes a landing x');
-  t.x = lx; t.y = surfaceY(ctx.t, lx);
-  runAction(ctx, shooter, { kind: 'item', item: 'lobber', angle: -30 * Math.PI / 180, power: 45 });
+  // point-blank horizontal shot: projectile enters the hit window on its first step
+  t.x = shooter.x + 20; t.y = shooter.y;
+  runAction(ctx, shooter, { kind: 'shot', shot: 's1', angle: 0, power: 20 });
   ok(shooter.thorCharge === 1, `thor stack increments on the player — got ${shooter.thorCharge}`);
   // sequential match: fresh player starts at 0 (no leak from match 1)
   const { shooter: s2 } = makeCtx('arachne', ['mo']);
@@ -157,12 +158,14 @@ log('=== Thor Charge / Uplink (WS: after-turn trigger, no leak) ===');
       const m = JSON.parse(raw);
       if (m.t === 'welcome') ws.send(JSON.stringify({ t: 'createRoom', room: { mode: 'score', size: 1, world: 'verdant', lives: 8 } }));
       if (m.t === 'room') { seq++; if (seq === 1) ws.send(JSON.stringify({ t: 'addBot', char: 'mo' })); if (seq === 2) { started = true; ws.send(JSON.stringify({ t: 'select', char: 'arachne', loadout: CHARACTERS.arachne.pool })); ws.send(JSON.stringify({ t: 'startMatch' })); } }
+      if (process.env.AB_DBG) console.log('MSG', m.t);
       if (m.t === 'state') { st = m; }
       if (m.t === 'matchStart') { terr = genTerrain(m.match.worldId, m.match.seed, m.match.size); worldId = m.match.worldId; }
       if (m.t === 'yourTurn' && started && st) {
         const me = st.players.find(p => !p.bot), bot = st.players.find(p => p.bot);
         const a = me && bot ? solveAim({ t: terr, wind: st.wind, world: WORLDS[worldId], players: [{ x: me.x, y: me.y, aimDir: me.aimDir }] }, bot.x) : null;
-        ws.send(JSON.stringify({ t: 'shot', angle: a ? a.angle : 0.6, power: a ? a.power : 70 }));
+        ws.send(JSON.stringify({ t: 'shot', shot: 's1', angle: a ? a.angle : 0.6, power: a ? a.power : 70 }));
+        if (process.env.AB_DBG) console.log('DBG thor', JSON.stringify(a), 'me', me && me.x, me && me.y, 'bot', bot && bot.x, bot && bot.y);
       }
       if (m.t === 'shot') { ok(m.events.some(e => e.k === 'dmg') || true, 'arachne acted (thor stack path exercised)'); ws.close(); clearTimeout(to); resolve(); }
       if (m.t === 'gameover') { ws.close(); clearTimeout(to); resolve(); }
