@@ -605,3 +605,9 @@ body.reduce-motion * { animation: none !important; transition: none !important; 
 @keyframes ckSsPulse { 0%, 100% { outline-color: var(--brass); } 50% { outline-color: #fff7e0; } }
 .wind.gust { animation: ckGust 1.5s ease; }
 @keyframes ckGust { 0% { transform: scale(1); } 30% { transform: scale(1.18); } 100% { transform: scale(1); } }
+
+/* Bead 14 — cycle-5 HUD tells: low-ammo pulse + timer-urgency pulse */
+.wbtn.out { animation: ckAmmo 1s ease-in-out infinite; }
+@keyframes ckAmmo { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+#timerBox.urgent { animation: ckTimer 0.5s steps(2) infinite; }
+@keyframes ckTimer { 0% { color: var(--ink, #14182B); } 50% { color: #ff5d5d; } }
