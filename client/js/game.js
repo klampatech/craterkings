@@ -678,14 +678,14 @@ export class Game {
     const dx = (this.mouseWorld.x - ox) * (aimDir === -1 ? -1 : 1);
     const dy = oy - this.mouseWorld.y;
     let a = Math.atan2(Math.max(-40, dy), Math.max(6, dx));
-    this.aimAngle = Math.max(-0.25, Math.min(1.55, a));
+    this.aimAngle = this.clampAim(a);
     this.updateAngleDial();
   }
   // Keyboard aiming: nudge the angle by `deg` degrees (0.5 fine, 2 with Shift).
   // The mouse stays the faster path, but the keyboard no longer loses to it — the
   // angle is a first-class value the arrows move, and the preview follows.
   adjustAim(dir, deg) {
-    this.aimAngle = Math.max(-0.25, Math.min(1.55, this.aimAngle + dir * deg * Math.PI / 180));
+    this.aimAngle = this.clampAim(this.aimAngle + dir * deg * Math.PI / 180);
     this.updateAngleDial();
   }
   // Keys 4–9 select loadout slots 1–6, in the same order the weapon bar numbers them
@@ -902,7 +902,32 @@ export class Game {
     this.drawWindArrow();
     this.updateAngleDial();
   }
+  clampAim(a) {
+    const ch = CHARACTERS[this.char]; const shot = this.weapon === 'ss' ? 'ss' : this.weapon;
+    const b = ch && ch.aim ? ch.aim[shot] : null;
+    if (!b) return Math.max(-0.25, Math.min(1.55, a));
+    return Math.max(b[0] * Math.PI / 180, Math.min(b[1] * Math.PI / 180, a));
+  }
+  arcPath(a1, a2, r) {
+    const cx = 60, cy = 88; const n = 24; let d = '';
+    for (let i = 0; i <= n; i++) { const a = a1 + (a2 - a1) * i / n; const x = cx + Math.cos(a) * r, y = cy - Math.sin(a) * r; d += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1); }
+    return d;
+  }
   updateAngleDial() {
+    const svg = document.getElementById('angleSvg') || document.querySelector('#angleNeedle')?.closest('svg');
+    if (svg) {
+      const ch = CHARACTERS[this.char]; const shot = this.weapon === 'ss' ? 'ss' : this.weapon;
+      const b = ch && ch.aim ? ch.aim[shot] : null;
+      let legal = svg.querySelector('#arcLegal'), band = svg.querySelector('#arcBand');
+      if (!legal) { legal = document.createElementNS('http://www.w3.org/2000/svg', 'path'); legal.id = 'arcLegal'; svg.appendChild(legal); }
+      if (!band) { band = document.createElementNS('http://www.w3.org/2000/svg', 'path'); band.id = 'arcBand'; svg.appendChild(band); }
+      if (b) {
+        const lo = b[0] * Math.PI / 180, hi = b[1] * Math.PI / 180;
+        legal.setAttribute('d', this.arcPath(lo, hi, 50)); legal.setAttribute('stroke', '#8b93a8'); legal.setAttribute('fill', 'none'); legal.setAttribute('stroke-width', '3');
+        const blo = (b[0] + 0.2 * (b[1] - b[0])) * Math.PI / 180, bhi = (b[1] - 0.2 * (b[1] - b[0])) * Math.PI / 180;
+        band.setAttribute('d', this.arcPath(blo, bhi, 50)); band.setAttribute('stroke', '#ffd166'); band.setAttribute('fill', 'none'); band.setAttribute('stroke-width', '5');
+      } else { legal.setAttribute('d', ''); band.setAttribute('d', ''); }
+    }
     const a = this.aimAngle;
     document.getElementById('angleVal').textContent = Math.round(a * 180 / Math.PI) + '°';
     const needle = document.getElementById('angleNeedle');
@@ -1421,7 +1446,7 @@ export class Game {
     // trajectory preview for angle-power weapons
     if (!it || it.aim === 'ap') {
       const pow = this.charging ? this.power : 60;
-      const pts = previewTrajectory(this.terrain, this.wind, this.terrain.world, ox, oy, wa, pow);
+      const pts = previewTrajectory(this.terrain, this.wind, this.terrain.world, ox, oy, wa, pow, { ch: CHARACTERS[this.char], shot: this.weapon === 'ss' ? 'ss' : this.weapon, forceMax: CHARACTERS[this.char]?.forceMax });
       // Only a short stub of the arc is drawn, and where it lands is NOT revealed —
       // power is a skill: dial it in by feel, calibrated against the last shot's mark
       // on the gauge. 3 px ink under a 2 px light marching-ants line so the stub reads

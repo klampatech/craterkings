@@ -51,13 +51,13 @@ function makeMatch(charId, facing) {
 // player-local angle -> world angle (previewTrajectory takes world angles, y-down)
 const toWorld = (a, facing) => facing >= 0 ? -a : Math.PI + a;
 
-function bestShot(ctx, shooter, target, facing) {
+function bestShot(ctx, shooter, target, facing, ch) {
   const ox = shooter.x + facing * 26, oy = shooter.y - 34;
   let best = { angle: 0.7, power: 65, d: 1e9 };
   for (let a = 0.15; a <= 1.45; a += 0.06) {
     const wa = toWorld(a, facing);
     for (let p = 30; p <= 100; p += 3) {
-      const pts = previewTrajectory(ctx.t, ctx.wind, ctx.world, ox, oy, wa, p);
+      const pts = previewTrajectory(ctx.t, ctx.wind, ctx.world, ox, oy, wa, p, { ch, shot: 's1', forceMax: ch.forceMax });
       let d = 1e9;
       for (let i = 0; i < pts.length; i += 2) {
         const dd = Math.hypot(pts[i] - target.x, pts[i + 1] - (target.y - 20));
@@ -80,7 +80,7 @@ for (const facing of [1, -1]) {
     const { ctx, players } = makeMatch(id, facing);
     const [shooter, target] = players;
     const before = target.shield + target.hp;
-    const s = bestShot(ctx, shooter, target, facing);
+    const s = bestShot(ctx, shooter, target, facing, CHARACTERS[id]);
     runAction(ctx, shooter, { kind: 'shot', angle: s.angle, power: s.power });
     const after = target.shield + target.hp;
     const dealt = before - after;

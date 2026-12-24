@@ -33,12 +33,16 @@ stands (WS-only, client-only diff).
 
 ## Next task
 
-Bead 20 is **DONE** (PR #55 merged `cafe867`): five cycle-11 tells
-(yourTurn flash, super-launch burst, shield shimmer, charge-release flash,
-match-point pulse) implemented and proven; all suites green. Bead 21
-(`21-improvement-cycle-12.md`, queue + docs/queue) is next: cycle 12 —
-play first, pick five player-noticeable improvements, prove each,
-suites green, PR + merge, bead 22 written.
+Bead 12 (gunbound-aiming-model) is **IN PROGRESS** (PR #58 open, NOT merged):
+per-char angle clamp + true-angle band + per-char forceMax ceiling implemented
+(`shared/data.js` AIM_TABLE, `shared/sim.js` clampAimDeg/bandMult/powerToSpeed
+forceMax + SHOTS-as-source, `server/ai.js` preview opts, client dial arcs);
+`test/aiming-model.mjs` green (12 chars × 3 shots). **`test/perfect-shot.mjs`
+is red** — it assumes the old global power curve; under the new per-character
+ceiling low-forceMax chars can't reach the fixed target (CK-029 filed).
+Next: adapt perfect-shot to the new model (assert landing within ceiling +
+assert the Boomer<JD spread), re-run all suites green, then merge #58 and
+write bead 13. Do not merge over red.
 
 ---
 

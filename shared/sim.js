@@ -1,6 +1,6 @@
 // Crater Kings — shared deterministic simulation.
 // Server is authoritative; client uses terrain gen + trajectory preview from this module.
-import { CHARACTERS, ITEMS, WORLDS, WIND_PROFILES, MAP_SIZES, CELL } from './data.js';
+import { CHARACTERS, ITEMS, SHOTS, WORLDS, WIND_PROFILES, MAP_SIZES, CELL } from './data.js';
 
 export const GRAV = 300;            // px/s^2 base gravity
 export const WIND_ACCEL = 7.5;      // px/s^2 per wind unit
@@ -169,7 +169,17 @@ export function windAccel(wind, world) {
   if (wind === undefined) return 0;
   return wind * WIND_ACCEL;
 }
-export function powerToSpeed(power) { return POWER_MIN + (POWER_MAX - POWER_MIN) * (Math.max(0, Math.min(100, power)) / 100); }
+export function powerToSpeed(power, forceMax = 45) {
+  const P = Math.max(1, Math.min(forceMax * 10, Math.round((Math.max(0, Math.min(100, power)) / 100) * forceMax * 10)));
+  const maxSpeed = POWER_MAX * forceMax / 45;
+  return POWER_MIN + (maxSpeed - POWER_MIN) * P / (forceMax * 10);
+}
+// Bead 12 — layer 1: per-mobile, per-shot legal angle (deg above horizontal).
+export function clampAimDeg(ch, shot, deg) { const b = ch && ch.aim ? ch.aim[shot] : null; if (!b) return deg; return Math.max(b[0], Math.min(b[1], deg)); }
+export const D2R = (d) => d * Math.PI / 180;
+// Bead 12 — layer 2: true-angle band = inner 60% of the legal range, centred.
+// Inside → full damage, outside → 60% (design choice, doc §9.3: not binary-proven).
+export function bandMult(ch, shot, deg) { const b = ch && ch.aim ? ch.aim[shot] : null; if (!b) return 1; const lo = b[0] + 0.2 * (b[1] - b[0]), hi = b[1] - 0.2 * (b[1] - b[0]); return (deg >= lo && deg <= hi) ? 1 : 0.6; }
 
 // ray march a point; returns true if it hit terrain
 function stepProj(p, t, wind, grav, dt) {
@@ -447,8 +457,9 @@ export function makeProj(o) {
 // trajectory preview for client aiming (no collisions with players/objects)
 export function previewTrajectory(t, wind, world, x, y, angle, power, opts = {}) {
   const grav = GRAV * world.gravity * (world.wind === 'updraft' ? 0.9 : 1);
-  const sp = powerToSpeed(power);
-  let vx = Math.cos(angle) * sp, vy = Math.sin(angle) * sp;
+  const a = opts.ch && opts.shot ? D2R(clampAimDeg(opts.ch, opts.shot, angle * 180 / Math.PI)) : angle;
+  const sp = powerToSpeed(power, opts.forceMax);
+  let vx = Math.cos(a) * sp, vy = Math.sin(a) * sp;
   const pts = [];
   let px = x, py = y;
   const dt = 1 / 30;
@@ -505,7 +516,7 @@ export function runAction(ctx, pl, action) {
   const originX = pl.x + facing * 26, originY = pl.y - 34;
 
   const launch = (opts) => {
-    const sp = powerToSpeed(opts.power ?? 60);
+    const sp = powerToSpeed(opts.power ?? 60, opts.forceMax);
     // aim space: 0 = horizontal in facing dir, positive = UP. World: y down.
     const aim = opts.angle ?? 0.6;
     const wa = facing === 1 ? -aim : Math.PI + aim;
@@ -527,12 +538,15 @@ export function runAction(ctx, pl, action) {
 
   switch (action.kind) {
     case 'shot': {
-      const spec = action.shot === 'ss' ? null : (action.shot === 's2'
-        ? { dmg: 170, type: 'explosive', radius: 75, delay: 240, color: '#FF8C42' }
-        : { dmg: 100, type: 'explosive', radius: 60, delay: 50, color: '#FFD166' });
-      const p = doShot(spec, { power: action.power, angle: action.angle });
+      const shotKey = action.shot || 's1';
+      const spec = SHOTS[shotKey];
+      if (!spec) break;
+      const deg = clampAimDeg(ch, shotKey, action.angle * 180 / Math.PI);
+      const mult = bandMult(ch, shotKey, deg);
+      action.angle = D2R(deg);
+      const p = doShot({ ...spec, dmg: Math.round(spec.dmg * mult) }, { power: action.power, angle: action.angle, forceMax: ch.forceMax });
       projs.push(p);
-      delay = spec.delay + ch.baseDelay + (ch.id === 'colonel' ? 0 : 0);
+      delay = spec.delay + ch.baseDelay;
       break;
     }
     case 'ss': {

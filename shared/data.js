@@ -191,6 +191,29 @@ export const ITEMS = {
 };
 
 // Standard shots (always available)
+
+// Bead 12 — GunBound aiming model: per-mobile, per-shot angle limits (deg,
+// above horizontal) + per-mobile native power ceiling (forceMax).
+// Source: docs/gunbound-original-mechanics.md §2.2/§3.2 (archetype mapping).
+export const AIM_TABLE = {
+  mirelle:  { fm: 45, s1: [15, 50], s2: [15, 50], ss: [15, 50] },
+  timber:   { fm: 42, s1: [18, 40], s2: [18, 40], ss: [23, 35] },
+  skitter:  { fm: 41, s1: [10, 50], s2: [10, 50], ss: [10, 50] },
+  colonel:  { fm: 46, s1: [10, 55], s2: [10, 50], ss: [10, 50] },
+  trix:     { fm: 43, s1: [10, 50], s2: [10, 50], ss: [20, 40] },
+  kestrel:  { fm: 35, s1: [10, 90], s2: [10, 90], ss: [10, 90] },
+  marlo:    { fm: 44, s1: [10, 50], s2: [10, 50], ss: [10, 50] },
+  voltaire: { fm: 47, s1: [18, 40], s2: [18, 40], ss: [23, 35] },
+  juno:     { fm: 50, s1: [15, 55], s2: [15, 55], ss: [15, 55] },
+  ori:      { fm: 45, s1: [20, 60], s2: [20, 60], ss: [25, 55] },
+  mo:       { fm: 50, s1: [20, 70], s2: [20, 70], ss: [30, 60] },
+  arachne:  { fm: 48, s1: [10, 50], s2: [10, 50], ss: [10, 50] },
+};
+for (const [id, a] of Object.entries(AIM_TABLE)) {
+  const c = CHARACTERS[id];
+  if (c) { c.aim = { s1: a.s1, s2: a.s2, ss: a.ss }; c.forceMax = a.fm; }
+}
+
 export const SHOTS = {
   s1: { id:'s1', name:'Shot 1', delay:50,  dmg:100, type:'explosive', radius:60, ammo:Infinity },
   s2: { id:'s2', name:'Shot 2', delay:240, dmg:170, type:'explosive', radius:75, ammo:Infinity },

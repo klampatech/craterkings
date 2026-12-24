@@ -73,7 +73,7 @@ export class Bot {
       return;
     }
 
-    const shot = this.bestShot(match, t, ox, oy, target);
+    const shot = this.bestShot(match, t, ox, oy, target, ch, action.shot);
     let action = null;
     const myItems = Object.keys(me.loadout).filter(id => me.loadout[id] > 0);
 
@@ -123,7 +123,7 @@ export class Bot {
   // sweep angle x power like a real player (wind included — previewTrajectory
   // takes the live wind); return the best-fitting shot, then apply the level's
   // human-like error on both axes.
-  bestShot(match, t, ox, oy, target) {
+  bestShot(match, t, ox, oy, target, ch, shot) {
     const aimDir = match.players.find(p => p.pid === this.pid)?.aimDir
       ?? match.players.find(p => p.pid === this.pid)?.facing ?? 1;
     const toWorld = (a) => aimDir >= 0 ? -a : Math.PI + a; // previewTrajectory takes world angles (y-down)
@@ -131,7 +131,7 @@ export class Bot {
     for (let ang = 0.15; ang <= 1.45; ang += 0.09) {
       const wa = toWorld(ang);
       for (let p = 30; p <= 100; p += 3) {
-        const pts = previewTrajectory(t, match.wind, match.world, ox, oy, wa, p);
+        const pts = previewTrajectory(t, match.wind, match.world, ox, oy, wa, p, { ch, shot, forceMax: ch.forceMax });
         let d = 1e9;
         for (let i = 0; i < pts.length; i += 2) {
           const dd = Math.hypot(pts[i] - target.x, pts[i + 1] - (target.y - 20));

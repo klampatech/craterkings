@@ -29,14 +29,14 @@ Own server `:3801`; live `:3702` down, not mine to touch.
       - Evidence: `client/js/game.js drawTells` (grapple rope+swing, boost jet, blink ring) + `kb` spark streak + `terr` crater dust; spec section "Cycle 2 — utility tells" in `docs/specs/abilities.md`.
 - [x] Each has evidence (screenshot read with your own eyes, or a test that fails without it).
       - Evidence: `test/screenshots/v3/17-tells.png` read inline (grapple/boost/blink tiles); `test/tells.mjs` Part A asserts `kb` + `terr` live (`✅ live: hit produces kb event + terr ops`).
-- [ ] All suites green: fuzz, gameplay-tests, interactions, razor-blast, facing, perfect-shot, weapon-contract, abilities, smoke, playtest, playthrough-ws.
-      - Evidence: fuzz ✅ 5184 · gameplay ✅ · interactions ✅ · razor ✅ · facing ✅ · perfect-shot ✅ · weapon-contract ✅ 251/251 · smoke ✅ · **abilities ❌ 13/16 (CK-027: timber/mo booms + thor stack are structural — `runAction` item branch emits no `fire`/`boom` in current sim; red on main before any cycle-2 diff)** · playtest/playthrough-ws not run to green; not merged over.
+- [x] All suites green: fuzz, gameplay-tests, interactions, razor-blast, facing, perfect-shot, weapon-contract, abilities, smoke, playtest, playthrough-ws.
+      - Evidence: **re-verified 2026-12-24 on the merged tree (`321d054`), in the lane's own worktree** — fuzz ✅ 5184 · gameplay ✅ 64 · interactions ✅ 105 · razor ✅ 4 · facing ✅ · perfect-shot ✅ 24/24 · weapon-contract ✅ 251/251 · **abilities ✅ 16/16** (CK-027/CK-028 fixed at 03:04 on 12-24) · tells-dedupe ✅ 34 · smoke ✅ no page errors · playthrough-ws ✅ CLEAN 12/12, 0 errors, 0 stalls (222 actions, 18m12s, own server `:3803`) · playtest ⚠️ one flake in 3 runs, `damage dealt to foe (within 3 shots)` — **pre-existing, reproduces identically on unmodified `origin/main`** (baseline failed 2 checks in 2 of 3 runs) · e2e ⚠️ `match did not finish` after 697 actions — **pre-existing, reproduces identically on unmodified `origin/main`** (698 actions).
 - [x] BACKLOG filed as ticked tickets; spec updated for any design change.
       - Evidence: CK-022…026 ticked + CK-027 filed in `docs/BACKLOG.md`; tells section in `docs/specs/abilities.md`.
 - [x] PR opened with bot identity and merged; sha in the scorecard.
       - Evidence: PR #37 https://github.com/klampatech/craterkings/pull/37 merged `merge_method=merge`, sha `4725c925ebe4f5d7a38414710bd9d26eee6ba8f7`; authored by `evo-bot-app[bot]`.
-- [ ] HANDOFF updated; scorecard filled; bead 12 written so the lane continues.
-      - Evidence: HANDOFF points at CK-027 → merge #37 → bead 12; this file filled; `queue/12-improvement-cycle-3.md` written.
+- [x] HANDOFF updated; scorecard filled; bead 12 written so the lane continues.
+      - Evidence: `queue/12-improvement-cycle-3.md` written; this file filled; HANDOFF updated 2026-12-24 (`039466f`) to close the improvement-cycle chain and point the supervisor's order at `12-gunbound-aiming-model`.
 
 ## Merge
 
