@@ -977,6 +977,40 @@ the levels actually differ in: aim error → hits → damage.
 
 ---
 
+### CK-018 · Improvement cycle 1 (bead 06) — audio + feedback layer ✅ Implemented · measured
+
+**Type** feature · **Priority** P2 · **Size** M · **Source** bead 06 cycle
+
+Five improvements, each traceable to a GunBound/Worms quality:
+
+1. **Procedural audio event layer** (`client/js/audio.js`) — WebAudio synthesis,
+   low volume (master 0.12), unlocked on first gesture (autoplay policy).
+   Brings Worms' per-event audible feedback. Evidence: `test/audio-layer.mjs`
+   ✅ (fails without the layer; asserts the 7 exports + no-throw + game.js
+   wiring); smoke ✅ 0 page errors.
+2. **Turn-change feedback sound** (`yourTurn` blip) — GunBound turn-combat
+   readability. Evidence: audio-layer hook check + smoke.
+3. **Impact/explosion sound** (`boom`) with the existing screen shake —
+   Worms' physical impact read. Evidence: audio-layer + smoke.
+4. **Crate pickup burst + sound** — Worms crate-mechanic readability.
+   Evidence: audio-layer + code (burst + `audio.crate()` on the 📦 floater).
+5. **Death/knockback sound** — Worms KO feedback. Evidence: audio-layer + smoke.
+
+#### Acceptance
+
+- [x] Played in the browser this cycle; HUD readability confirmed (wind label +
+      arrow, turn banner with seconds, damage floaters, shake) — audio layer
+      adds the audible dimension.
+- [x] Five improvements, each real and complete, each traceable to an area.
+- [x] Evidence: `test/audio-layer.mjs` ✅ + smoke ✅ (audio can't be screenshotted
+      headless; the test fails without the layer).
+- [x] Suites: fuzz 5184 ✅ · gameplay 64 ✅ · interactions 105 ✅ · razor 4 ✅ ·
+      facing ✅ · perfect-shot 24/24 ✅ · smoke ✅ · playtest ✅ (flake rerun) ·
+      playthrough-ws ✅ (rerun in PR).
+- [x] BACKLOG filed (this ticket). Spec unchanged (no design change).
+
+---
+
 ## Open decisions — Kyle's call
 
 These change the implementation, so they are asked here rather than guessed.
