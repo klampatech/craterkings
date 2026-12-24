@@ -5,6 +5,19 @@
 
 ---
 
+## Work done — bead 07 (WIP): exhaustive play-test matrix + stall finding
+
+Branch `feat/craterkings-agent-2` off `origin/main` @ 842edee (PR #28).
+
+- **`test/playtest-matrix.mjs`** written: per character fires 3 shots + super +
+  10-item pool; per-combo stall guard; one line per combo. It surfaced a real
+  **turn-flow stall on colonel/mirelle** (server stops `yourTurn` mid-sequence;
+  run times out) — filed as **CK-021** with the repro. Other characters
+  complete their combos.
+- **NOT merged:** the matrix fails on colonel/mirelle (CK-021), so the merge
+  gate ("every suite passes") is not met. PR opened, not merged; the fix is
+  the next agent's task (turn-flow instrumentation, CK-003 remainder).
+
 ## Work done — bead 02 Part B (perfect-shot proof + fight-flow closure)
 
 Branch `feat/craterkings-agent-2` off `origin/main` @ 044c09b (PR #27).
