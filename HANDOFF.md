@@ -33,12 +33,15 @@ stands (WS-only, client-only diff).
 
 ## Next task
 
-Bead 16 is **DONE** (PR #47 merged `247191d`): five cycle-7 tells
-(yourTurn flash, super-launch burst, shield shimmer, charge-release flash,
-match-point pulse) implemented and proven; all suites green. Bead 17
-(`17-improvement-cycle-8.md`, queue + docs/queue) is next: cycle 8 —
-play first, pick five player-noticeable improvements, prove each,
-suites green, PR + merge, bead 18 written.
+Bead 17 is **IN PROGRESS** (PR #49 open, NOT merged): five cycle-8 tells
+implemented + stub-proven (`test/cycle8.mjs`, sheet `23-cycle8-tells.png` read
+with my own eyes); fuzz/gameplay/interactions/razor/facing/perfect-shot/
+weapon-contract/smoke/playtest all green, **but `test/abilities.mjs` crashes**
+(`W`/`gravity` of null — CK-028, filed in BACKLOG): the merge gate needs it
+green. Next: pin the abilities WS harness to the server's actual
+`matchStart`/`yourTurn` ordering and payload, re-run to 16/16, merge #49,
+then write bead 18. Bead 17 brief drafted at `queue/17-improvement-cycle-8.md`;
+docs/queue copies pending the merge.
 
 ---
 
