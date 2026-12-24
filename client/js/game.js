@@ -4,6 +4,7 @@ import { genTerrain, findSpawns, solidAt, surfaceY, previewTrajectory, makeProj,
 import { ASSET, loadImage, loadedImage, preload, manifestP, hasAsset } from './assets.js';
 import { audio } from './audio.js';
 import { drawCharacterModel } from './models.js';
+import { flightShape, trailParticle, drawImpact, shotSig } from './shotfx.js';
 
 const TAU = Math.PI * 2;
 
@@ -70,6 +71,8 @@ export class Game {
     this.mouseWorld = { x: 0, y: 0 };
     this.pointTarget = null;
     this.replayQ = []; this.curAnim = null; this.playing = false;
+    this.curShotSig = null;   // bead 09: visual signature of the shot in flight
+    this.fxImp = [];          // bead 09: impact scorch/debris FX
     this.replaySpeed = 1.7;
     this.liveFx = { trail: null, burrow: null };
     this.beams = [];
@@ -354,7 +357,9 @@ export class Game {
       case 'burrow':
         if (!done) this.liveFx.burrow = { ev, prog };
         break;
-      case 'impact': this.spawnBurst(ev.x, ev.y, ev.color || '#FFD166', 5); break;
+      case 'impact': this.spawnBurst(ev.x, ev.y, ev.color || '#FFD166', 5);
+        if (this.curShotSig) { this.fxImp.push({ x: ev.x, y: ev.y, sig: this.curShotSig, t: 0 }); if (this.fxImp.length > 12) this.fxImp.shift(); }
+        break;
       case 'strikeImpact': this.flashes.push({ x: ev.x, y: ev.y, r: 60, t: 0 }); break;
       case 'walkerArrive': this.playSound('boom'); break;
       case 'fuseTick': case 'turretFire': this.playSound('fire'); break;
@@ -731,6 +736,8 @@ export class Game {
 
   fireShot() {
     const ang = this.aimAngle, pow = Math.round(this.power);
+    const me = this.players.find(p => p.pid === this.hooks.myId);
+    this.curShotSig = me ? shotSig(this.weapon, CHARACTERS[me.char]) : null;
     this.lastPower = pow; // remembered on the gauge for the next shot
     if (this.weapon === 'ss') this.send({ t: 'ss', angle: ang, power: pow, targetX: this.mouseWorld.x });
     else if (this.weapon.startsWith('i:')) {
@@ -949,6 +956,9 @@ export class Game {
     }
     // replay
     if (this.playing) this.stepReplay(dt);
+    // bead 09 — impact FX advance
+    for (const f of this.fxImp) f.t += dt;
+    this.fxImp = this.fxImp.filter(f => f.t < 0.9);
     // camera follow current actor
     const actor = this.players.find(p => p.pid === this.currentPid) || this.players.find(p => p.pid === this.hooks.myId);
     if (actor && actor.alive !== false) {
@@ -982,6 +992,7 @@ export class Game {
     c.drawImage(this.tcan, this.sx(0), this.sy(0), this.W * this.zoom, this.H * this.zoom);
     // objects
     this.drawObjects(c, time);
+    for (const f of this.fxImp) drawImpact(c, f.sig, this.sx(f.x), this.sy(f.y), f.t, this.zoom);
     // drones
     if (this.drones) for (const d of this.drones) {
       const x = this.sx(d.x), y = this.sy(d.y + Math.sin(time * 2 + d.x) * 8);
@@ -1113,6 +1124,18 @@ export class Game {
           const s = Math.max(28, r * 6);
           c.drawImage(icon, -s / 2, -s / 2, s, s);
           c.restore();
+        } else if (this.curShotSig) {
+          // Bead 09 — each standard/super shot flies with its own
+          // silhouette + trail particle, rotated to its velocity.
+          const vx = tf.ev.frames[Math.min(hi + 1, n - 1) * 2] - tf.ev.frames[Math.max(0, hi - 1) * 2];
+          const vy = tf.ev.frames[Math.min(hi + 1, n - 1) * 2 + 1] - tf.ev.frames[Math.max(0, hi - 1) * 2 + 1];
+          const ang = Math.atan2(vy, vx);
+          c.save();
+          c.translate(hx, hy);
+          c.rotate(ang);
+          flightShape(c, this.curShotSig, this.zoom, performance.now() / 1000);
+          c.restore();
+          trailParticle(c, this.curShotSig, hx - Math.cos(ang) * 9 * this.zoom, hy - Math.sin(ang) * 9 * this.zoom, performance.now() / 1000, this.zoom);
         } else {
           c.globalAlpha = 0.45;
           c.fillStyle = tf.ev.color || '#FFB347';
@@ -1249,6 +1272,7 @@ export class Game {
         gait: gaitMap[p.pid],
         aim, recoil,
         rider: window.__ckRider !== false,
+        flash: this.curShotSig,
       });
     }
     c.restore();
