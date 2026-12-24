@@ -1094,14 +1094,32 @@ export class Game {
     c.beginPath(); c.arc(x, y, Math.max(1, r), 0, TAU); c.fill();
   }
   drawTells(c) {
-    // Bead 11 — utility tells: grapple rope + swing, boost jet, blink ring.
-    if (!this.tell || performance.now() > this.tell.until) return;
-    const me = this.players.find(p => p.pid === this.myId);
+    // Bead 11/12 — utility + status tells.
+    const me0 = this.players.find(p => p.pid === this.myId);
+    if (me0) {
+      const z0 = this.zoom, x0 = this.sx(me0.x), y0 = this.sy(me0.y);
+      if (me0.frost > 0) { c.save(); c.strokeStyle = '#9adcf0'; c.lineWidth = 1.5 * z0; for (let i = 0; i < 5; i++) { const a = performance.now() / 400 + i * 1.257; c.beginPath(); c.moveTo(x0 + Math.cos(a) * 8 * z0, y0 + Math.sin(a) * 8 * z0); c.lineTo(x0 + Math.cos(a) * 14 * z0, y0 + Math.sin(a) * 14 * z0); c.stroke(); } c.restore(); }
+      if (me0.burn > 0) { c.save(); c.fillStyle = '#ff8c42'; c.globalAlpha = 0.7; for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(x0 - 6 * z0 + i * 4 * z0, y0 - 8 * z0 - ((performance.now() / 60 + i * 7) % 14) * z0, 2.5 * z0, 0, TAU); c.fill(); } c.restore(); }
+    }
+    if (!this.tell && !this.charging) return;
+    if (this.tell && performance.now() > this.tell.until && this.tell.kind !== 'charge') return;
+    const me = me0;
     if (!me) return;
-    const k = Math.min(1, (this.tell.until - performance.now()) / 1200);
+    const k = this.tell ? Math.min(1, (this.tell.until - performance.now()) / 1200) : 1;
     const x = this.sx(me.x), y = this.sy(me.y), dir = me.aimDir ?? 1, z = this.zoom;
     c.save();
-    if (this.tell.kind === 'grapple') {
+    if ((this.tell && this.tell.kind === 'charge') || this.charging) {
+      c.strokeStyle = '#ffd166'; c.lineWidth = 2 * z; c.globalAlpha = 0.5 + 0.4 * Math.sin(performance.now() / 90);
+      c.beginPath(); c.arc(x, y - 6 * z, 15 * z, 0, TAU); c.stroke();
+      c.globalAlpha = 1;
+    } else if (this.tell.kind === 'shieldbreak') {
+      c.strokeStyle = '#9adcf0'; c.lineWidth = 2 * z;
+      for (let i = 0; i < 6; i++) { const a = i * 1.05 + performance.now() / 300; c.globalAlpha = k; c.beginPath(); c.moveTo(x + Math.cos(a) * 6 * z, y + Math.sin(a) * 6 * z); c.lineTo(x + Math.cos(a) * 16 * z, y + Math.sin(a) * 16 * z); c.stroke(); }
+      c.globalAlpha = 1;
+    } else if (this.tell.kind === 'ringout') {
+      c.globalAlpha = k; c.strokeStyle = '#ff5d5d'; c.lineWidth = 3 * z;
+      c.beginPath(); c.arc(x, y, (10 + (1 - k) * 26) * z, 0, TAU); c.stroke(); c.globalAlpha = 1;
+    } else if (this.tell.kind === 'grapple') {
       const ax = x + dir * 70 * z, ay = y - 34 * z;
       c.strokeStyle = '#14182B'; c.lineWidth = 3 * z; c.lineCap = 'round';
       c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo((x + ax) / 2, y - 10 * z, ax, ay); c.stroke();
