@@ -59,20 +59,25 @@ function logicFor(charId) {
 
     // Solve a power that lands the shot on the bot's x. Terrain is
     // deterministic from worldId+seed; muzzle is 26px in front, 34 above
-    // (the same origin the sim launches from).
-    function solvePower(ang) {
+    // (the same origin the sim launches from). Bead 13z (CK-031): the
+    // preview takes AIM-SPACE radians + opts {ch, facing, shot, forceMax},
+    // and the aim is an INTEGER degree — the same physics runAction fires.
+    function solvePower(deg) {
       const b = bot(), m = me();
       if (!b || !m || !terr) return 60;
-      const ox = m.x + (m.aimDir ?? 1) * 26, oy = m.y - 34;
+      const ch = CHARACTERS[m.char];
+      const dir = m.aimDir ?? 1;
+      const ox = m.x + dir * 26, oy = m.y - 34;
+      const opts = { ch, facing: dir, shot: 's1', forceMax: ch.forceMax };
       let lo = 5, hi = 100, best = 60;
       for (let i = 0; i < 26; i++) {
-        const mid = (lo + hi) / 2;
-        const pts = previewTrajectory(terr, st.wind, WORLDS[mw], ox, oy, ang, mid);
+        const mid = Math.round((lo + hi) / 2);
+        const pts = previewTrajectory(terr, st.wind, WORLDS[mw], ox, oy, deg * Math.PI / 180, mid, opts);
         if (!pts.length) break;
         const ix = pts[pts.length - 2];
         best = mid;
         if (Math.abs(ix - b.x) < 12) return mid;
-        if (ix < b.x) lo = mid; else hi = mid;
+        if (ix < b.x) lo = mid + 1; else hi = Math.max(mid - 1, lo);
       }
       return best;
     }
@@ -116,8 +121,9 @@ function logicFor(charId) {
     let ownIdx = 0;              // my actions so far: s1, s2, then the super
     function fire() {
       const dir = me()?.aimDir ?? 1;
-      const ang = dir === -1 ? Math.PI - 0.5 : 0.5;
-      const pow = solvePower(ang);
+      const deg = 30;                       // integer aim degree (aim space)
+      const ang = deg * Math.PI / 180;
+      const pow = solvePower(deg);
       if (process.env.SV_VERBOSE) console.log('  fire:', ownIdx < 2 ? ['s1','s2'][ownIdx] : 'ss-wait', 'ssReady=', me()?.ssReady);
       if (ownIdx < 2) { send({ t: 'shot', shot: ['s1', 's2'][ownIdx], angle: ang, power: pow }); return; }
       if (me()?.ssReady) { ssReadyBefore = true; send({ t: 'ss', angle: ang, power: pow }); return; }

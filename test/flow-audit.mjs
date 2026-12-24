@@ -35,20 +35,27 @@ function loadoutFor(charId, n = 6) {
 // Best-effort ballistic aim at the foe, reusing the shared preview — the
 // same solver shape test/e2e.js uses. The shot follows the PLAYER's
 // aimDir (CK-006), so read it off the state message, not the character.
+// Bead 13z (CK-031): previewTrajectory takes AIM-SPACE radians plus opts
+// {ch, facing, shot, forceMax} — per-char gravity, per-char aim clamp and the
+// terrain-slope fold, all of which runAction applies. Sweeping the old world
+// angle without opts solves against the pre-bead-13 physics. Angles here are
+// INTEGER degrees, exactly what runAction stores.
 function aimAt(st, terrain, worldId, me, foe) {
+  const ch = CHARACTERS[me.char];
   const dir = me.aimDir ?? me.facing ?? 1;
   const ox = me.x + dir * 26, oy = me.y - 34;
-  const toWorld = (a) => (dir === 1 ? -a : Math.PI + a);
+  const opts = { ch, facing: dir, shot: 's1', forceMax: ch.forceMax };
+  const band = ch.aim ? ch.aim.s1 : [5, 85];
   let best = { angle: 0.7, power: 60, d: 1e9 };
-  for (let ang = 0.15; ang <= 1.45; ang += 0.06) {
-    const wa = toWorld(ang);
+  for (let deg = band[0]; deg <= band[1]; deg++) {
+    const rad = deg * Math.PI / 180;
     for (let p = 30; p <= 100; p += 3) {
-      const pts = previewTrajectory(terrain, st.wind, WORLDS[worldId], ox, oy, wa, p);
+      const pts = previewTrajectory(terrain, st.wind, WORLDS[worldId], ox, oy, rad, p, opts);
       let d = 1e9;
       for (let i = 0; i + 1 < pts.length; i += 2) {
         d = Math.min(d, Math.hypot(pts[i] - foe.x, pts[i + 1] - (foe.y - 20)));
       }
-      if (d < best.d) best = { angle: ang, power: p, d };
+      if (d < best.d) best = { angle: rad, power: p, d };
     }
   }
   return best;

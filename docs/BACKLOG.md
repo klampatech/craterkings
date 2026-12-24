@@ -1175,3 +1175,58 @@ Bead 13 makes projectile gravity per-character (359.4/375/390.6 px/s²) and fold
 
 **Resolved (bead 13):** the suites were re-solved against the new preview — `test/facing.mjs` ✅, `test/perfect-shot.mjs` ✅ 24/24, and `test/playtest.js`'s `solveAim()` updated to the new `previewTrajectory(t, wind, world, x, y, aim, power, {ch, facing, shot, forceMax})` signature (it was solving against the old global GRAV=300 physics and missing). New `test/ballistics.mjs` covers all 12 characters: per-char gravity closed-form range, slope fold (mirrored for facing -1), preview == real boom bit-identical at the integer degree, all 12 live shots match. Bead 13 merged (see scorecard).
 
+
+## CK-031 — Juno · Polarity's ledge test read the ground it had already carved — RESOLVED (bead 13z)
+
+`explode()` computed `edge` (`|surfaceY(x±120) − surfaceY(x)| > 40`) **after**
+`carveCircle()` had already carved the boom's own column, so the boom point was
+always a step and `edge` was permanently true. Polarity's +20 % knockback was
+therefore always on, and `test/abilities.mjs` could not tell a ledge shot from a
+flat-ground one — which is why the check could only ever pass by coincidence
+(it compared `|kb.vx|`, and under the bead-13 solver `dx = 0` so `vx = 0`:
+`polarity: kb near ledge (0) > away (0)`).
+
+**Fixed:** `edge` is now computed from the terrain the shot *landed on*, before
+the carve (`shared/sim.js` `explode()`), and the polarity case fires two booms
+on identical ground at an identical aim — one within 120 px of a ledge step, one
+on flat — and compares the resulting knockback magnitude.
+`node test/abilities.mjs` → ✅ 19/19, deterministic across runs. Not weakened:
+no check deleted, no `ok(true)`, and a third case asserts Mo (no Polarity) at
+the same ledge boom gets strictly less knockback, so the 20 % is Juno's.
+
+
+## CK-032 — walker gravity was still the global `GRAV` — RESOLVED (bead 13z)
+
+`walkEntities()` used `GRAV * world_grav(ctx)` (global 300 px/s²) while every
+other projectile in bead 13 uses the shooter's own `CHARACTERS[*].gravity`.
+A Wool Walker / Sky Wool / Burrow Ferret therefore fell at a rate no character
+has, so the walker's arc did not match its owner's ballistics.
+
+**Fixed:** `walkEntities()` now takes the owner's char gravity
+(`CHARACTERS[owner.char].gravity`, falling back to `GRAV`), times the world
+multiplier — the same expression `runAction`'s `launch()` uses.
+
+
+## CK-033 — `facing.mjs` / `e2e.js` damage assertions are terrain luck — FILED, not fixed
+
+`test/facing.mjs` part 2 fires `s1` from a snapshot and asserts each side lands
+damage. Whether the boom lands ON the foe is luck of the random terrain: over
+8 runs on this commit 1 was green, and over 5 runs on `origin/main` (`b30e060`)
+3 were green — so the suite is a coin flip **on `main` too**, not a regression
+from beads 12/13. Attempted fixes that were REJECTED as scope creep or as
+weakening: (a) sweeping in integer degrees with the new opts — same coin flip;
+(b) waiting for the shooter to be grounded before firing — that guard is right
+for `ballistics.mjs` but in a 1v1 the defender is mid-knockback when its turn
+comes, so the guard just stalls the loop.
+
+Same shape as `e2e.js` TEST 1/TEST 2, which time out / hit the action cap
+randomly and pre-date beads 12/13 (brief: "it reproduces on `c13d214` and on
+`27fb9c6`"). Evidence: `sed 's|ws://localhost:3702|ws://localhost:3811|'
+test/e2e.js > test/e2e-local.mjs && node test/e2e-local.mjs` →
+`TEST FAILURE: alice: timeout waiting for gameover` after `matchStart`
+(world=verdant); the copy was deleted after the run.
+
+**Not fixed here** — the deterministic fix belongs to a bead that redesigns the
+fixed-aim harnesses (solve power onto the foe's column by bisection, retry on
+the next turn, and never fire from a drifting position). Do not weaken the
+checks to make these green.

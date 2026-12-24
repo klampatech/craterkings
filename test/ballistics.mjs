@@ -104,6 +104,14 @@ console.log('\n--- A. per-character gravity (closed-form range check) ---');
   const eRatio = rm / rt; // drop included
   if (Math.abs(dRatio - eRatio) < 0.03 && dRatio > 1) ok(`equal-speed range differential: mirelle/timber = ${dRatio.toFixed(3)} ≈ ${eRatio.toFixed(3)} (lower G flies further)`);
   else bad(`equal-speed range differential wrong: ${dRatio.toFixed(3)}, expected ≈ ${eRatio.toFixed(3)}`);
+  // The world gravity multiplier still applies ON TOP of the char gravity:
+  // Orbit Yard (0.5g) roughly doubles the range vs 1.0g at same char/aim/power.
+  const wo = { gravity: 0.5, wind: 'steady' };
+  const chm = CHARACTERS.mirelle;
+  const p1 = previewTrajectory(t, 0, world, X0, Y0, D2R(45), 100, { ch: chm, facing: 1, shot: 's1', forceMax: chm.forceMax });
+  const p2 = previewTrajectory(t, 0, wo, X0, Y0, D2R(45), 100, { ch: chm, facing: 1, shot: 's1', forceMax: chm.forceMax });
+  if (p2[p2.length - 2] - X0 > (p1[p1.length - 2] - X0) * 1.5) ok('world gravity multiplier applies on top (orbit 0.5g → ~2× range)');
+  else bad('world gravity multiplier not applied on top');
 }
 
 // ---------------------------------------------------------------- part B
@@ -200,6 +208,17 @@ console.log('\n--- C/D. live server: preview == shot, integer-degree aim ---');
         else await sleep(100);
       }
       if (!me) { bad(`${id}: no turn within 40s`); continue; }
+      // The shooter must be ON THE GROUND before firing: a knockback drift
+      // (hit by the other side's shot) makes the snapshot position stale and
+      // the preview would not match the shot. Wait for the landing.
+      let landed = false;
+      for (let i = 0; i < 150 && !landed; i++) {
+        const p = c.st?.players.find(q => q.pid === c.id);
+        landed = !!(p && p.grounded);
+        if (!landed) await sleep(100);
+      }
+      if (!landed) { bad(`${id}: shooter never landed within 15s`); continue; }
+      me = c.st.players.find(q => q.pid === c.id);
       // pick a (power) whose preview never passes within 40px of the foe —
       // otherwise the server would record a player hit, not a terrain boom.
       const foe = c.st.players.find(q => q.pid !== c.id);
