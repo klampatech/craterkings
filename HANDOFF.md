@@ -33,12 +33,12 @@ stands (WS-only, client-only diff).
 
 ## Next task
 
-Bead 18 is **DONE** (PR #51 merged `de24d48`): five cycle-9 tells
+Bead 19 is **DONE** (PR #53 merged `82cf399`): five cycle-10 tells
 (yourTurn flash, super-launch burst, shield shimmer, charge-release flash,
-match-point pulse) implemented and proven; all suites green. Bead 19
-(`19-improvement-cycle-10.md`, queue + docs/queue) is next: cycle 10 —
+match-point pulse) implemented and proven; all suites green. Bead 20
+(`20-improvement-cycle-11.md`, queue + docs/queue) is next: cycle 11 —
 play first, pick five player-noticeable improvements, prove each,
-suites green, PR + merge, bead 20 written.
+suites green, PR + merge, bead 21 written.
 
 ---
 
