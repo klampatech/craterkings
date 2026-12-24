@@ -39,10 +39,23 @@ Branch `feat/craterkings-agent-2` off `origin/main` @ b4e58da (PR #30 merged).
 
 ## Next task
 
-Bead 10 (`10-weapon-visuals.md`) — the next incomplete scorecard in
-`~/.hermes/state/craterkings/queue/`. If it is closed, write the next bead.
-CK-021 (turn-flow stall on colonel/mirelle combo sequences) remains filed in
-`docs/BACKLOG.md`.
+Bead 10 (`10-weapon-visuals.md`) is **in progress** (WIP scorecard committed):
+all 34 items get both halves. Plan, in order:
+1. `client/js/itemfx.js` — shape registry for the 34 `ITEM_VISUALS`
+   signatures (shape + hue + particle) covering the five kinds: projectile
+   flight glyph + trail, placed object on ground, walker gait + detonation,
+   strike instant effect, utility effect visual.
+2. `test/weapon-visuals.mjs` — offline captures per item (distinct at the
+   stated tolerance) + contact sheet under `test/screenshots/v3/weapons/`,
+   read with my own eyes; live kind-level logic asserts (placed → object in
+   `state.objects`; walker → `walkerArrive`; strike → flash event; utility →
+   no damage + effect).
+3. Follow-up (noted in the scorecard): in-game walker animation needs the
+   server to stream walker frames (`walkEntities` only emits
+   `walkerArrive` today).
+
+Bead 11 (`11-improvement-cycle-2.md`) is next after 10. CK-021 (turn-flow
+stall on colonel/mirelle combo sequences) remains filed in `docs/BACKLOG.md`.
 
 ---
 
