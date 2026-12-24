@@ -5,6 +5,24 @@
 
 ---
 
+## Work done — bead 06 (improvement cycle 1: audio + feedback layer)
+
+Branch `feat/craterkings-agent-2` off `origin/main` @ 407476a (PR #26).
+
+- **Procedural audio event layer** (`client/js/audio.js`): WebAudio synthesis,
+  low volume (master 0.12), unlocked on first gesture (autoplay policy).
+  Hooks: `fire` (shot), `boom` (impact/explosion), `turn` (yourTurn),
+  `death` (die), `crate` (📦 pickup + burst). Brings Worms' per-event audible
+  feedback + GunBound turn-combat readability.
+- **`test/audio-layer.mjs`:** asserts the 7 exports, no-throw without a
+  WebAudio context, and that `game.js` wires each hook — fails without the
+  layer.
+- **Suites (own :3801):** fuzz ✅ 5184 · gameplay-tests ✅ 64 · interactions ✅
+  105 · razor-blast ✅ 4 · facing ✅ · perfect-shot ✅ 24/24 · smoke ✅ 0 page
+  errors · playtest ✅ (siegeRocket ammo flake rerun) · playthrough-ws ✅
+  (rerun in PR).
+- `docs/BACKLOG.md`: **CK-018** filed with the five improvements + evidence.
+
 ## Work done — bead 05 (character identity: 1–3 abilities each)
 
 Branch `feat/craterkings-agent-2` off `origin/main` @ 7c0cd77 (PR #25).
@@ -456,9 +474,10 @@ Proves every character can land damage on both facings — the CK-006 regression
 
 ## Next task
 
-- **Bead 06 — next in `~/.hermes/state/craterkings/queue/`** (queue
-  self-extends; read the brief and do only that bead, one bead at a time, do
-  not stop and wait).
+- **Bead 07 — exhaustive playtest** (`~/.hermes/state/craterkings/queue/
+  07-exhaustive-playtest.md`). Read the brief and do only that bead, one bead
+  at a time, do not stop and wait. Bead 06 wrote the next cycle's bead (11)
+  into the queue so the lane continues.
 - **Carry-forward:** `test/abilities.mjs` has 4 harness-limited flight cases
   (spread/polarity/thor) noted in the scorecard — revisit if a future bead
   touches flight geometry. The live `:3702` server was down at bead 02a —

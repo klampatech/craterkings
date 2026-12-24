@@ -2,6 +2,7 @@
 import { CHARACTERS, ITEMS, WORLDS, CELL } from '../../shared/data.js';
 import { genTerrain, findSpawns, solidAt, surfaceY, previewTrajectory, makeProj, powerToSpeed, mulberry32 } from '../../shared/sim.js';
 import { ASSET, loadImage, loadedImage, preload, manifestP, hasAsset } from './assets.js';
+import { audio } from './audio.js';
 
 const TAU = Math.PI * 2;
 
@@ -87,9 +88,9 @@ export class Game {
   handle(m) {
     switch (m.t) {
       case 'state': this.onState(m); break;
-      case 'shot': this.replayQ.push({ kind: 'shot', m }); this.pumpReplay(); break;
+      case 'shot': audio.fire(); this.replayQ.push({ kind: 'shot', m }); this.pumpReplay(); break;
       case 'events': this.replayQ.push({ kind: 'events', m }); this.pumpReplay(); break;
-      case 'yourTurn': this.onYourTurn(m); break;
+      case 'yourTurn': this.onYourTurn(m); audio.turn(); break;
       case 'wind': this.wind = m.wind; this.drawWindArrow(); break;
       case 'crate': {
         const cp = this.players.find(q => q.pid === m.pid);
@@ -99,7 +100,7 @@ export class Game {
           if (lp) { lp.loadout = lp.loadout || {}; lp.loadout[m.item] = (lp.loadout[m.item] || 0) + 1; }
         }
         this.updateWeaponBar();
-        this.floatText(`📦 ${ITEMS[m.item]?.name || m.item} +1`, null, '#ffd166');
+        this.floatText(`📦 ${ITEMS[m.item]?.name || m.item} +1`, null, '#ffd166'); audio.crate(); this.spawnBurst(this.players.find(p=>p.pid===m.pid)?.x ?? this.cx, this.players.find(p=>p.pid===m.pid)?.y ?? this.cy, '#ffd166', 14);
         break;
       }
       case 'droneDown': this.floatText('🎯 +10!', { x: m.x, y: m.y }, '#00e5ff'); this.spawnBurst(m.x, m.y, '#00e5ff', 24); break;
@@ -245,10 +246,10 @@ export class Game {
   eventDuration(ev) {
     switch (ev.k) {
       case 'trail': return ev.frames.length / 2 / 60;
-      case 'boom': return 0.5;
+      case 'boom': audio.boom(); return 0.5;
       case 'beam': return 0.3;
       case 'burrow': return ev.frames.length / 2 / 60;
-      case 'die': return 0.7;
+      case 'die': audio.death(); return 0.7;
       case 'fire': return 0.12;
       case 'impact': return 0.1;
       case 'meteor': return 0.35;
@@ -561,6 +562,9 @@ export class Game {
     });
     // In tap mode the mouse release does NOT fire — only the second click does.
     window.addEventListener('mouseup', () => { if (!this.tapMode()) this.releaseCharge(); });
+    const unlock = () => audio.unlock();
+    window.addEventListener('pointerdown', unlock, { once: true });
+    window.addEventListener('keydown', unlock, { once: true });
     window.addEventListener('keydown', (e) => {
       // Never steal keys from a focused text field (match chat, name entry).
       if (document.activeElement?.tagName === 'INPUT' || document.activeElement?.tagName === 'TEXTAREA') return;
