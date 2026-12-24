@@ -33,13 +33,12 @@ stands (WS-only, client-only diff).
 
 ## Next task
 
-Bead 11 is **DONE** (PR #37 merged `4725c92`): five cycle-2 tells
-(grapple rope+swing, boost jet, blink ring, `kb` streak, `terr` crater dust)
-implemented and proven; abilities 16/16 (CK-027 resolved: podSalvo 9 shells →
-9 booms, mo s1 single boom, polarity s1 kb, thor point-blank hit); all suites
-green. Bead 12 (`12-improvement-cycle-3.md`, queue + docs/queue) is next:
-run cycle 3 — five new player-noticeable tells/improvements, suites green,
-PR + merge, bead 13 written.
+Bead 12 (`12-improvement-cycle-3.md`) is **IN PROGRESS** (PR #39 open, NOT
+merged): five cycle-3 tells implemented and stub-proven — charge halo,
+shield-break shards, ringout flash, frost crystals, burn flames
+(`client/js/game.js drawTells`), sheet `test/screenshots/v3/18-cycle3-tells.png`
+read with my own eyes, `test/cycle3.mjs`. Remaining: run the browser suites
+(smoke / playtest / playthrough-ws) green, merge #39, write bead 13.
 
 ---
 
