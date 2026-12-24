@@ -1,5 +1,5 @@
 // Crater Kings — client main: networking, screens, lobby, fighter select, loadout.
-import { CHARACTERS, ITEMS, ITEM_BLURBS, WORLDS, STARTERS, MATCHUPS, statWord } from '../../shared/data.js';
+import { CHARACTERS, ITEMS, ITEM_BLURBS, WORLDS, STARTERS, MATCHUPS, statWord, ABILITIES } from '../../shared/data.js';
 import { Game } from './game.js';
 import { ASSET } from './assets.js';
 
@@ -432,7 +432,8 @@ function renderCharGrid(info) {
     const pickedByMe = me && me.char === ch.id;
     if (pickedByMe) card.classList.add('sel');
     card.innerHTML = `<div class="inner"><img src="${ASSET.portrait(ch.id)}" alt="${esc(ch.name)}" onerror="this.style.opacity=.25">
-      <b>${esc(ch.name.split('"')[0])}</b><span class="arch">${ch.archetype}</span></div>`;
+      <b>${esc(ch.name.split('"')[0])}</b><span class="arch">${ch.archetype}</span>
+      <span class="abil">${(ABILITIES[ch.id] || []).map(a => `<span>${esc(a)}</span>`).join('')}</span></div>`;
     if (me) {
       const tag = document.createElement('span');
       tag.className = 'teambadge';

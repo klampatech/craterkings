@@ -263,6 +263,10 @@ function explode(ctx, x, y, o) {
       }
       // knockback
       let kb = (o.kb !== undefined ? o.kb : dmg * 2.2) * falloff;
+      // Juno · Polarity: shots landing within 120 px of a ledge edge deal +20% knockback.
+      const shooter = players.find(q => q.pid === o.srcPid);
+      const edge = Math.abs(surfaceY(t, x + 120) - surfaceY(t, x)) > 40 || Math.abs(surfaceY(t, x - 120) - surfaceY(t, x)) > 40;
+      if (shooter && shooter.char === 'juno' && edge) kb *= 1.2;
       const ch = CHARACTERS[p.char];
       if (ch.knockbackResist && kb < ch.knockbackResist) kb = 0;
       if (kb > 5) {
@@ -406,7 +410,7 @@ function flyProjectiles(ctx, projs, wind, dt, steps) {
       // Arachne's beam. Per-player charge, capped; no write to the shared CHARACTERS const.
       if (p.hitPlayer) {
         const shooter = players.find(q => q.pid === p.srcPid);
-        if (shooter && shooter.char === 'arachne') shooter.thorCharge = Math.min((shooter.thorCharge || 0) + 1, 10);
+        if (shooter && shooter.char === 'arachne') shooter.thorCharge = Math.min((shooter.thorCharge || 0) + 1, 5);
       }
       const x = p.hitPlayer ? p.hitPlayer.x : p.x;
       const y = p.hitPlayer ? p.hitPlayer.y - 20 : p.y;
@@ -421,6 +425,14 @@ function flyProjectiles(ctx, projs, wind, dt, steps) {
       if (p.chain) { // stampede: delayed chain explosions
         for (let i = 0; i < 2; i++) {
           explode(ctx, x + (i ? 60 : -60), y - 10, { dmg: i ? 50 : 70, type: 'explosive', radius: 70, kb: 200 });
+        }
+      }
+      // Timber · Wide Spread: shots fired at range over 600 px split into 2
+      // extra fragments on impact.
+      const shooter = players.find(q => q.pid === p.srcPid);
+      if (shooter && shooter.char === 'timber' && Math.hypot(x - shooter.x, y - shooter.y) > 600) {
+        for (const off of [-30, 30]) {
+          explode(ctx, x + off, y, { dmg: p.dmg * 0.35, type: p.type, radius: p.radius * 0.6, kb: p.dmg * 0.8, srcPid: p.srcPid });
         }
       }
     }
@@ -931,13 +943,13 @@ function walkEntities(ctx, walkers, it) {
         w.y += ((sy - 8) - w.y) * 0.3;
       }
       frames.push(w.x, w.y);
-      // contact with enemies
-      for (const q of players) {
-        if (!q.alive || q.pid === w.owner) continue;
-        if (Math.abs(q.x - w.x) < 24 && Math.abs(q.y - 24 - w.y) < 40) {
-          impactWalker(ctx, w, q.x, q.y - 10, it);
-          return;
-        }
+      // contact with enemies — Marlo · Tinker's Magnet: walkers prefer the
+      // Mech-class target (marlo) when it is in contact range.
+      const nearQ = players.filter(q => q.alive && q.pid !== w.owner && Math.abs(q.x - w.x) < 24 && Math.abs(q.y - 24 - w.y) < 40);
+      const target = nearQ.find(q => q.char === 'marlo') || nearQ[0];
+      if (target) {
+        impactWalker(ctx, w, target.x, target.y - 10, it);
+        return;
       }
       // contact with terrain for non-flyers (wall too tall)
       if (!w.fly && solidAt(t, w.x + Math.sign(dx) * 12, w.y - 20) && syBelow(t, w) > 40) {
@@ -974,6 +986,9 @@ export function roundTick(ctx, roundNum) {
   for (const p of players) {
     if (!p.alive) continue;
     const ch = CHARACTERS[p.char];
+    // Skitter · Tunnel Sense: sees buried mines/walkers within 220 px — the
+    // vision flag the client uses to draw outlines through the terrain.
+    if (p.char === 'skitter') p.vision = true;
     if (ch.regenShield && p.shield < p.shieldMax) {
       p.shield = Math.min(p.shieldMax, p.shield + ch.regenShield);
     }
@@ -1023,17 +1038,16 @@ export function roundTick(ctx, roundNum) {
       }
     }
   }
-  // mines: check proximity
+  // mines: check proximity — Marlo · Tinker's Magnet: mines prefer the
+  // Mech-class target (marlo) when it is in range.
   for (const o of objects) {
     if (o.kind !== 'mine') continue;
-    for (const p of players) {
-      if (!p.alive || p.pid === o.owner) continue;
-      if (Math.hypot(p.x - o.x, p.y - o.y) < 42) {
-        o.done = true;
-        events.push({ k: 'mineTrigger', x: o.x, y: o.y });
-        explode(ctx, o.x, o.y, { dmg: o.dmg, type: 'explosive', radius: o.radius, kb: o.dmg * 2.4 });
-        break;
-      }
+    const near = players.filter(p => p.alive && p.pid !== o.owner && Math.hypot(p.x - o.x, p.y - o.y) < 42);
+    const target = near.find(p => p.char === 'marlo') || near[0];
+    if (target) {
+      o.done = true;
+      events.push({ k: 'mineTrigger', x: o.x, y: o.y, pid: target.pid });
+      explode(ctx, o.x, o.y, { dmg: o.dmg, type: 'explosive', radius: o.radius, kb: o.dmg * 2.4 });
     }
   }
   // in-place filter: ctx.objects must stay the same array reference the match holds

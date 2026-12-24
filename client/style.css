@@ -596,3 +596,6 @@ body.reduce-motion * { animation: none !important; transition: none !important; 
 .ib.dly s { background: var(--console); }
 .ib em { font-style: normal; font-size: 11px; font-weight: 800; margin-left: 4px; }
 .pi-ammo { color: var(--brass); font-size: 12px; letter-spacing: 1px; }
+
+/* bead 05 — ability chips on the fighter select */
+.abil span { display: inline-block; margin: 2px 1px; padding: 1px 6px; border: 2px solid var(--ink); background: var(--paper); font-size: 10px; font-weight: 700; }

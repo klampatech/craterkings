@@ -294,6 +294,23 @@ export function statWord(value, ranked) {
 // loadout renders descriptions from data, not hardcoded UI strings.
 for (const [k, v] of Object.entries(ITEM_BLURBS)) if (ITEMS[k]) ITEMS[k].desc = v;
 
+// Bead 05 — each character's 1–3 abilities, listed where a player can see
+// them (fighter select) and kept in sync with docs/specs/abilities.md.
+export const ABILITIES = {
+  colonel:  ['Heavy Hands'],
+  mirelle:  ['Prism Ward'],
+  skitter:  ['Tunnel Sense'],
+  trix:     ['Thick Hide'],
+  timber:   ['Wide Spread'],
+  kestrel:  ['Light Frame (stat)'],
+  marlo:    ["Tinker's Magnet"],
+  voltaire: ['Capacitor'],
+  juno:     ['Polarity'],
+  ori:      ['Uplink'],
+  mo:       ['Frostbite'],
+  arachne:  ['Thor Charge'],
+};
+
 // Bead 04 — every weapon carries a VISUAL SIGNATURE in data (shape + hue +
 // particle), so no two items look alike and the contract test can assert
 // uniqueness mechanically. The contact sheet renders these signatures.
