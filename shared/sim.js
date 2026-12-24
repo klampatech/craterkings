@@ -379,7 +379,7 @@ function flyProjectiles(ctx, projs, wind, dt, steps) {
       // that radius. The server pinned its event loop at 100% CPU and could not
       // even answer a signal: the whole match hung (see test/razor-blast.mjs).
       if (p.razor && p.age > 4) p.boomR = Math.min((p.boomR || p.radius) * 2, RAZOR_MAX_RADIUS);
-      stepProj(p, t, wind, grav, dt);
+      stepProj(p, t, wind, p.g != null ? p.g : grav, dt);
       p.frames.push(p.x, p.y);
       // split
       if (p.splitAt && p.age >= p.splitAt && !p.split) {
