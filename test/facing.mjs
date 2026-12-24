@@ -49,9 +49,8 @@ function aimAt(terrain, wind, worldId, me, foe) {
   const toWorld = (a) => (aimDir === 1 ? -a : Math.PI + a);
   let best = { angle: 0.7, power: 65, d: 1e9 };
   for (let ang = 0.15; ang <= 1.45; ang += 0.06) {
-    const wa = toWorld(ang);
     for (let p = 30; p <= 100; p += 3) {
-      const pts = previewTrajectory(terrain, wind, WORLDS[worldId], ox, oy, wa, p);
+      const pts = previewTrajectory(terrain, wind, WORLDS[worldId], ox, oy, ang, p, { ch: CHARACTERS[me.char], facing: aimDir, shot: 's1', forceMax: CHARACTERS[me.char].forceMax });
       let d = 1e9;
       for (let i = 0; i < pts.length; i += 2) {
         const dd = Math.hypot(pts[i] - foe.x, pts[i + 1] - (foe.y - 20));

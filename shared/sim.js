@@ -463,7 +463,10 @@ export function makeProj(o) {
 export function previewTrajectory(t, wind, world, x, y, aim, power, opts = {}) {
   const facing = opts.facing === -1 ? -1 : 1;
   const slope = opts.ch ? slopeRad(t, x, facing) : 0;
-  const wa = facing === 1 ? -(aim + slope) : Math.PI + (aim + slope);
+  // Bead 12/13: the preview must apply the SAME per-char clamp as runAction,
+  // or the marker lies on every character whose legal max is below the aim.
+  const deg = opts.ch && opts.shot ? clampAimDeg(opts.ch, opts.shot, aim * 180 / Math.PI) : aim * 180 / Math.PI;
+  const wa = facing === 1 ? -(deg * Math.PI / 180 + slope) : Math.PI + (deg * Math.PI / 180 + slope);
   const grav = (opts.ch && opts.ch.gravity ? opts.ch.gravity : GRAV) * world.gravity * (world.wind === 'updraft' ? 0.9 : 1);
   const sp = powerToSpeed(power, opts.forceMax);
   let vx = Math.cos(wa) * sp, vy = Math.sin(wa) * sp;
