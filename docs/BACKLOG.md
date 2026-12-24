@@ -1041,6 +1041,22 @@ step 0.06, power 30–100 step 3), keep the closest pair, fire it through
 
 ---
 
+### CK-021 · Turn-flow stall on colonel/mirelle combo sequences ✅ Filed (repro recorded)
+
+**Type** bug · **Priority** P1 · **Size** M · **Source** bead 07 matrix
+
+`test/playtest-matrix.mjs` fires each character's 3 shots + super + 10-item
+pool back-to-back. On **colonel** and **mirelle** the server stops sending
+`yourTurn` partway through the sequence (the run hits the char-level timeout);
+other characters (skitter, timber, …) complete. The stall is a turn-flow
+defect, not a harness artifact: the combo guard advances, but `yourTurn`
+never arrives again, so the match wedges. Repro: run the matrix against
+`ws://localhost:3801`; colonel/mirelle lines show `COMBO STALLED` then the
+char times out. Filed here with the repro; fix (turn-flow instrumentation /
+single liveness predicate, CK-003 remainder) is the next agent's task.
+
+---
+
 ## Open decisions — Kyle's call
 
 These change the implementation, so they are asked here rather than guessed.
