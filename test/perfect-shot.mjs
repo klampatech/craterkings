@@ -55,9 +55,8 @@ function bestShot(ctx, shooter, target, facing, ch) {
   const ox = shooter.x + facing * 26, oy = shooter.y - 34;
   let best = { angle: 0.7, power: 65, d: 1e9 };
   for (let a = 0.15; a <= 1.45; a += 0.06) {
-    const wa = toWorld(a, facing);
     for (let p = 30; p <= 100; p += 3) {
-      const pts = previewTrajectory(ctx.t, ctx.wind, ctx.world, ox, oy, wa, p, { ch, shot: 's1', forceMax: ch.forceMax });
+      const pts = previewTrajectory(ctx.t, ctx.wind, ctx.world, ox, oy, a, p, { ch, facing, shot: 's1', forceMax: ch.forceMax });
       let d = 1e9;
       for (let i = 0; i < pts.length; i += 2) {
         const dd = Math.hypot(pts[i] - target.x, pts[i + 1] - (target.y - 20));

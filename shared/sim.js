@@ -140,6 +140,12 @@ export function fillRect(t, x0, y0, x1, y1) {
     for (let x = Math.floor(x0 / CELL); x <= Math.floor(x1 / CELL); x++)
       if (x >= 0 && y >= 0 && x < t.cols && y < t.rows) t.grid[y * t.cols + x] = 1;
 }
+// Bead 13 — terrain slope at the muzzle: uphill-positive rad over one cell.
+export function slopeRad(t, px, facing) {
+  const y1 = surfaceY(t, px);
+  const y2 = surfaceY(t, px + CELL * (facing === -1 ? -1 : 1));
+  return Math.atan((y1 - y2) / CELL);
+}
 export function surfaceY(t, px) {
   const cx = Math.floor(px / CELL);
   for (let y = 0; y < t.rows; y++) if (solidCell(t, cx, y)) return y * CELL;
@@ -312,10 +318,9 @@ function checkDeaths(ctx) {
 // integrate free-flying players (knockback flight, walking falls)
 function integratePlayers(ctx, dt, steps) {
   const { t, players, events } = ctx;
-  const grav = GRAV * ctx.world.gravity;
   for (const p of players) {
     if (!p.alive || !p.airborne) continue;
-    p.vy += grav * dt;
+    p.vy += ((CHARACTERS[p.char] && CHARACTERS[p.char].gravity ? CHARACTERS[p.char].gravity : GRAV) * ctx.world.gravity) * dt;
     if (p.glide) { p.vy = Math.min(p.vy, 90); }
     p.x += p.vx * dt;
     p.y += p.vy * dt;
@@ -374,7 +379,7 @@ function flyProjectiles(ctx, projs, wind, dt, steps) {
       // that radius. The server pinned its event loop at 100% CPU and could not
       // even answer a signal: the whole match hung (see test/razor-blast.mjs).
       if (p.razor && p.age > 4) p.boomR = Math.min((p.boomR || p.radius) * 2, RAZOR_MAX_RADIUS);
-      stepProj(p, t, wind, grav, dt);
+      stepProj(p, t, wind, p.g != null ? p.g : grav, dt);
       p.frames.push(p.x, p.y);
       // split
       if (p.splitAt && p.age >= p.splitAt && !p.split) {
@@ -455,19 +460,29 @@ export function makeProj(o) {
 }
 
 // trajectory preview for client aiming (no collisions with players/objects)
-export function previewTrajectory(t, wind, world, x, y, angle, power, opts = {}) {
-  const grav = GRAV * world.gravity * (world.wind === 'updraft' ? 0.9 : 1);
-  const a = opts.ch && opts.shot ? D2R(clampAimDeg(opts.ch, opts.shot, angle * 180 / Math.PI)) : angle;
+export function previewTrajectory(t, wind, world, x, y, aim, power, opts = {}) {
+  const facing = opts.facing === -1 ? -1 : 1;
+  const slope = opts.ch ? slopeRad(t, x, facing) : 0;
+  // Bead 12/13: the preview must apply the SAME per-char clamp as runAction,
+  // or the marker lies on every character whose legal max is below the aim.
+  const deg = opts.ch && opts.shot ? clampAimDeg(opts.ch, opts.shot, aim * 180 / Math.PI) : aim * 180 / Math.PI;
+  const wa = facing === 1 ? -(deg * Math.PI / 180 + slope) : Math.PI + (deg * Math.PI / 180 + slope);
+  const grav = (opts.ch && opts.ch.gravity ? opts.ch.gravity : GRAV) * world.gravity * (world.wind === 'updraft' ? 0.9 : 1);
   const sp = powerToSpeed(power, opts.forceMax);
-  let vx = Math.cos(a) * sp, vy = Math.sin(a) * sp;
+  let vx = Math.cos(wa) * sp, vy = Math.sin(wa) * sp;
   const pts = [];
   let px = x, py = y;
-  const dt = 1 / 30;
+  const dt = DT;
   for (let i = 0; i < 400; i++) {
     vx += wind * WIND_ACCEL * dt; vy += grav * dt;
     px += vx * dt; py += vy * dt;
     if (i % 2 === 0) pts.push(px, py);
-    if (solidAt(t, px, py) || px < -50 || px > t.W + 50 || py > t.H + 50) break;
+    if (solidAt(t, px, py) || px < -50 || px > t.W + 50 || py > t.H + 50) {
+      // Bead 13: record the EXACT impact point — the server's stepProj uses the
+      // same DT integrator, so this is where the real shot lands.
+      if (pts[pts.length - 2] !== px || pts[pts.length - 1] !== py) pts.push(px, py);
+      break;
+    }
   }
   return pts;
 }
@@ -519,10 +534,12 @@ export function runAction(ctx, pl, action) {
     const sp = powerToSpeed(opts.power ?? 60, opts.forceMax);
     // aim space: 0 = horizontal in facing dir, positive = UP. World: y down.
     const aim = opts.angle ?? 0.6;
-    const wa = facing === 1 ? -aim : Math.PI + aim;
+    const slope = slopeRad(ctx.t, originX, facing);
+    const wa = facing === 1 ? -(aim + slope) : Math.PI + (aim + slope);
     return makeProj(Object.assign({
       x: originX, y: originY,
       vx: Math.cos(wa) * sp, vy: Math.sin(wa) * sp,
+      g: (CHARACTERS[pl.char] && CHARACTERS[pl.char].gravity ? CHARACTERS[pl.char].gravity : GRAV) * ctx.world.gravity * (ctx.world.wind === 'updraft' ? 0.9 : 1),
     }, opts));
   };
 

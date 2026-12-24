@@ -91,14 +91,15 @@ async function solveAim() {
     const foe = G.players.find(p => p.pid !== G.hooks.myId && p.alive);
     if (!me || !foe) return null;
     const ch = CHARACTERS[me.char];
-    const ox = me.x + ch.aimDir * 26, oy = me.y - 34;
-    const facing = me.facing ?? (ch.aimDir === -1 ? -1 : 1);
-    const toWorld = (a) => facing >= 0 ? -a : Math.PI + a;
+    // Bead 13: the preview now takes aim-space radians + {ch, facing, shot}
+    // (per-char gravity, per-char clamp, slope fold). Solving without those
+    // opts solves against the OLD global GRAV=300 physics and misses.
+    const ox = me.x + (me.aimDir ?? 1) * 26, oy = me.y - 34;
+    const facing = me.aimDir ?? 1;
     let best = { angle: 0.7, power: 65, d: 1e9 };
     for (let ang = 0.15; ang <= 1.45; ang += 0.05) {
-      const wa = toWorld(ang);
       for (let p = 30; p <= 100; p += 2) {
-        const pts = previewTrajectory(G.terrain, G.wind, WORLDS[G.info.worldId], ox, oy, wa, p);
+        const pts = previewTrajectory(G.terrain, G.wind, WORLDS[G.info.worldId], ox, oy, ang, p, { ch, facing, shot: 's1', forceMax: ch.forceMax });
         let d = 1e9;
         for (let i = 0; i < pts.length; i += 2) {
           const dd = Math.hypot(pts[i] - foe.x, pts[i + 1] - (foe.y - 20));
