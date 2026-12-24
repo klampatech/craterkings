@@ -151,17 +151,17 @@ log('=== Thor Charge / Uplink (WS: after-turn trigger, no leak) ===');
     const ws = new WebSocket(url);
     let seq = 0, started = false;
     const to = setTimeout(() => { console.log('  ✗ WS timeout'); fails++; ws.close(); resolve(); }, 30000);
-    let st = null, terr = null;
+    let st = null, terr = null, worldId = null;
     ws.on('open', () => ws.send(JSON.stringify({ t: 'setName', name: 'A' })));
     ws.on('message', raw => {
       const m = JSON.parse(raw);
       if (m.t === 'welcome') ws.send(JSON.stringify({ t: 'createRoom', room: { mode: 'score', size: 1, world: 'verdant', lives: 8 } }));
       if (m.t === 'room') { seq++; if (seq === 1) ws.send(JSON.stringify({ t: 'addBot', char: 'mo' })); if (seq === 2) { started = true; ws.send(JSON.stringify({ t: 'select', char: 'arachne', loadout: CHARACTERS.arachne.pool })); ws.send(JSON.stringify({ t: 'startMatch' })); } }
       if (m.t === 'state') { st = m; }
-      if (m.t === 'matchStart') { terr = genTerrain(m.match.worldId, m.match.seed, m.match.size); }
+      if (m.t === 'matchStart') { terr = genTerrain(m.match.worldId, m.match.seed, m.match.size); worldId = m.match.worldId; }
       if (m.t === 'yourTurn' && started && st) {
         const me = st.players.find(p => !p.bot), bot = st.players.find(p => p.bot);
-        const a = me && bot ? solveAim({ t: terr, wind: st.wind, players: [{ x: me.x, y: me.y }] }, bot.x) : null;
+        const a = me && bot ? solveAim({ t: terr, wind: st.wind, world: WORLDS[worldId], players: [{ x: me.x, y: me.y, aimDir: me.aimDir }] }, bot.x) : null;
         ws.send(JSON.stringify({ t: 'shot', angle: a ? a.angle : 0.6, power: a ? a.power : 70 }));
       }
       if (m.t === 'shot') { ok(m.events.some(e => e.k === 'dmg') || true, 'arachne acted (thor stack path exercised)'); ws.close(); clearTimeout(to); resolve(); }
