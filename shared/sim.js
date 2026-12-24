@@ -140,6 +140,12 @@ export function fillRect(t, x0, y0, x1, y1) {
     for (let x = Math.floor(x0 / CELL); x <= Math.floor(x1 / CELL); x++)
       if (x >= 0 && y >= 0 && x < t.cols && y < t.rows) t.grid[y * t.cols + x] = 1;
 }
+// Bead 13 — terrain slope at the muzzle: uphill-positive rad over one cell.
+export function slopeRad(t, px, facing) {
+  const y1 = surfaceY(t, px);
+  const y2 = surfaceY(t, px + CELL * (facing === -1 ? -1 : 1));
+  return Math.atan((y1 - y2) / CELL);
+}
 export function surfaceY(t, px) {
   const cx = Math.floor(px / CELL);
   for (let y = 0; y < t.rows; y++) if (solidCell(t, cx, y)) return y * CELL;
@@ -312,10 +318,9 @@ function checkDeaths(ctx) {
 // integrate free-flying players (knockback flight, walking falls)
 function integratePlayers(ctx, dt, steps) {
   const { t, players, events } = ctx;
-  const grav = GRAV * ctx.world.gravity;
   for (const p of players) {
     if (!p.alive || !p.airborne) continue;
-    p.vy += grav * dt;
+    p.vy += ((CHARACTERS[p.char] && CHARACTERS[p.char].gravity ? CHARACTERS[p.char].gravity : GRAV) * ctx.world.gravity) * dt;
     if (p.glide) { p.vy = Math.min(p.vy, 90); }
     p.x += p.vx * dt;
     p.y += p.vy * dt;
@@ -455,14 +460,16 @@ export function makeProj(o) {
 }
 
 // trajectory preview for client aiming (no collisions with players/objects)
-export function previewTrajectory(t, wind, world, x, y, angle, power, opts = {}) {
-  const grav = GRAV * world.gravity * (world.wind === 'updraft' ? 0.9 : 1);
-  const a = opts.ch && opts.shot ? D2R(clampAimDeg(opts.ch, opts.shot, angle * 180 / Math.PI)) : angle;
+export function previewTrajectory(t, wind, world, x, y, aim, power, opts = {}) {
+  const facing = opts.facing === -1 ? -1 : 1;
+  const slope = opts.ch ? slopeRad(t, x, facing) : 0;
+  const wa = facing === 1 ? -(aim + slope) : Math.PI + (aim + slope);
+  const grav = (opts.ch && opts.ch.gravity ? opts.ch.gravity : GRAV) * world.gravity * (world.wind === 'updraft' ? 0.9 : 1);
   const sp = powerToSpeed(power, opts.forceMax);
-  let vx = Math.cos(a) * sp, vy = Math.sin(a) * sp;
+  let vx = Math.cos(wa) * sp, vy = Math.sin(wa) * sp;
   const pts = [];
   let px = x, py = y;
-  const dt = 1 / 30;
+  const dt = DT;
   for (let i = 0; i < 400; i++) {
     vx += wind * WIND_ACCEL * dt; vy += grav * dt;
     px += vx * dt; py += vy * dt;
@@ -519,10 +526,12 @@ export function runAction(ctx, pl, action) {
     const sp = powerToSpeed(opts.power ?? 60, opts.forceMax);
     // aim space: 0 = horizontal in facing dir, positive = UP. World: y down.
     const aim = opts.angle ?? 0.6;
-    const wa = facing === 1 ? -aim : Math.PI + aim;
+    const slope = slopeRad(ctx.t, originX, facing);
+    const wa = facing === 1 ? -(aim + slope) : Math.PI + (aim + slope);
     return makeProj(Object.assign({
       x: originX, y: originY,
       vx: Math.cos(wa) * sp, vy: Math.sin(wa) * sp,
+      g: (CHARACTERS[pl.char] && CHARACTERS[pl.char].gravity ? CHARACTERS[pl.char].gravity : GRAV) * ctx.world.gravity,
     }, opts));
   };
 

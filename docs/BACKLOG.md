@@ -1166,3 +1166,8 @@ CK_URL=http://localhost:3702 node test/ui-ids.mjs
 
 `test/perfect-shot.mjs` fires at a fixed target with the old global `powerToSpeed` curve (max 920 px/s for everyone). Bead 12 (GunBound aiming model) makes max speed proportional to `forceMax` (Boomer 35 → ~716 px/s, JD 50 → ~1022), so low-forceMax characters can no longer reach the fixed target and the suite reports miss. The miss is CORRECT under the new model (per-character ceiling is the point). Fix: adapt the suite to the new model — assert landing for characters whose ceiling covers the target and assert the ceiling spread (Boomer < JD) — do NOT weaken it to always-pass. Then merge PR #57.
 
+
+## CK-030 — gravity retune (bead 13) broke fixed-aim suites; solver re-solve pending
+
+Bead 13 makes projectile gravity per-character (359.4/375/390.6 px/s²) and folds terrain slope into the launch angle. `test/facing.mjs` and `test/perfect-shot.mjs` fire at FIXED angles/powers tuned to the old global GRAV=300, so they now miss. The fix is to re-solve those suites against the new gravity (sweep with the new preview), NOT to restore old gravity. Until then bead 13 cannot merge (merge gate). PR #60 open unmerged.
+

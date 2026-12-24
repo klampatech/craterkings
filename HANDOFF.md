@@ -33,13 +33,15 @@ stands (WS-only, client-only diff).
 
 ## Next task
 
-Bead 12 is **DONE** (PR #58 merged `22aa441`): GunBound aiming model landed
-(per-char/per-shot angle clamp, true-angle band ×0.6 outside, per-char
-forceMax power ceiling with P floor 1, SHOTS as single source, dial arcs,
-bot preview aligned); perfect-shot adapted (CK-029) and green; all suites
-green/bounded. Bead 13 (`13-gunbound-ballistics.md`, queue + docs/queue) is
-next: first incomplete in supervisor order — do that bead, then merge and
-write bead 14.
+Bead 13 (gunbound-ballistics) is **IN PROGRESS** (PR #60 open, NOT merged):
+per-character gravity (GRAVITY_TABLE), per-projectile/player gravity, terrain
+slope folded into launch + preview, preview stepped at DT, integer-degree
+client aim landed; `server/ai.js` + `test/perfect-shot.mjs` preview calls
+updated to the new aim-space signature. **`test/facing.mjs` and
+`test/perfect-shot.mjs` are RED** — they fire fixed angles tuned to old
+GRAV=300 (CK-030 filed). Next: re-solve facing/perfect-shot against the new
+gravity (sweep, not restore), re-run all suites green, merge #60, write bead
+14. Do not merge over red.
 
 ---
 

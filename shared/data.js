@@ -195,6 +195,15 @@ export const ITEMS = {
 // Bead 12 — GunBound aiming model: per-mobile, per-shot angle limits (deg,
 // above horizontal) + per-mobile native power ceiling (forceMax).
 // Source: docs/gunbound-original-mechanics.md §2.2/§3.2 (archetype mapping).
+
+// Bead 13 — GunBound ballistics: per-mobile gravity in px/s^2 (doc §6).
+export const GRAVITY_TABLE = {
+  mirelle: 359.4, timber: 390.6, skitter: 390.6, colonel: 390.6, trix: 390.6,
+  kestrel: 390.6, marlo: 390.6, voltaire: 359.4, juno: 390.6, ori: 390.6,
+  mo: 390.6, arachne: 375.0,
+};
+for (const [id, g] of Object.entries(GRAVITY_TABLE)) { const c = CHARACTERS[id]; if (c) c.gravity = g; }
+
 export const AIM_TABLE = {
   mirelle:  { fm: 45, s1: [15, 50], s2: [15, 50], ss: [15, 50] },
   timber:   { fm: 42, s1: [18, 40], s2: [18, 40], ss: [23, 35] },

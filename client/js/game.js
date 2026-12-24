@@ -1,6 +1,6 @@
 // Crater Kings — in-match renderer, input, and replay engine.
 import { CHARACTERS, ITEMS, WORLDS, CELL } from '../../shared/data.js';
-import { genTerrain, findSpawns, solidAt, surfaceY, previewTrajectory, makeProj, powerToSpeed, mulberry32 } from '../../shared/sim.js';
+import { genTerrain, findSpawns, solidAt, surfaceY, previewTrajectory, makeProj, powerToSpeed, mulberry32, clampAimDeg, D2R } from '../../shared/sim.js';
 import { ASSET, loadImage, loadedImage, preload, manifestP, hasAsset } from './assets.js';
 import { audio } from './audio.js';
 import { drawCharacterModel } from './models.js';
@@ -68,7 +68,7 @@ export class Game {
     this.weapon = 's1';
     this.power = 0; this.charging = false; this.chargeDir = 1;
     this.lastPower = null; // where the previous shot's meter stopped — marked on the gauge
-    this.aimAngle = 0.7;
+    this.aimDeg = 40; this.aimAngle = D2R(40);
     this.mouseWorld = { x: 0, y: 0 };
     this.pointTarget = null;
     this.replayQ = []; this.curAnim = null; this.playing = false;
@@ -678,14 +678,18 @@ export class Game {
     const dx = (this.mouseWorld.x - ox) * (aimDir === -1 ? -1 : 1);
     const dy = oy - this.mouseWorld.y;
     let a = Math.atan2(Math.max(-40, dy), Math.max(6, dx));
-    this.aimAngle = this.clampAim(a);
+    // Bead 13: the aim is an INTEGER number of degrees; the fired shot uses
+    // exactly the number the dial prints.
+    this.aimDeg = clampAimDeg(CHARACTERS[this.char], this.weapon === 'ss' ? 'ss' : this.weapon, Math.round(a * 180 / Math.PI));
+    this.aimAngle = D2R(this.aimDeg);
     this.updateAngleDial();
   }
   // Keyboard aiming: nudge the angle by `deg` degrees (0.5 fine, 2 with Shift).
   // The mouse stays the faster path, but the keyboard no longer loses to it — the
   // angle is a first-class value the arrows move, and the preview follows.
   adjustAim(dir, deg) {
-    this.aimAngle = this.clampAim(this.aimAngle + dir * deg * Math.PI / 180);
+    this.aimDeg = clampAimDeg(CHARACTERS[this.char], this.weapon === 'ss' ? 'ss' : this.weapon, this.aimDeg + dir * deg);
+    this.aimAngle = D2R(this.aimDeg);
     this.updateAngleDial();
   }
   // Keys 4–9 select loadout slots 1–6, in the same order the weapon bar numbers them
@@ -929,7 +933,7 @@ export class Game {
       } else { legal.setAttribute('d', ''); band.setAttribute('d', ''); }
     }
     const a = this.aimAngle;
-    document.getElementById('angleVal').textContent = Math.round(a * 180 / Math.PI) + '°';
+    document.getElementById('angleVal').textContent = this.aimDeg + '°';
     const needle = document.getElementById('angleNeedle');
     const len = 45;
     needle.setAttribute('x2', String(60 + Math.cos(a) * len));
@@ -1446,7 +1450,7 @@ export class Game {
     // trajectory preview for angle-power weapons
     if (!it || it.aim === 'ap') {
       const pow = this.charging ? this.power : 60;
-      const pts = previewTrajectory(this.terrain, this.wind, this.terrain.world, ox, oy, wa, pow, { ch: CHARACTERS[this.char], shot: this.weapon === 'ss' ? 'ss' : this.weapon, forceMax: CHARACTERS[this.char]?.forceMax });
+      const pts = previewTrajectory(this.terrain, this.wind, this.terrain.world, ox, oy, this.aimAngle, pow, { ch: CHARACTERS[this.char], facing: me.aimDir ?? 1, shot: this.weapon === 'ss' ? 'ss' : this.weapon, forceMax: CHARACTERS[this.char]?.forceMax });
       // Only a short stub of the arc is drawn, and where it lands is NOT revealed —
       // power is a skill: dial it in by feel, calibrated against the last shot's mark
       // on the gauge. 3 px ink under a 2 px light marching-ants line so the stub reads

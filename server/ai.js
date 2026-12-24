@@ -129,9 +129,8 @@ export class Bot {
     const toWorld = (a) => aimDir >= 0 ? -a : Math.PI + a; // previewTrajectory takes world angles (y-down)
     let best = { angle: 0.7, power: 65, d: 1e9 };
     for (let ang = 0.15; ang <= 1.45; ang += 0.09) {
-      const wa = toWorld(ang);
       for (let p = 30; p <= 100; p += 3) {
-        const pts = previewTrajectory(t, match.wind, match.world, ox, oy, wa, p, { ch, shot, forceMax: ch.forceMax });
+        const pts = previewTrajectory(t, match.wind, match.world, ox, oy, ang, p, { ch, facing: aimDir, shot, forceMax: ch.forceMax });
         let d = 1e9;
         for (let i = 0; i < pts.length; i += 2) {
           const dd = Math.hypot(pts[i] - target.x, pts[i + 1] - (target.y - 20));
