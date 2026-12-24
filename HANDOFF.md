@@ -33,12 +33,30 @@ stands (WS-only, client-only diff).
 
 ## Next task
 
-Bead 20 is **DONE** (PR #55 merged `cafe867`): five cycle-11 tells
-(yourTurn flash, super-launch burst, shield shimmer, charge-release flash,
-match-point pulse) implemented and proven; all suites green. Bead 21
-(`21-improvement-cycle-12.md`, queue + docs/queue) is next: cycle 12 —
-play first, pick five player-noticeable improvements, prove each,
-suites green, PR + merge, bead 22 written.
+**The improvement-cycle chain is CLOSED.** Beads 15..20 ("cycle-6".."cycle-11")
+each appended a byte-identical copy of the same five HUD tells instead of
+implementing a new one, so `client/js/game.js` carried six copies of the
+ssburst assignment and of the yourturn/ssburst/chargeflash/shield-shimmer draw
+blocks, and `client/style.css` six copies of the `.low` rule and its
+`@keyframes ckLow`. Every suite stayed green, so it shipped and the game drew
+each tell six times per frame.
+
+**PR #57 (merged `321d054`) removed the duplicates and added
+`test/tells-dedupe.mjs`**, a static check that every tell exists EXACTLY ONCE.
+It is now in the brief's suite list and gates every bead.
+
+**Next up, in the supervisor's order: bead `12-gunbound-aiming-model`** —
+the per-character per-shot aim limits, the true-angle damage band, and
+per-character power, from the 2002 GunBound research. Then
+`13-gunbound-ballistics`, `14-gunbound-turn-economy`, `15-gunbound-wind`,
+`16-gunbound-weather`, `17-gunbound-hud-fidelity`.
+
+Bead `21-improvement-cycle-12` has been rewritten as a **chain-closing bead**:
+it adds no new tell, it verifies the dedupe and records the closure. It is
+still open and sorts after the GunBound beads.
+
+Do NOT start another improvement-cycle bead: the cycle only restarts when the
+queue is empty, and it is not empty.
 
 ---
 
