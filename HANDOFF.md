@@ -33,30 +33,16 @@ stands (WS-only, client-only diff).
 
 ## Next task
 
-**The improvement-cycle chain is CLOSED.** Beads 15..20 ("cycle-6".."cycle-11")
-each appended a byte-identical copy of the same five HUD tells instead of
-implementing a new one, so `client/js/game.js` carried six copies of the
-ssburst assignment and of the yourturn/ssburst/chargeflash/shield-shimmer draw
-blocks, and `client/style.css` six copies of the `.low` rule and its
-`@keyframes ckLow`. Every suite stayed green, so it shipped and the game drew
-each tell six times per frame.
-
-**PR #57 (merged `321d054`) removed the duplicates and added
-`test/tells-dedupe.mjs`**, a static check that every tell exists EXACTLY ONCE.
-It is now in the brief's suite list and gates every bead.
-
-**Next up, in the supervisor's order: bead `12-gunbound-aiming-model`** —
-the per-character per-shot aim limits, the true-angle damage band, and
-per-character power, from the 2002 GunBound research. Then
-`13-gunbound-ballistics`, `14-gunbound-turn-economy`, `15-gunbound-wind`,
-`16-gunbound-weather`, `17-gunbound-hud-fidelity`.
-
-Bead `21-improvement-cycle-12` has been rewritten as a **chain-closing bead**:
-it adds no new tell, it verifies the dedupe and records the closure. It is
-still open and sorts after the GunBound beads.
-
-Do NOT start another improvement-cycle bead: the cycle only restarts when the
-queue is empty, and it is not empty.
+Bead 12 (gunbound-aiming-model) is **IN PROGRESS** (PR #58 open, NOT merged):
+per-char angle clamp + true-angle band + per-char forceMax ceiling implemented
+(`shared/data.js` AIM_TABLE, `shared/sim.js` clampAimDeg/bandMult/powerToSpeed
+forceMax + SHOTS-as-source, `server/ai.js` preview opts, client dial arcs);
+`test/aiming-model.mjs` green (12 chars × 3 shots). **`test/perfect-shot.mjs`
+is red** — it assumes the old global power curve; under the new per-character
+ceiling low-forceMax chars can't reach the fixed target (CK-029 filed).
+Next: adapt perfect-shot to the new model (assert landing within ceiling +
+assert the Boomer<JD spread), re-run all suites green, then merge #58 and
+write bead 13. Do not merge over red.
 
 ---
 
