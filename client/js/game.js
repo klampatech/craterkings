@@ -76,6 +76,7 @@ export class Game {
     this.fxImp = [];          // bead 09: impact scorch/debris FX
     this.replaySpeed = 1.7;
     this.liveFx = { trail: null, burrow: null };
+    this.tell = null;
     this.beams = [];
     this.particles = []; this.floaters = []; this.flashes = [];
     this.lastState = null;
@@ -289,9 +290,15 @@ export class Game {
         if (!done && !this._terrSeen?.has(ev)) {
           this._terrSeen = this._terrSeen || new Set(); this._terrSeen.add(ev);
         }
-        if (done) { this.applyCraterOps(ev.ops); }
+        if (done) { this.applyCraterOps(ev.ops); const op = (ev.ops || [])[0]; const mp = this.players.find(p => p.pid === this.myId); if (op) this.spawnBurst(op.x, mp ? mp.y : this.cy, '#c9a066', 12); }
         break;
+      case 'kb': {
+        const kp = this.players.find(p => p.pid === ev.pid);
+        if (kp) this.spawnBurst(kp.x, kp.y, '#ffd166', 10);
+        break;
+      }
       case 'dmg': {
+        if (ev.shield) this.spawnBurst((this.players.find(p => p.pid === ev.pid) || {}).x ?? this.cx, (this.players.find(p => p.pid === ev.pid) || {}).y ?? this.cy, '#9adcf0', 10);
         if (done) {
           const p = this.players.find(q => q.pid === ev.pid);
           this.floatText(`-${ev.amount}`, p ? { x: p.x, y: p.y - 60 } : null, ev.shield ? '#7ecbff' : '#ff6b6b', ev.pid);
@@ -691,10 +698,17 @@ export class Game {
     this.setWeapon('i:' + id);
   }
   // U / 0 deploys the selected item — the keyboard twin of the on-screen USE button.
+  setTell(id) {
+    const now = performance.now();
+    if (id === 'grappleLine') this.tell = { kind: 'grapple', until: now + 1200 };
+    else if (id === 'boostPack') this.tell = { kind: 'boost', until: now + 1200 };
+    else if (id === 'blink') { const me = this.players.find(p => p.pid === this.myId); this.tell = { kind: 'blink', until: now + 900, x: me?.x, y: me?.y }; }
+  }
   useSelected() {
     const it = this.selectedItem();
     if (!it) { this.toast('Select an item first'); return; }
     if (it.aim === 'ap' || it.aim === 'point') { this.toast(`${it.name} is aimed, not deployed`); return; }
+    this.setTell(it.id);
     this.send({ t: 'item', item: it.id });
     this.moveUsed = 0;
   }
@@ -743,6 +757,7 @@ export class Game {
     if (this.weapon === 'ss') this.send({ t: 'ss', angle: ang, power: pow, targetX: this.mouseWorld.x });
     else if (this.weapon.startsWith('i:')) {
       const it = ITEMS[this.weapon.slice(2)];
+      this.setTell(it.id);
       if (it.aim === 'ap') this.send({ t: 'item', item: it.id, angle: ang, power: pow });
       else if (it.aim === 'point') this.send({ t: 'item', item: it.id, targetX: this.mouseWorld.x, targetY: this.mouseWorld.y, angle: ang, power: pow });
       else this.send({ t: 'item', item: it.id }); // self / none: deploy in place
@@ -1078,7 +1093,32 @@ export class Game {
     c.fillStyle = g;
     c.beginPath(); c.arc(x, y, Math.max(1, r), 0, TAU); c.fill();
   }
+  drawTells(c) {
+    // Bead 11 — utility tells: grapple rope + swing, boost jet, blink ring.
+    if (!this.tell || performance.now() > this.tell.until) return;
+    const me = this.players.find(p => p.pid === this.myId);
+    if (!me) return;
+    const k = Math.min(1, (this.tell.until - performance.now()) / 1200);
+    const x = this.sx(me.x), y = this.sy(me.y), dir = me.aimDir ?? 1, z = this.zoom;
+    c.save();
+    if (this.tell.kind === 'grapple') {
+      const ax = x + dir * 70 * z, ay = y - 34 * z;
+      c.strokeStyle = '#14182B'; c.lineWidth = 3 * z; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo((x + ax) / 2, y - 10 * z, ax, ay); c.stroke();
+      c.strokeStyle = '#9adcf0'; c.lineWidth = 1.5 * z;
+      c.beginPath(); c.arc(ax, ay, 6 * z, 0, TAU); c.stroke();
+      c.beginPath(); c.arc(x, y - 6 * z, 16 * z, Math.PI * 0.15, Math.PI * 0.85); c.stroke();
+    } else if (this.tell.kind === 'boost') {
+      c.fillStyle = '#9adcf0';
+      for (let i = 0; i < 3; i++) { c.globalAlpha = (0.7 - i * 0.2) * k; c.beginPath(); c.arc(x - dir * (12 + i * 9) * z, y + 2 * z, (5 - i) * z, 0, TAU); c.fill(); }
+    } else if (this.tell.kind === 'blink') {
+      c.globalAlpha = k; c.strokeStyle = '#9adcf0'; c.lineWidth = 3 * z;
+      c.beginPath(); c.arc(this.sx(this.tell.x), this.sy(this.tell.y), (14 + (1 - k) * 22) * z, 0, TAU); c.stroke();
+    }
+    c.restore();
+  }
   drawLiveFx(c) {
+    this.drawTells(c);
     const bf = this.liveFx.burrow;
     if (bf) {
       const n = bf.ev.frames.length / 2;
