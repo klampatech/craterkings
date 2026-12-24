@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { CHARACTERS, ITEMS, SHOTS, WORLDS, WORLD_IDS, WIND_PROFILES, MAP_SIZES, TURN_TIME, PREP_TIME, CELL, CRATE_POOL } from '../shared/data.js';
 import { genTerrain, findSpawns, mulberry32, runAction, roundTick, surfaceY, previewTrajectory } from '../shared/sim.js';
-import { Bot } from './ai.js';
+import { Bot, BOT_LEVELS } from './ai.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
@@ -72,6 +72,10 @@ function createRoom(hostWs, opts = {}) {
     id, name: opts.name || `${hostWs.ck.name}'s Room`, host: hostWs.ck.id,
     mode: opts.mode || 'score', size: opts.size || 1, world: opts.world || 'random',
     locked: !!opts.locked, pw: opts.pw || null, lives: opts.lives ?? 3, windOn: opts.windOn !== false,
+    // Bead 03: bot level is a room setting — selectable per match, defaults to
+    // something sane (veteran ≈ the old single-bot behaviour).
+    botLevel: BOT_LEVELS[opts.botLevel] ? opts.botLevel : 'veteran',
+    seed: Number.isFinite(opts.seed) ? opts.seed : undefined,
     turnTime: Math.max(10, Math.min(90, +opts.turnTime || TURN_TIME)), channel: opts.channel || 'casual', slots: new Map(), match: null, createdAt: now(),
   };
   rooms.set(id, room);
@@ -119,7 +123,7 @@ class Match {
     this.mode = room.mode;
     this.size = room.size;
     this.worldId = room.world === 'random' ? WORLD_IDS[Math.floor(rnd() * WORLD_IDS.length)] : room.world;
-    this.seed = Math.floor(rnd() * 1e9);
+    this.seed = room.seed ?? Math.floor(rnd() * 1e9); // fixed seed = reproducible match (bead 03 test)
     this.terrain = genTerrain(this.worldId, this.seed, this.size);
     this.world = WORLDS[this.worldId];
     // findSpawns expects the TOTAL player count (it splits into two sides via ceil(n/2)).
@@ -420,9 +424,13 @@ class Match {
     const timeSpent = Math.min(60, (now() - this.turnStart) / 1000);
 
     if (action.kind === 'pass') {
-      // skip turn: no action, small delay penalty like spending time
+      // skip turn: hand it to the next player. The old `me.due += 10 * timeSpent`
+      // added ~0 (pass happens instantly), so the sort re-picked the SAME actor
+      // forever — an infinite turn loop (found in bead 03). Set this actor's due
+      // past everyone else so beginTurn can never select them again.
       me.actedThisRound = true;
-      me.due += 10 * Math.min(30, timeSpent);
+      const others = this.players.filter(p => p.alive && p !== me);
+      me.due = (others.length ? Math.max(...others.map(p => p.due)) : 0) + 1 + 10 * Math.min(30, timeSpent);
       this.broadcastState();
       this.beginTurn();
       return;
@@ -547,7 +555,7 @@ const origBeginTurn = Match.prototype.beginTurn;
 
 function createMatch(room, players) {
   const bots = new Map();
-  for (const p of players) if (p.bot) bots.set(p.id, new Bot(p.id));
+  for (const p of players) if (p.bot) bots.set(p.id, new Bot(p.id, room.botLevel));
   const match = new Match(room, players, bots);
   room.match = match;
   broadcastRooms();
@@ -658,7 +666,8 @@ function handle(ws, m) {
       do { bid = 'bot' + roomIdc + '_' + (uidc++); } while (taken.includes(bid));
       const botNames = ['Bot Ada', 'Bot Boomer', 'Bot Crater', 'Bot Dusty', 'Bot Ferro', 'Bot Glitch'];
       const chars = Object.keys(CHARACTERS);
-      const bchar = chars[Math.floor(rnd() * chars.length)];
+      // bead 03: a test/lobby may pin the bot's character; otherwise random.
+      const bchar = CHARACTERS[m.char] ? m.char : chars[Math.floor(rnd() * chars.length)];
       const slot = {
         id: bid, ws: null, name: botNames[(uidc) % botNames.length], bot: true, ready: true,
         team: roomPlayers(room).filter(s => s.team === 'red').length <= roomPlayers(room).filter(s => s.team === 'blue').length ? 'red' : 'blue',
@@ -759,7 +768,7 @@ function handle(ws, m) {
     case 'practice': {
       if (ws.ck.room) leaveRoom(ws);
       const size = m.size || 1;
-      const room = createRoom(ws, { mode: 'solo', size, world: 'random', channel: 'practice', name: 'Practice vs Bots', lives: 1 });
+      const room = createRoom(ws, { mode: 'solo', size, world: 'random', channel: 'practice', name: 'Practice vs Bots', lives: 1, botLevel: m.level });
       joinRoom(ws, room);
       for (let i = 0; i < size * 2 - 1; i++) addBotToRoom(room);
       const slot = ws.ck.slot;

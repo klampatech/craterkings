@@ -5,6 +5,40 @@
 
 ---
 
+## Work done — bead 03 (bot AI levels: a measurable ladder)
+
+Branch `feat/craterkings-agent-2` off `origin/main` @ 02efb84 (PR #23).
+
+- **`server/ai.js`: bots take a level.** `BOT_LEVELS` = `rookie` / `veteran` /
+  `ace` (default `veteran`), selectable per match via the room setting
+  `botLevel` (`createRoom {botLevel}` / `practice {level}`). A level changes
+  behaviour, not one constant: aim error (±0.35/±40 → ±0.03/±6 → ±0.012/±3),
+  wild-shot chance (50% / 8% / 0%), kit usage (items 15/50/80%, super 20/70/95%).
+  The bot plays **as its character** (its loadout, its super shot with the
+  character's own `targetX`); every random draw goes through a seeded rng, so a
+  fixed match seed reproduces a match exactly. No cheat: the bot reads only
+  what a human sees and aims with the shared `previewTrajectory`.
+- **Fixed en route — pass never rotated the turn** (found while building the
+  harness): `pass` added ~0 delay, so the sort re-picked the same actor forever
+  — an infinite turn loop on the live client's pass button. `pass` now sets the
+  actor's due past everyone else, handing the turn on.
+- **`test/bot-levels.mjs`:** 24 fixed-seed runs per level (human idles via
+  `pass`, bot = Ori with the reliable orbital super). Ladder (monotonic ✅):
+  hit rate 4.1% < 45.9% < 87.5%; damage-per-shot 4.9 < 59.0 < 113.6. Ace is
+  strong but not an aimbot. **Metric decision:** efficiency is per shot fired
+  (gunplay); damage *per all turn* is not monotonic because super/item turns
+  are kit turns whose damage is sporadic — Ori's strike carves its own landing
+  zone, so repeat strikes at the same x miss (weapon/terrain quirk, not a
+  level-skill difference).
+- **Suites (own :3801):** fuzz ✅ 5184 · gameplay-tests ✅ 64 · interactions ✅
+  105 · razor-blast ✅ 4 · facing ✅ · bot-levels ✅ monotonic ·
+  playthrough-ws ✅ 0 errors/0 stalls · playtest ✅ (known siegeRocket flake
+  passed this run).
+- `docs/BACKLOG.md`: new ticket **CK-016** with the measured numbers. No
+  `docs/specs/abilities.md` change needed — the bot exercises already-
+  implemented supers/loadouts; passives apply in the sim regardless of who
+  drives (decision recorded in the scorecard).
+
 ## Work done — bead 02a (gameplay flow: matches must be won by fighting)
 
 Branch `feat/craterkings-agent-2` off `origin/main` @ 8146e7c. The end-of-match
@@ -368,17 +402,13 @@ Proves every character can land damage on both facings — the CK-006 regression
 
 ## Next task
 
-- **Bead 03 — bot AI levels, per character** (`~/.hermes/state/craterkings/queue/
-  03-bot-ai-levels.md`, 19 open items). Read the brief and do only that bead:
-  bots get measurable levels and play as the character they were given; fill the
-  scorecard with evidence, one bead at a time, do not stop and wait.
-- **Restart the live game server after this PR merges.** `:3702` was not
-  listening at this session, and `origin/main`'s `server.js` carried the TDZ
-  crash on every action message (fixed in this PR). Kyle (or the next session)
-  should restart the live server from main so the fix is live — do it from
-  `~/Development/craterkings` only, and never kill processes you did not start.
-- **Carry-forward:** CK-003's remaining scope (one liveness predicate shared by
-  `beginTurn` / `checkWin` / `endRound`, `finish()` reason logging, CK-004 soak)
-  stays open; the GunBound time-spent delay penalty
-  (`docs/gunbound-original-mechanics.md` §5.1/§7) is an optional Kyle-call item;
-  the generated-character-art flip (`USE_GENERATED_SPRITES`) stays parked.
+- **Bead 04 — weapon contract** (`~/.hermes/state/craterkings/queue/
+  04-weapon-contract.md`). Read the brief and do only that bead: one contract
+  every weapon honours (damage, radius, delay, kind), measured and asserted;
+  fill the scorecard with evidence, one bead at a time, do not stop and wait.
+- **Carry-forward:** the live `:3702` server was down at bead 02a and carries
+  the TDZ crash fix only via main — restart it from main when Kyle is ready
+  (never kill processes you did not start). CK-003's remaining scope (single
+  liveness predicate, `finish()` logging, CK-004 soak) stays open; the GunBound
+  time-spent delay penalty (`docs/gunbound-original-mechanics.md` §5.1/§7) is
+  an optional Kyle-call item; generated-character-art flip stays parked.

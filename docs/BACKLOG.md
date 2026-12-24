@@ -855,6 +855,59 @@ course instead of sailing out of bounds and dying early.
 
 ---
 
+### CK-016 · Bot AI levels — measurable ladder (rookie < veteran < ace) ✅ Implemented · measured
+
+**Type** feature · **Priority** P1 · **Size** M · **Source** bead 03
+
+#### What landed
+
+`server/ai.js`: bots take a **level** (`rookie` / `veteran` / `ace`, default
+`veteran`), selectable per match via the room setting `botLevel`
+(`createRoom {botLevel}` / `practice {level}`). A level changes behaviour, not
+one constant:
+
+| | rookie | veteran | ace |
+|---|---|---|---|
+| aim error (rad / power) | ±0.35 / ±40 | ±0.03 / ±6 | ±0.012 / ±3 |
+| aims nowhere (wild shots) | 50% | 8% | 0% |
+| uses the kit (items / super) | 15% / 20% | 50% / 70% | 80% / 95% |
+
+The bot plays **as its character**: it uses that character's loadout and super
+shot (`ssReady` → `ss` action with the character's own `targetX`). Every random
+draw goes through a seeded rng, so a fixed match seed reproduces a match
+exactly. The bot reads the same state a human sees (no cheat: no projectile
+future, no opponent intent; it aims with the shared `previewTrajectory`).
+
+#### Measured ladder (`test/bot-levels.mjs`, 24 fixed-seed runs per level,
+human idles via `pass`, bot = Ori with the reliable orbital super)
+
+| level | hit rate | damage per shot |
+|---|---|---|
+| rookie | 4.1% | 4.9 |
+| veteran | 45.9% | 59.0 |
+| ace | 87.5% | 113.6 |
+
+Monotonic on both axes (`✅ BOT LEVELS LADDER OK`). Ace is strong but not an
+aimbot: 87.5% hit rate, 24/24 runs, human still fights.
+
+**Metric note (decision taken):** efficiency is measured **per shot fired**
+(gunplay). Damage *per all turn* is not monotonic because super-shot / item
+turns are kit turns whose damage is sporadic — Ori's orbital strike carves its
+own landing zone, so repeat strikes at the same x miss the carved ground (a
+weapon/terrain quirk, not a level-skill difference); the ladder measures what
+the levels actually differ in: aim error → hits → damage.
+
+#### Acceptance
+
+- [x] Level selectable per match (`botLevel` room setting, default `veteran`).
+- [x] Three levels differ in aim error, power choice, kit usage and wind/terrain awareness (rookie's wild shots bypass the sweep entirely; the sweep is wind-aware for veteran/ace).
+- [x] Bot plays as its character (loadout + super shot + `targetX`).
+- [x] `test/bot-levels.mjs` reports hit rate, damage, damage/shot, turns-to-win over 24 fixed-seed runs.
+- [x] Ladder monotonic; numbers above.
+- [x] Ace strong but not a cheat.
+
+---
+
 ## Open decisions — Kyle's call
 
 These change the implementation, so they are asked here rather than guessed.
