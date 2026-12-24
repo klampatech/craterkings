@@ -599,3 +599,9 @@ body.reduce-motion * { animation: none !important; transition: none !important; 
 
 /* bead 05 — ability chips on the fighter select */
 .abil span { display: inline-block; margin: 2px 1px; padding: 1px 6px; border: 2px solid var(--ink); background: var(--paper); font-size: 10px; font-weight: 700; }
+
+/* Bead 13 — cycle-4 HUD tells: super-ready pulse + wind-gust pulse */
+.wbtn.ssready { animation: ckSsPulse 1.2s ease-in-out infinite; }
+@keyframes ckSsPulse { 0%, 100% { outline-color: var(--brass); } 50% { outline-color: #fff7e0; } }
+.wind.gust { animation: ckGust 1.5s ease; }
+@keyframes ckGust { 0% { transform: scale(1); } 30% { transform: scale(1.18); } 100% { transform: scale(1); } }

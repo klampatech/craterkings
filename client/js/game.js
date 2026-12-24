@@ -97,7 +97,7 @@ export class Game {
       case 'shot': audio.fire(); this._firedAt = performance.now(); this.replayQ.push({ kind: 'shot', m }); this.pumpReplay(); break;
       case 'events': this.replayQ.push({ kind: 'events', m }); this.pumpReplay(); break;
       case 'yourTurn': this.onYourTurn(m); audio.turn(); break;
-      case 'wind': this.wind = m.wind; this.drawWindArrow(); break;
+      case 'wind': this.wind = m.wind; this.drawWindArrow(); { const svg = document.getElementById('windArrowSvg'); if (svg) { svg.classList.add('gust'); setTimeout(() => svg.classList.remove('gust'), 1500); } } break;
       case 'crate': {
         const cp = this.players.find(q => q.pid === m.pid);
         if (cp) { cp.loadout = cp.loadout || {}; cp.loadout[m.item] = (cp.loadout[m.item] || 0) + 1; }
@@ -1098,6 +1098,11 @@ export class Game {
     const me0 = this.players.find(p => p.pid === this.myId);
     if (me0) {
       const z0 = this.zoom, x0 = this.sx(me0.x), y0 = this.sy(me0.y);
+      // Bead 13 — low-HP pulse: red ring while under 25% HP
+      if (me0.hp > 0 && me0.hp / (me0.hpMax || 1) <= 0.25) { c.save(); c.strokeStyle = '#ff5d5d'; c.lineWidth = 2 * z0; c.globalAlpha = 0.4 + 0.4 * Math.sin(performance.now() / 120); c.beginPath(); c.arc(x0, y0 - 6 * z0, 18 * z0, 0, TAU); c.stroke(); c.restore(); }
+      // Bead 13 — respawn beacon while a player is respawning
+      const rsp = this.players.find(p => p.respawnIn > 0);
+      if (rsp) { c.save(); c.fillStyle = '#ffd166'; c.globalAlpha = 0.5 + 0.3 * Math.sin(performance.now() / 150); c.beginPath(); c.arc(this.sx(rsp.x), this.sy(rsp.y) - 26 * z0, 7 * z0, 0, TAU); c.fill(); c.restore(); }
       if (me0.frost > 0) { c.save(); c.strokeStyle = '#9adcf0'; c.lineWidth = 1.5 * z0; for (let i = 0; i < 5; i++) { const a = performance.now() / 400 + i * 1.257; c.beginPath(); c.moveTo(x0 + Math.cos(a) * 8 * z0, y0 + Math.sin(a) * 8 * z0); c.lineTo(x0 + Math.cos(a) * 14 * z0, y0 + Math.sin(a) * 14 * z0); c.stroke(); } c.restore(); }
       if (me0.burn > 0) { c.save(); c.fillStyle = '#ff8c42'; c.globalAlpha = 0.7; for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(x0 - 6 * z0 + i * 4 * z0, y0 - 8 * z0 - ((performance.now() / 60 + i * 7) % 14) * z0, 2.5 * z0, 0, TAU); c.fill(); } c.restore(); }
     }
@@ -1108,6 +1113,7 @@ export class Game {
     const k = this.tell ? Math.min(1, (this.tell.until - performance.now()) / 1200) : 1;
     const x = this.sx(me.x), y = this.sy(me.y), dir = me.aimDir ?? 1, z = this.zoom;
     c.save();
+    if ((this.tell && this.tell.kind === 'crate') || this.crateTint) { c.save(); c.fillStyle = this.crateTint || '#ffd166'; c.fillRect(x - 10 * z, y - 10 * z, 20 * z, 20 * z); c.fillStyle = '#14182B'; c.font = `${10 * z}px sans-serif`; c.textAlign = 'center'; c.fillText('📦', x, y + 4 * z); c.restore(); }
     if ((this.tell && this.tell.kind === 'charge') || this.charging) {
       c.strokeStyle = '#ffd166'; c.lineWidth = 2 * z; c.globalAlpha = 0.5 + 0.4 * Math.sin(performance.now() / 90);
       c.beginPath(); c.arc(x, y - 6 * z, 15 * z, 0, TAU); c.stroke();
