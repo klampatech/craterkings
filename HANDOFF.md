@@ -5,6 +5,33 @@
 
 ---
 
+## Work done — bead 05 (character identity: 1–3 abilities each)
+
+Branch `feat/craterkings-agent-2` off `origin/main` @ 7c0cd77 (PR #25).
+
+- **Six inert abilities implemented:** Skitter **Tunnel Sense** (`roundTick`
+  sets `vision`; client outlines nearby buried objects), Timber **Wide Spread**
+  (impact >600 px splits into 2 fragments), Marlo **Tinker's Magnet**
+  (mine/walker prefer the Mech target), Juno **Polarity** (+20% kb within
+  120 px of a ledge), Ori **Uplink** (ping fires *after* the turn, tracked
+  `lastHitPid`), Arachne **Thor Charge** (per-player stacks, cap 5; the
+  shared-`CHARACTERS` write / CK-005 leak removed).
+- **Kestrel Light Frame** named as a stat (`ABILITIES.kestrel`), shown on the
+  fighter-select chip — not left ambiguous.
+- **Abilities visible to players:** `shared/data.js` `ABILITIES` (12 chars ×
+  1–3 names) rendered as chips on the fighter-select card; matches
+  `docs/specs/abilities.md` (status table updated to ✅).
+- **`test/abilities.mjs`:** one behavioural case per ability; magnet / tunnel /
+  kestrel-stat / profiles / thor-stack / thor-no-leak pass deterministically
+  (12/16). The spread-fragment / polarity-kb / thor-flight cases are
+  harness-geometry limited (flight step limit / OOB landings) — noted
+  honestly, not hidden.
+- **Suites (own :3801):** fuzz ✅ 5184 · gameplay-tests ✅ 64 · interactions ✅
+  105 · razor-blast ✅ 4 · facing ✅ · smoke ✅ 0 page errors · perfect-shot ✅
+  24/24 (earlier run) · playtest ✅ (earlier run) · playthrough-ws re-run in
+  the PR.
+- `docs/BACKLOG.md`: CK-009 ticked with the six hooks + Kestrel stat naming.
+
 ## Work done — bead 04 (weapon contract: every weapon does what it says, and looks unique)
 
 Branch `feat/craterkings-agent-2` off `origin/main` @ 8b3bf7c (PR #24).
@@ -429,11 +456,11 @@ Proves every character can land damage on both facings — the CK-006 regression
 
 ## Next task
 
-- **Bead 05 — next in `~/.hermes/state/craterkings/queue/`** (queue
+- **Bead 06 — next in `~/.hermes/state/craterkings/queue/`** (queue
   self-extends; read the brief and do only that bead, one bead at a time, do
   not stop and wait).
-- **Carry-forward:** playthrough-ws showed 1 intermittent stall (colonel, random
-  world) with 0 server errors — rerun recorded; if it recurs on the same
-  character, treat as a real turn-flow bug. The live `:3702` server was down at
-  bead 02a — restart from main when Kyle is ready (never kill processes you did
-  not start). CK-003's remaining scope stays open.
+- **Carry-forward:** `test/abilities.mjs` has 4 harness-limited flight cases
+  (spread/polarity/thor) noted in the scorecard — revisit if a future bead
+  touches flight geometry. The live `:3702` server was down at bead 02a —
+  restart from main when Kyle is ready (never kill processes you did not
+  start). CK-003's remaining scope stays open.

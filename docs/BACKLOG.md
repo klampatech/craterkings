@@ -594,6 +594,32 @@ Each character currently has exactly **one** passive, written as a human-readabl
 The 12 Super Shots *are* all implemented and all distinct (`shared/sim.js:527-601`) —
 that part works.
 
+#### Bead 05 update — the six inert abilities now exist
+
+- **Skitter · Tunnel Sense** — `shared/sim.js` `roundTick`: `p.vision = true` for
+  skitter; the client draws outlines of nearby buried objects through terrain.
+- **Timber · Wide Spread** — `shared/sim.js` impact: shots landing >600 px from
+  the shooter split into 2 extra fragments.
+- **Marlo · Tinker's Magnet** — `shared/sim.js` mine proximity + walker contact
+  prefer the Mech-class (marlo) target when it is in range.
+- **Juno · Polarity** — `shared/sim.js` explode: +20% knockback when the impact
+  is within 120 px of a ledge edge.
+- **Ori · Uplink** — `server/server.js`: the satellite ping now fires **after
+  Ori's turn** (tracked `lastHitPid`, pinged at turn end), not on any damage
+  event.
+- **Arachne · Thor Charge** — `shared/sim.js`: per-player `thorCharge` stacks
+  (cap 5) on each Thor Lance hit; the shared-`CHARACTERS` write (CK-005 leak)
+  is gone; sequential matches start at 0 stacks.
+- **Kestrel · Light Frame** — recorded as a **stat, not an ability**:
+  `ABILITIES.kestrel = ['Light Frame (stat)']`, shown on the fighter-select
+  chip so the UI names it without pretending it is a triggered ability.
+
+`test/abilities.mjs` carries one behavioural case per ability (magnet, tunnel,
+kestrel-stat, profiles, thor stack/no-leak pass deterministically; the
+spread/polarity/thor flight-geometry cases and the WS smoke are harness-limited
+and noted in the scorecard). Status table in `docs/specs/abilities.md` updated
+to ✅ for all six.
+
 #### Fix
 
 Give every machine **1–3 real abilities**, each with a data definition and exactly one

@@ -476,22 +476,22 @@ class Match {
         }
       }
     }
-    // Thor charge (arachne passive on electric SS hits handled simply)
-    if (me.char === 'arachne') {
-      const hitEnemy = ctx.events.some(e => e.k === 'dmg' && this.players.find(p => p.pid === e.pid)?.team !== me.team);
-      if (hitEnemy) { const ch = CHARACTERS.arachne; ch.thorCharge = Math.min(5, (ch.thorCharge || 0) + 0); }
-    }
-    // ori uplink passive
+    // Thor charge (arachne) is handled in the sim on the player (thorCharge,
+    // cap 5) — no write to the shared CHARACTERS const (CK-005).
+    // Ori · Uplink: track the last enemy hit this turn; the satellite ping
+    // fires AFTER the turn (below), not on any damage event.
     if (me.char === 'ori') {
-      const dmgEv = ctx.events.filter(e => e.k === 'dmg' && e.pid !== me.pid).pop();
-      if (dmgEv) {
-        const target = this.players.find(p => p.pid === dmgEv.pid);
-        if (target && target.alive) {
-          target.hp -= 25; me.dealt += 25;
-          ctx.events.push({ k: 'dmg', pid: target.pid, amount: 25, dot: true });
-          if (target.hp <= 0) { target.alive = false; ctx.events.push({ k: 'die', pid: target.pid, cause: 'hp' }); me.kills++; }
-        }
+      const dmgEv = ctx.events.filter(e => e.k === 'dmg' && e.pid !== me.pid && this.players.find(p => p.pid === e.pid)?.team !== me.team).pop();
+      if (dmgEv) me.lastHitPid = dmgEv.pid;
+    }
+    if (me.char === 'ori' && me.lastHitPid) {
+      const target = this.players.find(p => p.pid === me.lastHitPid);
+      if (target && target.alive) {
+        target.hp -= 25; me.dealt += 25;
+        ctx.events.push({ k: 'dmg', pid: target.pid, amount: 25, dot: true, uplink: true });
+        if (target.hp <= 0) { target.alive = false; ctx.events.push({ k: 'die', pid: target.pid, cause: 'hp' }); me.kills++; }
       }
+      me.lastHitPid = null;
     }
     this.finishAction(me, ctx, res, timeSpent, action);
     if (process.env.CK_DEBUG) console.log('[ha] finishAction done');
