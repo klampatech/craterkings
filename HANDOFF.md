@@ -36,8 +36,8 @@ stands (WS-only, client-only diff).
 Bead 11 is **PARTIAL** (PR #37 open, NOT merged): five cycle-2 tells
 implemented and proven (grapple rope+swing, boost jet, blink ring tiles read;
 `kb` streak + `terr` crater dust WS-proven), but `test/abilities.mjs` is
-**12/16 — red on `origin/main` before any cycle-2 diff** (4 hit-dependent
-checks miss with fixed aim). Filed as **CK-027**. Per the no-weakening rule
+**13/16 — red on `origin/main`** (CK-027: timber/mo booms + thor stack are
+structural — `runAction`'s item branch emits no fire/boom in current sim). Per the no-weakening rule
 the checks were not touched and the PR was not merged over a red suite.
 Bead 12 (`12-improvement-cycle-3.md`, written) resolves CK-027 with
 deterministic aims first, then five more tells.

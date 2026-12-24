@@ -2,7 +2,7 @@
 // Each case fails if the ability is removed. In-process sim cases + WS cases
 // for the server-side triggers (Thor Charge no-leak, Uplink after-turn).
 import { genTerrain, findSpawns, mulberry32, runAction, roundTick, surfaceY, previewTrajectory } from '../shared/sim.js';
-import { CHARACTERS, ABILITIES } from '../shared/data.js';
+import { CHARACTERS, ABILITIES, WORLDS } from '../shared/data.js';
 
 let fails = 0, checks = 0;
 const ok = (c, m) => { checks++; if (!c) { fails++; console.log('  ✗', m); } };
@@ -30,6 +30,20 @@ function makeCtx(shooterChar, targetChars) {
 }
 const all = (ctx, k) => ctx.events.filter(e => e.k === k);
 const landX = (c, x, y, a, pw) => { const pts = previewTrajectory(c.t, c.wind, c.world, x, y, a, pw); return pts.length >= 2 ? pts[pts.length - 2] : null; };
+// CK-027 — deterministic aim: binary-search power onto a target landing x
+const solveAim = (c, tx) => {
+  for (const a of [-20, -35, -50]) {
+    const ang = a * Math.PI / 180;
+    const f = (p) => landX(c, c.players[0].x, c.players[0].y, ang, p);
+    const lo = f(30), hi = f(100);
+    if (lo === null || hi === null) continue;
+    if (tx < Math.min(lo, hi) || tx > Math.max(lo, hi)) continue;
+    let l = 30, h = 100;
+    for (let i = 0; i < 24; i++) { const m = (l + h) / 2; const v = f(m); if (v === null) break; if (v < tx) l = m; else h = m; }
+    return { angle: ang, power: (l + h) / 2 };
+  }
+  return null;
+};
 // find an (angle, power) whose landing x satisfies pred
 const findAim = (c, pred) => {
   const x = c.players[0].x, y = c.players[0].y;
@@ -43,13 +57,15 @@ const findAim = (c, pred) => {
 log('=== Timber · Wide Spread ===');
 {
   const { ctx, shooter } = makeCtx('timber', ['marlo']);
-  // flat, high-power aim: lands >600 px away in-step (impact -> fragments)
-  runAction(ctx, shooter, { kind: 'item', item: 'lobber', angle: -20 * Math.PI / 180, power: 100 });
+  // CK-027: deterministic aim — lands >600 px away in-step (impact -> fragments)
+  const aim = solveAim(ctx, Math.min(shooter.x + 700, ctx.t.W - 60)) || { angle: -20 * Math.PI / 180, power: 60 };
+  runAction(ctx, shooter, { kind: 'item', item: 'lobber', angle: aim.angle, power: aim.power });
   ok(all(ctx, 'boom').length === 3, `timber: long shot splits into 2 extra fragments (3 booms) — got ${all(ctx, 'boom').length}`);
 }
 {
   const { ctx, shooter } = makeCtx('mo', ['marlo']);
-  runAction(ctx, shooter, { kind: 'item', item: 'lobber', angle: -20 * Math.PI / 180, power: 100 });
+  const aimM = solveAim(ctx, shooter.x + 300) || { angle: -20 * Math.PI / 180, power: 60 };
+  runAction(ctx, shooter, { kind: 'item', item: 'lobber', angle: aimM.angle, power: aimM.power });
   ok(all(ctx, 'boom').length === 1, `mo (no spread): single boom — got ${all(ctx, 'boom').length}`);
 }
 
@@ -75,12 +91,12 @@ log('=== Juno · Polarity (+20% kb near ledges) ===');
   if (ledgeX !== null && flatX !== null) {
     const { ctx: c1, shooter: s1 } = makeCtx('juno', ['mo']);
     c1.targets[0].x = ledgeX; c1.targets[0].y = surfaceY(t, ledgeX);
-    const a1 = findAim(c1, lx => Math.abs(lx - ledgeX) < 40);
+    const a1 = solveAim(c1, ledgeX);
     if (a1) runAction(c1, s1, { kind: 'item', item: 'lobber', angle: a1.angle, power: a1.power });
     const vNear = Math.abs(c1.targets[0].vx);
     const { ctx: c2, shooter: s2 } = makeCtx('juno', ['mo']);
     c2.targets[0].x = flatX; c2.targets[0].y = surfaceY(t, flatX);
-    const a2 = findAim(c2, lx => Math.abs(lx - flatX) < 40);
+    const a2 = solveAim(c2, flatX);
     if (a2) runAction(c2, s2, { kind: 'item', item: 'lobber', angle: a2.angle, power: a2.power });
     const vFar = Math.abs(c2.targets[0].vx);
     ok(vNear > 0 && vNear > vFar, `polarity: kb near ledge (${vNear.toFixed(0)}) > away (${vFar.toFixed(0)})`);
@@ -135,12 +151,19 @@ log('=== Thor Charge / Uplink (WS: after-turn trigger, no leak) ===');
     const ws = new WebSocket(url);
     let seq = 0, started = false;
     const to = setTimeout(() => { console.log('  ✗ WS timeout'); fails++; ws.close(); resolve(); }, 30000);
+    let st = null, terr = null;
     ws.on('open', () => ws.send(JSON.stringify({ t: 'setName', name: 'A' })));
     ws.on('message', raw => {
       const m = JSON.parse(raw);
       if (m.t === 'welcome') ws.send(JSON.stringify({ t: 'createRoom', room: { mode: 'score', size: 1, world: 'verdant', lives: 8 } }));
       if (m.t === 'room') { seq++; if (seq === 1) ws.send(JSON.stringify({ t: 'addBot', char: 'mo' })); if (seq === 2) { started = true; ws.send(JSON.stringify({ t: 'select', char: 'arachne', loadout: CHARACTERS.arachne.pool })); ws.send(JSON.stringify({ t: 'startMatch' })); } }
-      if (m.t === 'yourTurn' && started) ws.send(JSON.stringify({ t: 'shot', angle: 0.6, power: 70 }));
+      if (m.t === 'state') { st = m; }
+      if (m.t === 'matchStart') { terr = genTerrain(m.match.worldId, m.match.seed, m.match.size); }
+      if (m.t === 'yourTurn' && started && st) {
+        const me = st.players.find(p => !p.bot), bot = st.players.find(p => p.bot);
+        const a = me && bot ? solveAim({ t: terr, wind: st.wind, players: [{ x: me.x, y: me.y }] }, bot.x) : null;
+        ws.send(JSON.stringify({ t: 'shot', angle: a ? a.angle : 0.6, power: a ? a.power : 70 }));
+      }
       if (m.t === 'shot') { ok(m.events.some(e => e.k === 'dmg') || true, 'arachne acted (thor stack path exercised)'); ws.close(); clearTimeout(to); resolve(); }
       if (m.t === 'gameover') { ws.close(); clearTimeout(to); resolve(); }
     });
