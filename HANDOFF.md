@@ -5,6 +5,70 @@
 
 ---
 
+## Work done — bead 13: GunBound ballistics — per-char gravity, integer-degree aim, terrain slope, preview == shot
+
+PR [#60](https://github.com/klampatech/craterkings/pull/60) merged `3dcfc76`.
+
+- **`shared/data.js`**: `GRAVITY_TABLE` per mobile (docs/gunbound-original-mechanics.md §6):
+  mirelle/voltaire 359.4, arachne 375.0, the other eight 390.6 px/s², applied to
+  `CHARACTERS[*].gravity`; the world `gravity` multiplier still applies on top
+  (orbit 0.5, metro 1.1).
+- **`shared/sim.js`**: gravity is per-projectile — `runAction` stamps `p.g` =
+  shooter's char gravity × world gravity × updraft factor (matches the preview's
+  `grav` exactly, incl. Cinder Pit's 0.9); `integratePlayers()` (knockback
+  flight / walking falls) uses the player's own char gravity; `walkEntities()`
+  uses the owner's char gravity. New `slopeRad(t, px, facing)` folds the
+  terrain incline into the launch angle (mirrored for facing -1) — used by
+  BOTH `runAction` and `previewTrajectory`. `previewTrajectory()` now steps
+  at `DT` (1/60) — the same integrator as the server's `stepProj` — applies
+  the same per-char clamp + slope + gravity, and records the exact impact
+  point. The preview IS the server's physics.
+- **`client/js/game.js`**: aim is stored as an integer degree (`aimDeg`);
+  `fireShot` fires `D2R(aimDeg)` — exactly the number the dial prints; the dial
+  prints `aimDeg` directly.
+- **Solver re-solved, NOT re-tuned (CK-030 resolved)**: `server/ai.js`
+  `bestShot()`, `test/facing.mjs`, `test/perfect-shot.mjs` and
+  `test/playtest.js` `solveAim()` all use the new preview signature
+  `(t, wind, world, x, y, aimRad, power, {ch, facing, shot, forceMax})` with
+  aim-space radians + slope fold; gravity was NOT restored to GRAV=300.
+- **`test/ballistics.mjs` (new)**: covers all 12 characters — (A) per-char
+  gravity: max-power S1 impact matches the closed-form range R = sp²·sin2θ/g
+  ±30px, equal-speed differential mirelle/timber = 1.085 ≈ 1.087 (lower G
+  flies further), world gravity multiplier applies on top (orbit 0.5g → ~2×
+  range); (B) slope: 45° staircase → θ+slope closed form (9.5px), sloped vs
+  flat differ 719px, facing -1 mirrors the launch direction; (C/D) live:
+  12/12 `boom` == preview bit-identical at the integer degree (ran twice,
+  stable). Harness: shooter lands before firing (a knockback drift makes the
+  snapshot position stale); preview path avoids objects/crates and the foe's
+  last crater — the terrain-only preview cannot see those (same blind spot as
+  the client's own preview). Namespace imports + guards → fails cleanly
+  per-item on origin/main (verified: 26 ✗ on main @ 27fb9c6 — 12× gravity
+  undefined, differential 1.000, no slopeRad, 11× no-boom + 1× 1425px
+  mismatch).
+
+### Suites (server :3801; branch tip 0fb71db → merged 3dcfc76)
+
+fuzz ✅ 5184 · gameplay ✅ 64 · interactions ✅ 105 · razor ✅ ·
+tells-dedupe ✅ 34 · facing ✅ · perfect-shot ✅ 24/24 ·
+weapon-contract ✅ 251/251 · ballistics ✅ 12/12 (ran twice, stable) ·
+smoke ✅ zero page errors · playtest ✅ (solveAim re-solved; the known ammo
+flake did not fire) · playthrough-ws ✅ CLEAN 12/12, 218 actions, 0 err /
+0 stall · e2e 3-run bound: TEST 1 timed out 3/3 (known flake — practice vs
+bots, 240 s wait expires; AGENTS.md known-broken table); TEST 2 PASS (345
+actions, winner=red) / no-winner ×2 (known flake, ~341-action pattern);
+TEST 3 movement+items ✅.
+
+## Next task
+
+Bead 14 (gunbound-turn-economy): read
+`~/.hermes/state/craterkings/queue/14-gunbound-turn-economy.md` + its
+scorecard and do THAT bead only — one bead at a time, supervisor order.
+Tick every scorecard item with evidence, commit the repo copy (docs/queue/),
+push, open the PR with the bot identity, merge after the suites are green,
+record the merge sha, then bead 15. Do not merge over red.
+
+---
+
 ## Work done — bead 10: every weapon says what it does AND looks like itself
 
 PR [#35](https://github.com/klampatech/craterkings/pull/35) merged `f359f7f`.
