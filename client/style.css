@@ -611,3 +611,7 @@ body.reduce-motion * { animation: none !important; transition: none !important; 
 @keyframes ckAmmo { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
 #timerBox.urgent { animation: ckTimer 0.5s steps(2) infinite; }
 @keyframes ckTimer { 0% { color: var(--ink, #14182B); } 50% { color: #ff5d5d; } }
+
+/* Bead 15 — cycle-6 HUD tell: match-point pulse */
+.low { animation: ckLow 1s ease-in-out infinite; }
+@keyframes ckLow { 0%, 100% { outline-color: transparent; } 50% { outline-color: #ff5d5d; } }

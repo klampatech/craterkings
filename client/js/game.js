@@ -111,7 +111,9 @@ export class Game {
       }
       case 'droneDown': this.floatText('🎯 +10!', { x: m.x, y: m.y }, '#00e5ff'); this.spawnBurst(m.x, m.y, '#00e5ff', 24); break;
       case 'respawn': { const p = this.players.find(q => q.pid === m.pid); if (p) { p.x = m.x; p.y = m.y; p.alive = true; p.hp = p.hpMax; } break; }
-      case 'taunt': this.floatText(TAUNTS[m.i] || '💬', null, '#fff', m.pid); break;      case 'gameover': this.tell = { kind: 'gameover', until: performance.now() + 2500, text: 'GAME OVER — ' + (CHARACTERS[m.char]?.name || '') }; this.onGameOver(m); break;
+      case 'taunt': this.floatText(TAUNTS[m.i] || '💬', null, '#fff', m.pid); break;
+      case 'yourTurn': this.tell = { kind: 'yourturn', until: performance.now() + 500 };
+      case 'gameover': this.tell = { kind: 'gameover', until: performance.now() + 2500, text: 'GAME OVER — ' + (CHARACTERS[m.char]?.name || '') }; this.onGameOver(m); break;
     }
   }
 
@@ -754,6 +756,7 @@ export class Game {
     const me = this.players.find(p => p.pid === this.hooks.myId);
     this.curShotSig = me ? shotSig(this.weapon, CHARACTERS[me.char]) : null;
     this.lastPower = pow; // remembered on the gauge for the next shot
+    if (this.weapon === 'ss') { const mp = this.players.find(p => p.pid === this.myId); this.tell = { kind: 'ssburst', until: performance.now() + 600, x: (mp?.x ?? 0) + (mp?.aimDir ?? 1) * 26, y: (mp?.y ?? 0) - 34 }; }
     if (this.weapon === 'ss') this.send({ t: 'ss', angle: ang, power: pow, targetX: this.mouseWorld.x });
     else if (this.weapon.startsWith('i:')) {
       const it = ITEMS[this.weapon.slice(2)];
@@ -761,7 +764,7 @@ export class Game {
       if (it.aim === 'ap') this.send({ t: 'item', item: it.id, angle: ang, power: pow });
       else if (it.aim === 'point') this.send({ t: 'item', item: it.id, targetX: this.mouseWorld.x, targetY: this.mouseWorld.y, angle: ang, power: pow });
       else this.send({ t: 'item', item: it.id }); // self / none: deploy in place
-    } else this.send({ t: 'shot', shot: this.weapon, angle: ang, power: pow });
+    } else { if (this.charging) this.tell = { kind: 'chargeflash', until: performance.now() + 400 }; this.send({ t: 'shot', shot: this.weapon, angle: ang, power: pow }); }
     this.moveUsed = 0;
   }
   firePoint() {
@@ -1113,6 +1116,10 @@ export class Game {
     const k = this.tell ? Math.min(1, (this.tell.until - performance.now()) / 1200) : 1;
     const x = this.sx(me.x), y = this.sy(me.y), dir = me.aimDir ?? 1, z = this.zoom;
     c.save();
+    if (this.tell && this.tell.kind === 'yourturn') { c.save(); c.strokeStyle = '#ffd166'; c.lineWidth = 2 * this.zoom; c.globalAlpha = 0.6 * ((this.tell.until - performance.now()) / 500); c.beginPath(); c.arc(this.sx(this.players.find(p => p.pid === this.myId)?.x ?? 0), this.sy(this.players.find(p => p.pid === this.myId)?.y ?? 0) - 6 * this.zoom, 20 * this.zoom, 0, TAU); c.stroke(); c.restore(); }
+    if (this.tell && this.tell.kind === 'ssburst') { c.save(); c.fillStyle = '#ffd166'; c.globalAlpha = 0.7 * ((this.tell.until - performance.now()) / 600); for (let i = 0; i < 5; i++) { const a = i * 1.257 + performance.now() / 200; c.beginPath(); c.arc(this.sx(this.tell.x) + Math.cos(a) * 10 * this.zoom, this.sy(this.tell.y) + Math.sin(a) * 10 * this.zoom, 3 * this.zoom, 0, TAU); c.fill(); } c.restore(); }
+    if (this.tell && this.tell.kind === 'chargeflash') { c.save(); c.fillStyle = '#fff7e0'; c.globalAlpha = 0.6 * ((this.tell.until - performance.now()) / 400); c.beginPath(); c.arc(this.sx(this.players.find(p => p.pid === this.myId)?.x ?? 0), this.sy(this.players.find(p => p.pid === this.myId)?.y ?? 0) - 6 * this.zoom, 14 * this.zoom, 0, TAU); c.fill(); c.restore(); }
+    if (me0 && me0.shieldRegen && me0.shield > 0) { c.save(); c.strokeStyle = '#9adcf0'; c.lineWidth = 1.5 * this.zoom; c.globalAlpha = 0.5 + 0.3 * Math.sin(performance.now() / 180); c.beginPath(); c.arc(this.sx(me0.x), this.sy(me0.y) - 6 * this.zoom, 22 * this.zoom, -0.6, 0.6); c.stroke(); c.restore(); }
     if (this.tell && this.tell.kind === 'hitflash') { c.save(); c.fillStyle = '#ffffff'; c.globalAlpha = 0.5 * ((this.tell.until - performance.now()) / 400); c.beginPath(); c.arc(this.sx(this.players.find(p => p.pid === this.myId)?.x ?? 0), this.sy(this.players.find(p => p.pid === this.myId)?.y ?? 0) - 6 * this.zoom, 16 * this.zoom, 0, TAU); c.fill(); c.restore(); }
     if (this.tell && this.tell.kind === 'craterrim') { c.save(); c.strokeStyle = '#e8d9b0'; c.lineWidth = 3 * this.zoom; c.beginPath(); c.arc(this.sx(this.tell.x), this.sy(this.tell.y) + 4 * this.zoom, 12 * this.zoom, Math.PI, 0); c.stroke(); c.restore(); }
     if (this.tell && this.tell.kind === 'gameover') { c.save(); c.fillStyle = '#14182B'; c.globalAlpha = 0.85; c.fillRect(this.sx(0) - 90 * this.zoom, this.sy(0) - 30 * this.zoom, 180 * this.zoom, 60 * this.zoom); c.strokeStyle = '#ffd166'; c.lineWidth = 3 * this.zoom; c.strokeRect(this.sx(0) - 90 * this.zoom, this.sy(0) - 30 * this.zoom, 180 * this.zoom, 60 * this.zoom); c.fillStyle = '#ffd166'; c.font = `${16 * this.zoom}px sans-serif`; c.textAlign = 'center'; c.fillText(this.tell.text || 'GAME OVER', this.sx(0), this.sy(0) + 6 * this.zoom); c.restore(); }
