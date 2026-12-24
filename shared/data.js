@@ -293,3 +293,59 @@ export function statWord(value, ranked) {
 // Bead 01c — every item carries a one-line `desc` (its blurb) as data, so the
 // loadout renders descriptions from data, not hardcoded UI strings.
 for (const [k, v] of Object.entries(ITEM_BLURBS)) if (ITEMS[k]) ITEMS[k].desc = v;
+
+// Bead 04 — every weapon carries a VISUAL SIGNATURE in data (shape + hue +
+// particle), so no two items look alike and the contract test can assert
+// uniqueness mechanically. The contact sheet renders these signatures.
+export const ITEM_VISUALS = {
+  siegeRocket:   { shape: 'rocket',   hue: 18,  particle: 'smoke' },
+  lobber:        { shape: 'arc',     hue: 32,  particle: 'dust' },
+  hailburst:     { shape: 'cluster', hue: 200, particle: 'ice' },
+  peelOutBomb:   { shape: 'peel',    hue: 95,  particle: 'leaf' },
+  blazeFlask:    { shape: 'flask',   hue: 14,  particle: 'ember' },
+  seekerRocket:  { shape: 'seeker',  hue: 268, particle: 'spark' },
+  hallowedCharge:{ shape: 'charge',  hue: 48,  particle: 'holy' },
+  buckshot:      { shape: 'spread',  hue: 210, particle: 'pellet' },
+  chillCloud:    { shape: 'cloud',   hue: 190, particle: 'frost' },
+  fuseStick:     { shape: 'fuse',    hue: 6,   particle: 'spark' },
+  proxMine:      { shape: 'mine',    hue: 350, particle: 'blink' },
+  sentryTurret:  { shape: 'turret',  hue: 174, particle: 'zap' },
+  idolOfFavor:   { shape: 'idol',    hue: 44,  particle: 'glow' },
+  pulseMagnet:   { shape: 'magnet',  hue: 262, particle: 'arc' },
+  woolWalker:    { shape: 'walker',  hue: 320, particle: 'wool' },
+  skyWool:       { shape: 'skywalker',hue: 205,particle: 'wool' },
+  burrowFerrets: { shape: 'ferret',  hue: 90,  particle: 'dirt' },
+  spiderlings:   { shape: 'spider',  hue: 120, particle: 'web' },
+  stampedeBeast: { shape: 'beast',   hue: 28,  particle: 'dust' },
+  barrageRun:    { shape: 'barrage', hue: 16,  particle: 'smoke' },
+  emberRun:      { shape: 'ember',   hue: 10,  particle: 'ember' },
+  toxinRun:      { shape: 'toxin',   hue: 100, particle: 'gas' },
+  bunkerCracker: { shape: 'cracker', hue: 340, particle: 'debris' },
+  monolithDrop:  { shape: 'monolith',hue: 250, particle: 'slab' },
+  cataclysm:     { shape: 'cata',    hue: 0,   particle: 'ruin' },
+  grappleLine:   { shape: 'grapple', hue: 210, particle: 'rope' },
+  boostPack:     { shape: 'boost',   hue: 190, particle: 'jet' },
+  blink:         { shape: 'blink',   hue: 280, particle: 'flash' },
+  bridgePlank:   { shape: 'plank',   hue: 36,  particle: 'splinter' },
+  tunnelDrill:   { shape: 'drill',   hue: 220, particle: 'chip' },
+  torch:         { shape: 'torch',   hue: 26,  particle: 'flame' },
+  glideCloth:    { shape: 'glide',   hue: 160, particle: 'silk' },
+  swatBat:       { shape: 'bat',     hue: 300, particle: 'thwack' },
+  shockProd:     { shape: 'prod',    hue: 52,  particle: 'zap' },
+};
+
+// Bead 04 — the twelve super shots each carry a distinct visual signature.
+export const SS_VISUALS = {
+  hammerfall:     { shape: 'triple-shell', hue: 20,  particle: 'shell' },
+  prismBeam:      { shape: 'prism-ray',   hue: 190, particle: 'refract' },
+  undermine:      { shape: 'burrow-erupt',hue: 88,  particle: 'dirt' },
+  tripleHorn:     { shape: 'triple-horn', hue: 310, particle: 'horn' },
+  podSalvo:       { shape: 'pod-fan',    hue: 140, particle: 'pod' },
+  razorReturn:    { shape: 'boomerang',  hue: 0,   particle: 'blade' },
+  swarmPop:       { shape: 'swarm-bots', hue: 174, particle: 'bot' },
+  stormcall:      { shape: 'radial-bolt',hue: 205, particle: 'arc' },
+  repulsor:       { shape: 'repulse-ring',hue: 262, particle: 'shove' },
+  killSatBeam:    { shape: 'orbital-ray',hue: 158, particle: 'sat' },
+  glacierBurst:   { shape: 'glacier-ring',hue: 196, particle: 'frost' },
+  thorsReckoning: { shape: 'sky-beam',   hue: 46,  particle: 'thor' },
+};

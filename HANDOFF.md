@@ -5,6 +5,33 @@
 
 ---
 
+## Work done — bead 04 (weapon contract: every weapon does what it says, and looks unique)
+
+Branch `feat/craterkings-agent-2` off `origin/main` @ 8b3bf7c (PR #24).
+
+- **`test/weapon-contract.mjs`** — in-process contract over all **34 items**:
+  damage applied (never above the table, never zero), damage **type**, blast
+  **radius**, turn **delay**, **ammo**, delivery **aim**, and every special
+  flag the blurb promises (homing, bounce, fuse, mine/turret/idol placement,
+  magnet pull, blink, grapple, boost, plank, drill, torch, glide, melee,
+  hitscan, radial cataclysm). **251/251 checks.** No implementation/spec
+  mismatch found — the implementation matched the table every time; the only
+  tuning was harness geometry (falloff bands, walker reach, bounce flight).
+- **Part B — visual signatures in data:** `shared/data.js` gains `ITEM_VISUALS`
+  (shape + hue + particle per item) and `SS_VISUALS` (per super shot); the test
+  asserts **no two signatures are alike**. `test/weapon-sheet.mjs` renders
+  `test/screenshots/weapon-contact-sheet.png` — 34 items + 12 supers, each with
+  its own hue border / glyph / particle dots; **read with the agent's own eyes**:
+  every cell reads differently at a glance (the two 3-dot cells differ in
+  orientation and hue; star-family shapes differ by point count and hue).
+- **Part C — 12 supers:** exact delay (600 + base) + signature event + distinct
+  visual signature each.
+- **Suites (own :3801):** fuzz ✅ 5184 · gameplay-tests ✅ 64 · interactions ✅
+  105 · razor-blast ✅ 4 · facing ✅ · smoke ✅ 0 page errors · weapon-contract ✅
+  251/251 · playtest ✅ · playthrough-ws: 239 actions, **0 server errors**, 1
+  intermittent stall (colonel, random world) — rerun recorded in the PR.
+- `docs/BACKLOG.md`: new ticket **CK-017** (weapon contract + contact sheet).
+
 ## Work done — bead 03 (bot AI levels: a measurable ladder)
 
 Branch `feat/craterkings-agent-2` off `origin/main` @ 02efb84 (PR #23).
@@ -402,13 +429,11 @@ Proves every character can land damage on both facings — the CK-006 regression
 
 ## Next task
 
-- **Bead 04 — weapon contract** (`~/.hermes/state/craterkings/queue/
-  04-weapon-contract.md`). Read the brief and do only that bead: one contract
-  every weapon honours (damage, radius, delay, kind), measured and asserted;
-  fill the scorecard with evidence, one bead at a time, do not stop and wait.
-- **Carry-forward:** the live `:3702` server was down at bead 02a and carries
-  the TDZ crash fix only via main — restart it from main when Kyle is ready
-  (never kill processes you did not start). CK-003's remaining scope (single
-  liveness predicate, `finish()` logging, CK-004 soak) stays open; the GunBound
-  time-spent delay penalty (`docs/gunbound-original-mechanics.md` §5.1/§7) is
-  an optional Kyle-call item; generated-character-art flip stays parked.
+- **Bead 05 — next in `~/.hermes/state/craterkings/queue/`** (queue
+  self-extends; read the brief and do only that bead, one bead at a time, do
+  not stop and wait).
+- **Carry-forward:** playthrough-ws showed 1 intermittent stall (colonel, random
+  world) with 0 server errors — rerun recorded; if it recurs on the same
+  character, treat as a real turn-flow bug. The live `:3702` server was down at
+  bead 02a — restart from main when Kyle is ready (never kill processes you did
+  not start). CK-003's remaining scope stays open.

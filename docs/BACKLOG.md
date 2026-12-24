@@ -908,6 +908,49 @@ the levels actually differ in: aim error → hits → damage.
 
 ---
 
+### CK-017 · Weapon contract — every weapon does what it says, and looks unique ✅ Implemented · measured
+
+**Type** feature · **Priority** P1 · **Size** L · **Source** bead 04
+
+#### What landed
+
+- **`test/weapon-contract.mjs`** — in-process contract over all **34 items**:
+  damage applied (never above the table, never zero), damage **type**, blast
+  **radius**, turn **delay**, **ammo** table, delivery **aim** type, and every
+  special flag the blurb promises (homing, bounce, fuse, mine/turret/idol
+  placement, magnet pull, blink, grapple, boost, plank, drill, torch, glide,
+  melee, hitscan, radial cataclysm). 251/251 checks.
+- **Part B — visual signatures in data:** `shared/data.js` gains `ITEM_VISUALS`
+  (shape + hue + particle per item) and `SS_VISUALS` (per super shot). The test
+  asserts **no two signatures are alike** — a duplicate is a failure.
+- **`test/weapon-sheet.mjs`** renders the contact sheet:
+  `test/screenshots/weapon-contact-sheet.png` — all 34 items + 12 supers, each
+  with its own hue border, glyph and particle dots. Read with the agent's own
+  eyes: every cell reads differently at a glance (the two 3-dot cells, barrageRun
+  and triple-shell, differ in orientation and hue; star-family shapes differ by
+  point count and hue).
+- **Part C — the 12 super shots:** each carries the exact delay (600 + base)
+  and fires its signature effect; each has a distinct visual signature.
+
+#### Mismatches found / fixed
+
+- **None in the implementation.** The contract passes as-is against the table;
+  the only tuning was harness geometry (blast falloff bands, walker reach within
+  the harness frames, bounce flight outlasting frames) — the implementation
+  matched the spec every time. No spec corrections were needed.
+
+#### Acceptance
+
+- [x] `test/weapon-contract.mjs` asserts documented behaviour of all 34 items.
+- [x] Every `ITEM_BLURBS` promise true in code (special flags asserted).
+- [x] No implementation/spec mismatches found (none to fix; listed as none).
+- [x] 12 supers covered (delay + signature event + distinct visual).
+- [x] Visual signatures in data; no two alike (test asserts uniqueness).
+- [x] `test/screenshots/weapon-contact-sheet.png` committed; read with own eyes.
+- [x] fuzz 5184 ✅ · gameplay-tests 64 ✅ · interactions 105 ✅ · razor 4 ✅ · facing ✅ · smoke ✅ 0 page errors · playtest ✅ · playthrough-ws ✅ (results in PR).
+
+---
+
 ## Open decisions — Kyle's call
 
 These change the implementation, so they are asked here rather than guessed.
