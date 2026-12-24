@@ -3,6 +3,7 @@ import { CHARACTERS, ITEMS, WORLDS, CELL } from '../../shared/data.js';
 import { genTerrain, findSpawns, solidAt, surfaceY, previewTrajectory, makeProj, powerToSpeed, mulberry32 } from '../../shared/sim.js';
 import { ASSET, loadImage, loadedImage, preload, manifestP, hasAsset } from './assets.js';
 import { audio } from './audio.js';
+import { drawCharacterModel } from './models.js';
 
 const TAU = Math.PI * 2;
 
@@ -88,7 +89,7 @@ export class Game {
   handle(m) {
     switch (m.t) {
       case 'state': this.onState(m); break;
-      case 'shot': audio.fire(); this.replayQ.push({ kind: 'shot', m }); this.pumpReplay(); break;
+      case 'shot': audio.fire(); this._firedAt = performance.now(); this.replayQ.push({ kind: 'shot', m }); this.pumpReplay(); break;
       case 'events': this.replayQ.push({ kind: 'events', m }); this.pumpReplay(); break;
       case 'yourTurn': this.onYourTurn(m); audio.turn(); break;
       case 'wind': this.wind = m.wind; this.drawWindArrow(); break;
@@ -922,6 +923,7 @@ export class Game {
   // ---------------------------------------------------- main loop
   loop(ts) {
     const dt = Math.min(0.05, (ts - (this._lastTs || ts)) / 1000);
+    this._dt = dt;
     this._lastTs = ts;
     this.update(dt);
     this.draw(ts / 1000, dt);
@@ -1227,23 +1229,27 @@ export class Game {
       c.drawImage(sprite, -w / 2, -h, w, h);
       c.restore();
     } else {
-      drawCharacterBody(c, ch, pal, face, z, time, p);
-    }
-
-    // aim barrel for current actor
-    if (p.pid === this.currentPid && !this.playing) {
-      const a = (p.pid === this.hooks.myId && this.myTurn) ? this.aimAngle : 0.6;
-      const aimDir = p.aimDir ?? p.facing ?? 1;
-      // world angle (y-down): right = -a, left = PI + a
-      const wa = aimDir === -1 ? Math.PI + a : -a;
-      c.save();
-      c.translate(aimDir * 14 * z, -30 * z);
-      c.rotate(wa);
-      c.fillStyle = '#14182B';
-      c.fillRect(0, -3 * z, 24 * z, 6 * z);
-      c.fillStyle = '#FFC53D';
-      c.fillRect(18 * z, -4 * z, 6 * z, 8 * z);
-      c.restore();
+      // Bead 08 — the animated mount model. Locomotion (gait) eases toward 1
+      // while the player's x changes and settles to 0 when it stops; the
+      // model's own weapon tracks the aim angle and recoils on fire; the
+      // grey rider placeholder sits on the documented mount point.
+      const lx = this._lx || (this._lx = {});
+      const prevX = lx[p.pid];
+      const moving = prevX !== undefined && Math.abs(p.x - prevX) > 0.01;
+      lx[p.pid] = p.x;
+      const gaitMap = this._gait || (this._gait = {});
+      const target = moving ? 1 : 0;
+      const cur = gaitMap[p.pid] ?? target;
+      gaitMap[p.pid] = cur + (target - cur) * Math.min(1, (this._dt || 0.016) * 6);
+      const isActor = p.pid === this.currentPid;
+      const aim = isActor ? this.aimAngle : 0.55;
+      const recoil = isActor ? Math.max(0, 1 - (performance.now() - (this._firedAt || -1e9)) / 400) : 0;
+      drawCharacterModel(c, ch, {
+        face, z, time,
+        gait: gaitMap[p.pid],
+        aim, recoil,
+        rider: window.__ckRider !== false,
+      });
     }
     c.restore();
 
@@ -1386,296 +1392,4 @@ function shade(hex, amt) {
   const n = parseInt(hex.slice(1), 16);
   const r = Math.max(0, Math.min(255, (n >> 16) + amt)), g = Math.max(0, Math.min(255, ((n >> 8) & 255) + amt)), b = Math.max(0, Math.min(255, (n & 255) + amt));
   return `#${(r << 16 | g << 8 | b).toString(16).padStart(6, '0')}`;
-}
-
-// ---------------------------------------------------- procedural characters
-function drawCharacterBody(c, ch, pal, face, z, time, p) {
-  c.lineJoin = 'round';
-  const O = pal.o;
-  const body = (pts, fill) => {
-    c.beginPath();
-    pts.forEach(([px, py], i) => i ? c.lineTo(px * z, py * z) : c.moveTo(px * z, py * z));
-    c.closePath();
-    c.fillStyle = fill; c.fill();
-    c.strokeStyle = O; c.lineWidth = 2.5 * z; c.stroke();
-  };
-  const circ = (x, y, r, fill) => { c.beginPath(); c.arc(x * z, y * z, r * z, 0, TAU); c.fillStyle = fill; c.fill(); c.strokeStyle = O; c.lineWidth = 2.5 * z; c.stroke(); };
-  const eye = (x, y, r = 2.2) => { circ(x * face, y, r, '#fff'); c.fillStyle = O; c.beginPath(); c.arc((x + 0.8) * face * z, y * z, r * 0.45 * z, 0, TAU); c.fill(); };
-
-  switch (ch.shape) {
-    case 'walker': { // Colonel Brickhaus: boxy steam walker
-      // legs
-      body([[-14, -14], [-8, -14], [-8, 0], [-14, 0]], pal.b);
-      body([[8, -14], [14, -14], [14, 0], [8, 0]], pal.b);
-      // hull
-      body([[-18, -40], [18, -40], [22, -14], [-22, -14]], pal.a);
-      // rivets
-      c.fillStyle = O;
-      for (const rx of [-14, -4, 6, 14]) { c.beginPath(); c.arc(rx * z, -18 * z, 1.4 * z, 0, TAU); c.fill(); }
-      // dome
-      circ(0, -46, 12, pal.d);
-      // colonel face in dome
-      circ(-2 * face, -46, 6, '#e8b88a');
-      eye(0, -47, 1.6);
-      // mustache
-      c.fillStyle = O; c.fillRect((-4 + (face === 1 ? 0 : -4)) * z, -43 * z, 8 * z, 2 * z);
-      // smokestack puff
-      c.fillStyle = 'rgba(200,200,200,.5)';
-      const puff = (time * 2) % 2;
-      c.beginPath(); c.arc((-16 + Math.sin(time) * 2) * z, (-52 - puff * 4) * z, (3 + puff) * z, 0, TAU); c.fill();
-      // red trim
-      c.fillStyle = pal.c; c.fillRect(-22 * z, -16 * z, 44 * z, 3 * z);
-      break;
-    }
-    case 'witch': { // Mirelle: floating prism witch
-      // robe
-      body([[-10, -36], [10, -36], [16, -2], [-16, -2]], pal.a);
-      c.fillStyle = pal.b; c.fillRect(-14 * z, -20 * z, 28 * z, 4 * z);
-      // head
-      circ(0, -44, 9, '#f2d4b8');
-      // hat
-      body([[-10, -48], [10, -48], [2 * face, -66]], pal.b);
-      circ(2 * face, -66, 2.5, pal.c);
-      eye(2, -44, 2);
-      // staff
-      c.strokeStyle = pal.c; c.lineWidth = 3 * z;
-      c.beginPath(); c.moveTo(12 * face * z, -30 * z); c.lineTo(16 * face * z, -58 * z); c.stroke();
-      circ(16 * face, -60, 4, pal.d + (Math.sin(time * 4) > 0 ? '' : 'cc'));
-      break;
-    }
-    case 'arachnid': { // Skitter Vex / Arachne
-      // legs x3 per side
-      c.strokeStyle = O; c.lineWidth = 2.5 * z;
-      for (const s of [-1, 1]) for (let i = 0; i < 3; i++) {
-        c.beginPath();
-        c.moveTo(s * 6 * z, -16 * z);
-        c.lineTo(s * (16 + i * 4) * z, (-10 + Math.sin(time * 6 + i) * 1.5) * z);
-        c.lineTo(s * (20 + i * 4) * z, 0);
-        c.stroke();
-      }
-      // body
-      body([[-18, -30], [14, -34], [20, -12], [-16, -10]], pal.a);
-      // armor plates
-      c.fillStyle = pal.c;
-      c.fillRect(-12 * z, -28 * z, 6 * z, 16 * z);
-      c.fillRect(0, -30 * z, 6 * z, 18 * z);
-      // head with eyes
-      circ(12 * face, -30, 7, pal.b);
-      eye(13 * face, -31, 2);
-      // drill tail (opposite side of cannon)
-      body([[-18 * face, -26], [-30 * face, -22], [-18 * face, -16]], pal.c);
-      // cannon on back
-      c.fillStyle = pal.o; c.fillRect((face === 1 ? -26 : 10) * z, -40 * z, 16 * z, 6 * z);
-      break;
-    }
-    case 'dino': { // Trixabelle
-      // legs
-      body([[-16, -12], [-8, -12], [-8, 0], [-16, 0]], pal.a);
-      body([[8, -12], [16, -12], [16, 0], [8, 0]], pal.a);
-      // body
-      body([[-20, -36], [12, -40], [22, -12], [-18, -10]], pal.a);
-      // belly
-      c.fillStyle = pal.d; c.beginPath(); c.ellipse(0, -16 * z, 14 * z, 7 * z, 0, 0, TAU); c.fill();
-      // frill
-      circ(14 * face, -40, 11, pal.b);
-      // head
-      circ(18 * face, -34, 8, pal.a);
-      eye(19 * face, -35, 2.4);
-      // horns
-      body([[16 * face, -44], [22 * face, -52], [20 * face, -42]], pal.c);
-      body([[24 * face, -40], [30 * face, -46], [26 * face, -36]], pal.c);
-      // cannons between horns
-      c.fillStyle = pal.d;
-      c.fillRect(14 * face * z, -46 * z, 10 * face * z * (face === 1 ? 1 : -1) + (face === 1 ? 0 : 0), 4 * z);
-      c.fillRect((face === 1 ? 14 : -24) * z, -46 * z, 10 * z, 4 * z);
-      // tail
-      body([[-20 * face, -28], [-30 * face, -20], [-18 * face, -16]], pal.a);
-      break;
-    }
-    case 'sasquatch': { // Timber
-      // legs
-      body([[-14, -14], [-6, -14], [-6, 0], [-14, 0]], pal.b);
-      body([[6, -14], [14, -14], [14, 0], [6, 0]], pal.b);
-      // furry body
-      body([[-18, -42], [18, -42], [22, -12], [-22, -12]], pal.b);
-      // fur tufts
-      c.fillStyle = shade(pal.b, -20);
-      for (let i = 0; i < 5; i++) { c.beginPath(); c.arc((-16 + i * 8) * z, -42 * z, 4 * z, Math.PI, 0); c.fill(); }
-      // flannel vest
-      c.fillStyle = pal.a; c.fillRect(-16 * z, -36 * z, 32 * z, 20 * z);
-      c.strokeStyle = shade(pal.a, -40); c.lineWidth = 1 * z;
-      for (let i = -12; i <= 12; i += 8) { c.beginPath(); c.moveTo(i * z, -36 * z); c.lineTo(i * z, -16 * z); c.stroke(); }
-      for (let j = -32; j <= -20; j += 8) { c.beginPath(); c.moveTo(-16 * z, j * z); c.lineTo(16 * z, j * z); c.stroke(); }
-      // head
-      circ(2 * face, -50, 9, pal.b);
-      eye(4 * face, -51, 2.2);
-      // missile pod on back
-      c.fillStyle = pal.c; c.fillRect((face === 1 ? -28 : 16) * z, -52 * z, 12 * z, 18 * z);
-      c.fillStyle = pal.d;
-      for (let i = 0; i < 3; i++) { c.beginPath(); c.arc((face === 1 ? -22 : 22) * z, (-48 + i * 6) * z, 2 * z, 0, TAU); c.fill(); }
-      break;
-    }
-    case 'aviator': { // Kestrel
-      // glider wings
-      body([[-26, -30], [26, -30], [18, -24], [-18, -24]], pal.c);
-      // body
-      body([[-10, -38], [10, -38], [12, -10], [-12, -10]], pal.a);
-      // scarf
-      c.fillStyle = pal.d;
-      c.beginPath(); c.moveTo(-6 * face * z, -36 * z);
-      c.quadraticCurveTo((-20 - Math.sin(time * 5) * 4) * face * z, -30 * z, (-26 - Math.sin(time * 5) * 6) * face * z, -22 * z);
-      c.lineWidth = 4 * z; c.strokeStyle = pal.d; c.stroke();
-      // head w/ goggles
-      circ(0, -46, 8, pal.b);
-      c.fillStyle = pal.o; c.fillRect(-8 * z, -50 * z, 16 * z, 5 * z);
-      circ(-3 * face, -47.5, 3, '#9adcf0'); circ(4 * face, -47.5, 3, '#9adcf0');
-      // boomerang on back
-      c.strokeStyle = pal.a; c.lineWidth = 3.5 * z;
-      c.beginPath(); c.arc((-16 * face) * z, -34 * z, 9 * z, -0.6, 1.8); c.stroke();
-      break;
-    }
-    case 'tinbot': { // Marlo
-      // round tin body
-      circ(0, -26, 17, pal.a);
-      c.fillStyle = pal.d; c.beginPath(); c.ellipse(0, -22 * z, 10 * z, 8 * z, 0, 0, TAU); c.fill();
-      // wind-up key
-      c.strokeStyle = pal.b; c.lineWidth = 3 * z;
-      const ka = time * 3;
-      c.beginPath(); c.moveTo((-18 * face) * z, -30 * z); c.lineTo((-26 * face) * z, -30 * z); c.stroke();
-      c.beginPath(); c.arc((-28 * face) * z, -30 * z, 5 * z, ka, ka + Math.PI); c.stroke();
-      // head
-      circ(2 * face, -50, 10, pal.d);
-      eye(4 * face, -52, 2.6); eye(9 * face, -52, 2.6);
-      // antenna
-      c.strokeStyle = pal.o; c.lineWidth = 2 * z;
-      c.beginPath(); c.moveTo(2 * face * z, -60 * z); c.lineTo(2 * face * z, -66 * z); c.stroke();
-      circ(2 * face, -68, 2.5, pal.c);
-      // little legs
-      body([[-10, -10], [-4, -10], [-4, 0], [-10, 0]], pal.c);
-      body([[4, -10], [10, -10], [10, 0], [4, 0]], pal.c);
-      break;
-    }
-    case 'coil': { // Voltaire
-      // spindly legs
-      c.strokeStyle = pal.c; c.lineWidth = 3 * z;
-      for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * 5 * z, -26 * z); c.lineTo(s * 12 * z, -12 * z); c.lineTo(s * 8 * z, 0); c.stroke(); }
-      // coil tower body
-      body([[-8, -52], [8, -52], [12, -26], [-12, -26]], pal.b);
-      c.strokeStyle = pal.c; c.lineWidth = 2 * z;
-      for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(-9 * z, (-30 - i * 6) * z); c.lineTo(9 * z, (-33 - i * 6) * z); c.stroke(); }
-      // prongs + arcs
-      c.strokeStyle = pal.a; c.lineWidth = 3 * z;
-      c.beginPath(); c.moveTo(-6 * z, -52 * z); c.lineTo(-8 * z, -64 * z); c.moveTo(6 * z, -52 * z); c.lineTo(8 * z, -64 * z); c.stroke();
-      if (Math.sin(time * 8) > 0.2) {
-        c.strokeStyle = pal.d; c.lineWidth = 1.5 * z;
-        c.beginPath(); c.moveTo(-8 * z, -64 * z);
-        c.lineTo((-2 + Math.random() * 4) * z, -60 * z);
-        c.lineTo((2 + Math.random() * 4) * z, -64 * z);
-        c.lineTo(8 * z, -64 * z); c.stroke();
-      }
-      // head
-      circ(0, -56, 6, pal.a);
-      eye(1 * face, -56, 2);
-      break;
-    }
-    case 'junkyard': { // Magna Juno
-      // hovering rig base
-      body([[-16, -12], [16, -12], [12, -4], [-12, -4]], pal.c);
-      c.fillStyle = pal.d;
-      c.beginPath(); c.arc(-8 * z, -2 * z, 3 * z, 0, TAU); c.arc(8 * z, -2 * z, 3 * z, 0, TAU); c.fill();
-      // torso
-      body([[-12, -38], [12, -38], [14, -12], [-14, -12]], pal.a);
-      // hazard stripe
-      c.fillStyle = pal.d; c.fillRect(-14 * z, -16 * z, 28 * z, 4 * z);
-      // magnet arms
-      c.strokeStyle = pal.b; c.lineWidth = 5 * z;
-      c.beginPath(); c.arc(16 * face * z, -30 * z, 8 * z, face === 1 ? -1.2 : 1.9, face === 1 ? 1.2 : 4.4); c.stroke();
-      // head
-      circ(0, -46, 8, pal.c);
-      eye(2 * face, -47, 2.2);
-      // goggle strap
-      c.strokeStyle = pal.o; c.lineWidth = 2 * z;
-      c.beginPath(); c.moveTo(-8 * z, -49 * z); c.lineTo(8 * z, -47 * z); c.stroke();
-      break;
-    }
-    case 'gunship': { // Ori
-      // ship hull
-      body([[-22, -26], [18, -30], [24, -16], [-18, -12]], pal.a);
-      c.fillStyle = pal.b; c.fillRect(-18 * z, -20 * z, 36 * z, 5 * z);
-      // cockpit
-      circ(8 * face, -28, 7, pal.c + 'aa');
-      eye(9 * face, -28, 2);
-      // neon accents
-      c.strokeStyle = pal.d; c.lineWidth = 2 * z;
-      c.beginPath(); c.moveTo(-20 * z, -14 * z); c.lineTo(20 * z, -18 * z); c.stroke();
-      // companion satellite
-      const sa = time * 1.5;
-      const stX = -20 * face + Math.cos(sa) * 6, stY = -52 + Math.sin(sa) * 4;
-      c.fillStyle = pal.c; c.fillRect((stX - 4) * z, (stY - 3) * z, 8 * z, 6 * z);
-      c.fillStyle = pal.b; c.fillRect((stX - 9) * z, (stY - 1) * z, 4 * z, 2 * z); c.fillRect((stX + 5) * z, (stY - 1) * z, 4 * z, 2 * z);
-      c.strokeStyle = pal.d; c.lineWidth = 1.5 * z;
-      c.beginPath(); c.moveTo(stX * z, stY * z); c.lineTo(0, -30 * z); c.stroke();
-      break;
-    }
-    case 'mammoth': { // Mo
-      // legs
-      body([[-16, -16], [-8, -16], [-8, 0], [-16, 0]], pal.b);
-      body([[8, -16], [16, -16], [16, 0], [8, 0]], pal.b);
-      // woolly body
-      body([[-20, -44], [16, -46], [22, -14], [-20, -12]], pal.a);
-      // fur skirt
-      c.fillStyle = shade(pal.a, -25);
-      for (let i = 0; i < 6; i++) { c.beginPath(); c.arc((-18 + i * 7) * z, -14 * z, 4.5 * z, 0, Math.PI); c.fill(); }
-      // harness
-      c.strokeStyle = pal.b; c.lineWidth = 3 * z;
-      c.beginPath(); c.moveTo(-16 * z, -36 * z); c.lineTo(10 * z, -22 * z); c.stroke();
-      // head
-      circ(16 * face, -40, 10, pal.a);
-      eye(18 * face, -42, 2.4);
-      // trunk cannon
-      c.strokeStyle = pal.c; c.lineWidth = 6 * z;
-      c.beginPath(); c.moveTo(22 * face * z, -36 * z);
-      c.quadraticCurveTo(30 * face * z, -30 * z, 28 * face * z, -20 * z); c.stroke();
-      c.fillStyle = pal.b; c.beginPath(); c.arc(28 * face * z, -18 * z, 4 * z, 0, TAU); c.fill();
-      // tusks
-      c.strokeStyle = pal.d; c.lineWidth = 3 * z;
-      c.beginPath(); c.moveTo(20 * face * z, -32 * z); c.quadraticCurveTo(26 * face * z, -26 * z, 24 * face * z, -22 * z); c.stroke();
-      // frost crystals
-      c.fillStyle = '#AEE6FF';
-      c.beginPath(); c.moveTo(-6 * z, -50 * z); c.lineTo(-3 * z, -44 * z); c.lineTo(-9 * z, -44 * z); c.closePath(); c.fill();
-      break;
-    }
-    case 'duchess': { // Arachne
-      // eight legs
-      c.strokeStyle = pal.b; c.lineWidth = 2.5 * z;
-      for (const s of [-1, 1]) for (let i = 0; i < 4; i++) {
-        c.beginPath();
-        c.moveTo(s * 5 * z, -24 * z);
-        c.quadraticCurveTo(s * (18 + i * 3) * z, (-34 + i * 6) * z, s * (14 + i * 5) * z, 0);
-        c.stroke();
-      }
-      // gown
-      body([[-10, -40], [10, -40], [18, -6], [-18, -6]], pal.a);
-      // lace trim
-      c.fillStyle = pal.c; c.fillRect(-18 * z, -10 * z, 36 * z, 3 * z);
-      // head with veil
-      circ(0, -48, 8, pal.c);
-      c.fillStyle = pal.b + '88';
-      c.beginPath(); c.arc(0, -50 * z, 10 * z, Math.PI, 0); c.fill();
-      eye(2 * face, -48, 2.2);
-      // tiara
-      c.fillStyle = pal.d;
-      body([[-5, -55], [5, -55], [0, -60]], pal.d);
-      // rear cannon (fires opposite body facing)
-      c.fillStyle = pal.o;
-      c.fillRect((face === 1 ? -30 : 12) * z, -36 * z, 18 * z, 7 * z);
-      c.fillStyle = pal.d;
-      c.fillRect((face === 1 ? -32 : 28) * z, -37 * z, 4 * z, 9 * z);
-      break;
-    }
-    default: {
-      circ(0, -26, 16, pal.a);
-      eye(3 * face, -28, 3);
-    }
-  }
 }

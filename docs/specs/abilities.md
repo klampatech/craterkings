@@ -342,3 +342,46 @@ icon + name + `×N` ammo and a working `×` remove; the lock button reads
 | Monolith Drop | Smashes columns |
 
 (the remaining items' `desc` live in `ITEM_BLURBS` and are attached to `ITEMS[*].desc` at load.)
+
+---
+
+## Model forms (bead 08) — every character is a unique animated mount
+
+Every character's 2D model is derived **from its own description** (tagline,
+passive, super-shot text in `shared/data.js`) — not from previous art. The
+renderer is `client/js/models.js` `drawCharacterModel(c, ch, o)`; `shared/data.js`
+carries the mount point per character:
+
+```js
+mount: { x, y, face, front: [part, ...] }
+//  x, y  seat anchor offset (model units, y negative = up)
+//  face  direction the rider faces relative to the machine's facing
+//  front parts drawn IN FRONT of the rider — the layer order is data
+```
+
+Animation is driven by game state, not a loop: `gait` eases toward 1 while the
+player's x changes and settles to 0 when it stops (locomotion animates while
+moving, settles idle); the model's weapon rotates with the aim angle
+(`o.aim`) and pulls back along its axis with a muzzle flash on fire
+(`o.recoil`). A grey rider placeholder sits on the mount point to prove it;
+real avatars ride this anchor in a later bead.
+
+| Character | Description lines that drove the form | Locomotion | Weapon |
+|---|---|---|---|
+| Colonel Brickhaus | "Heavy hands, heavy hitters. Slow and steady wins."; Hammerfall "three giant shells in a spread" | tracked pods: link chains crawl + drive wheels spin while moving | triple wide-mouthed mortar, elevates + recoils |
+| Mirelle Vance | "Safe starter… cracks other shields"; Prism Beam "precise laser" | hover bob (harder while moving) + spark trail | single focused emitter lens |
+| Skitter Vex | "Strikes from below. Nothing stays buried."; Undermine burrows | hexapod stride, feet lift | spinning drill bit, tracks aim |
+| Trix Hornsby | "Thick hide… hard to put down"; Triple Horn Volley "three shells" | four stubby legs stride | triple horn-cannon fan |
+| Timber Tallulah | "Wide spread. Long-range firepower."; Pod Salvo "nine missiles in a fan" | two legs stride | nine-tube pod rack |
+| Kestrel Dune | "Light frame. Fast, elusive."; Razor Return boomerang | hover skirt bob + wheel rolls | boomerang arm |
+| Marlo Tick | "Tinker's magnet"; Swarm Pop "shell bursts into three mine-bots" | little legs stride + wind-up key spins | wide launcher mouth |
+| Voltaire Okoro | "Capacitor. Electric hits fuel his shield."; Stormcall radial lightning | spindly legs stride | emitter fork + crackling arcs |
+| Magna Juno | "Polarity… shoves everything away"; Repulsor Blast | hover base + thruster pods flicker | horseshoe magnet arm |
+| Orbit-7 "Ori" | "Uplink. The satellite marks your targets."; Kill-Sat Beam | hull stabiliser glow while moving | cannon + orbiting companion sat |
+| Mammoth Mo | "Frostbite. Every hit makes them colder."; Glacier Burst | four thick legs stride + frost pulse | trunk cannon |
+| Dame Arachne | "Thor Charge… beam"; sky beam on impact point | eight-leg gait | crystal beam emitter, charges on recoil |
+
+Portraits and cards (`client/assets/gen/{portraits,cards}/*_ref_001.jpg`) are
+regenerated **from these models** (`test/model-sheet.mjs`) at the 420×250
+detail size; the contact sheet of all twelve (idle / aim / mid-recoil / rider
+proof) is `test/screenshots/v3/14-character-models.png`.
