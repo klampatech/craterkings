@@ -39,6 +39,18 @@ let roomIdc = 1;
 const queues = new Map();    // key `${mode}-${size}` -> [ws]
 const sockets = new Map();   // ws -> state
 
+// Bead 14 — the ITEM TERM: the sum of the carried items' `carry` tax, for every
+// item with ammo left. Charged EVERY turn, whether you use it or not (§5.4).
+function carryTax(p) {
+  let sum = 0;
+  for (const id of Object.keys(p.loadout || {})) {
+    const it = ITEMS[id];
+    if (!it || (p.loadout[id] || 0) <= 0) continue;
+    sum += it.carry ?? 0;
+  }
+  return sum;
+}
+
 function now() { return Date.now(); }
 function rnd() { return Math.random(); }
 
@@ -158,7 +170,7 @@ class Match {
       loadout: Array.isArray(p.loadout)
         ? Object.fromEntries(p.loadout.map(id => [id, ITEMS[id]?.ammo ?? 3]))
         : { ...(p.loadout || {}) },
-      ssUsedTurns: 0, ssReady: false, ownTurns: 0, actedThisRound: false,
+      ssUsedTurns: 0, ssReady: false, ssLock: 0, ownTurns: 0, actedThisRound: false,
       due: Math.floor(this.rnd() * 30), lives: room.mode === 'score' ? room.lives : 0,
       respawnIn: 0, dealt: 0, kills: 0, ringouts: 0,
     }));
@@ -237,6 +249,14 @@ class Match {
     }
     this.turnStart = now();
     actor.turnDelay = 0; actor.turnMoves = 0;
+    // Bead 14 §4.4 [REWRITE]: the Super Shot is open on the player's FIRST own
+    // turn and, once used, locked for FOUR of that player's OWN turns. CK used
+    // to gate it on `ownTurns >= 3` and then re-arm it every turn, so from
+    // turn 3 on it was effectively unlimited. `ssLock` counts own turns down.
+    actor.ssLock = Math.max(0, (actor.ssLock || 0) - 1);
+    actor.ssReady = actor.ssLock === 0;
+    // Bead 14 §5.4 [BINARY]: the item term — you pay for what you CARRY.
+    actor.turnDelay += carryTax(actor);
     this.timer = this.room.turnTime || TURN_TIME;
     this.broadcastState();
     this.startTimer();
@@ -271,8 +291,12 @@ class Match {
       if (!p) return;
       if (p.bot) { const bot = this.bots.get(p.pid); if (bot) bot.takeTurn(this, true); return; }
       // human timeout: auto-fire a weak shot
+      // Bead 14 §4.2/§9.6: a timeout is a PASS, not a free weak shot — you lose
+      // the turn AND pay the time penalty. Burning the whole 20 s window costs
+      // 20 x 10 = 200 delay, which is exactly the rewrite's documented 200
+      // timeout-pass hypothesis: the hypothesis and the time term agree.
       const fake = { ck: { slot: { id: p.pid } }, readyState: 1, send: () => {} };
-      this.handleAction(fake, { kind: 'shot', shot: 's1', angle: 0.7, power: 35 });
+      this.handleAction(fake, { kind: 'pass' });
     }, this.timer * 1000);
   }
   endRound() {
@@ -387,7 +411,8 @@ class Match {
           x: Math.round(q.x), y: Math.round(q.y), grounded: q.grounded, alive: q.alive,
           facing: q.facing, aimDir: q.aimDir ?? q.facing, stamina: CHARACTERS[q.char].stamina,
           lives: q.lives, beaconScore: q.beaconScore || 0,
-          ssReady: q.ssReady, due: q.due, loadout: q.loadout,
+          ssReady: q.ssReady, ssLock: q.ssLock || 0, due: q.due, loadout: q.loadout,
+          turnMoves: q.turnMoves || 0, stamina: CHARACTERS[q.char] ? CHARACTERS[q.char].stamina : null,
         })),
         turnOrder: this.players.filter(p => p.alive).sort((a, b) => a.due - b.due).map(p => ({ pid: p.pid, char: p.char, due: p.due })),
       });
@@ -428,7 +453,8 @@ class Match {
       runAction(ctx, me, { kind: 'move', dir: action.dir, steps });
       // Moving no longer changes where you face. You face first, then move —
       // otherwise a step would undo the turn you just made (CK-006).
-      me.turnDelay = (me.turnDelay || 0) + 30 * steps;
+      // Bead 14 §4.5 [BINARY]: movement has NO per-step delay term — stamina
+      // and the 10/s time-spent term are the only channels.
       me.turnMoves = (me.turnMoves || 0) + steps;
       this.broadcast({ t: 'events', events: ctx.events, replayOnly: true });
       this.broadcastState();
@@ -445,18 +471,23 @@ class Match {
       // past everyone else so beginTurn can never select them again.
       me.actedThisRound = true;
       const others = this.players.filter(p => p.alive && p !== me);
-      me.due = (others.length ? Math.max(...others.map(p => p.due)) : 0) + 1 + 10 * Math.min(30, timeSpent);
+      me.due = (others.length ? Math.max(...others.map(p => p.due)) : 0) + 1 + 10 * Math.min(30, timeSpent) + carryTax(me);
       this.broadcastState();
       this.beginTurn();
       return;
     }
 
     // validate offensive
-    if (action.kind === 'shot') {
-      if (action.shot === 'ss') {
-        if (!me.ssReady) return send(ws, { t: 'error', msg: 'Super Shot not ready' });
-        me.ssReady = false;
-      }
+    // The SS arrives as kind 'ss' (the client sends {t:'ss'}) OR as
+    // {t:'shot', shot:'ss'} — the old guard only tested the latter, so the
+    // Super Shot gate was DEAD on the wire: every SS was accepted, ready or not.
+    const isSS = action.kind === 'ss' || (action.kind === 'shot' && action.shot === 'ss');
+    if (isSS) {
+      if (!me.ssReady) return send(ws, { t: 'error', msg: 'Super Shot not ready' });
+      // Bead 14 §4.4: locked for FOUR of this player's own turns, available on
+      // the fifth. beginTurn() decrements once per own turn, so the counter
+      // starts at 5 and reaches 0 on the fifth.
+      me.ssReady = false; me.ssLock = 5;
     } else if (action.kind === 'item') {
       const it = ITEMS[action.item];
       if (!it) return send(ws, { t: 'error', msg: 'Unknown item' });
@@ -521,7 +552,6 @@ class Match {
       }
     }
     me.ownTurns++;
-    if (me.ownTurns >= 3 && !me.ssReady) me.ssReady = true;
     const delayTotal = (res.delay || 0) + (me.turnDelay || 0) + Math.round(10 * timeSpent);
     // GunBound-style delay accumulation: actor's next turn = this due + total delay cost
     me.due += delayTotal;

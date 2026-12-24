@@ -64,7 +64,7 @@ export class Game {
     this.wind = matchInfo.wind || 0;
     this.roundNum = 1;
     this.currentPid = null;
-    this.timer = 30;
+    this.timer = 20; // fallback only — the server sends turnTime (TURN_TIME = 20, bead 14)
     this.phase = 'play';
     this.turnOrder = [];
     this.myTurn = false;

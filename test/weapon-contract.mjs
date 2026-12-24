@@ -139,8 +139,9 @@ for (const [cid, c] of Object.entries(CHARACTERS)) {
   catch (e) { threw = e; }
   ok(!threw, `ss ${cid}: fires without throwing${threw ? ' — ' + threw.message : ''}`);
   if (threw) continue;
-  const expectDelay = 600 + CHARACTERS[cid].baseDelay;
-  ok(res && res.delay === expectDelay, `ss ${cid}: delay 600+base → got ${res && res.delay} (want ${expectDelay})`);
+  // Bead 14: the SS cost comes from the §5.3 shot-cost table (shotCost.ss).
+  const expectDelay = CHARACTERS[cid].shotCost.ss + CHARACTERS[cid].baseDelay;
+  ok(res && res.delay === expectDelay, `ss ${cid}: delay shotCost.ss(${CHARACTERS[cid].shotCost.ss})+base(${CHARACTERS[cid].baseDelay}) → got ${res && res.delay} (want ${expectDelay})`);
   const visible = ctx.events.length > 0;
   ok(visible, `ss ${cid}: produces events (${ctx.events.map(e => e.k).slice(0, 6).join(',')})`);
   const ssId = CHARACTERS[cid].ss.id;
