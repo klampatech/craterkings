@@ -33,12 +33,13 @@ stands (WS-only, client-only diff).
 
 ## Next task
 
-Bead 12 (`12-improvement-cycle-3.md`) is **IN PROGRESS** (PR #39 open, NOT
-merged): five cycle-3 tells implemented and stub-proven — charge halo,
-shield-break shards, ringout flash, frost crystals, burn flames
-(`client/js/game.js drawTells`), sheet `test/screenshots/v3/18-cycle3-tells.png`
-read with my own eyes, `test/cycle3.mjs`. Remaining: run the browser suites
-(smoke / playtest / playthrough-ws) green, merge #39, write bead 13.
+Bead 12 is **DONE** (PR #39 merged `900ec5a`): five cycle-3 tells
+(charge halo, shield-break shards, ringout flash, frost crystals, burn
+flames) implemented and proven; all suites green. Bead 13
+(`13-improvement-cycle-4.md`, queue + docs/queue) is next: cycle 4 —
+five more player-noticeable tells (respawn beacon, wind-gust pulse,
+low-HP pulse, super-ready pulse, crate-variant tint), suites green,
+PR + merge, bead 14 written.
 
 ---
 
