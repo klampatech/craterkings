@@ -1162,12 +1162,16 @@ CK_URL=http://localhost:3702 node test/ui-ids.mjs
 `node test/abilities.mjs` crashes on every run this session (`Cannot read properties of null (reading 'W')` / earlier `gravity`) inside the WS `yourTurn` handler's `solveAim` — the harness never logs `matchStart`, so `terr` is null when `solveAim` runs. Suite was 16/16 in prior sessions, so this is a regression in the harness/server handshake (message ordering or payload shape), not in game logic. Fix: pin the harness to the server's actual `matchStart`/`yourTurn` ordering and payload (assert the shape in the test), re-run to 16/16, then merge PR #49. Do not weaken the checks.
 
 
-## CK-029 — perfect-shot assumes one global power curve; bead 12 makes the ceiling per-character
+## CK-029 — perfect-shot assumes one global power curve; bead 12 makes the ceiling per-character — RESOLVED
 
 `test/perfect-shot.mjs` fires at a fixed target with the old global `powerToSpeed` curve (max 920 px/s for everyone). Bead 12 (GunBound aiming model) makes max speed proportional to `forceMax` (Boomer 35 → ~716 px/s, JD 50 → ~1022), so low-forceMax characters can no longer reach the fixed target and the suite reports miss. The miss is CORRECT under the new model (per-character ceiling is the point). Fix: adapt the suite to the new model — assert landing for characters whose ceiling covers the target and assert the ceiling spread (Boomer < JD) — do NOT weaken it to always-pass. Then merge PR #57.
 
+**Resolved (bead 12, PR #58 merged `22aa441`):** the suite was adapted to the per-char ceiling model and passes 24/24; bead 13 re-verified it green against the new gravity (`CK_URL=ws://localhost:3801 node test/perfect-shot.mjs` → ✅ 24/24).
 
-## CK-030 — gravity retune (bead 13) broke fixed-aim suites; solver re-solve pending
+
+## CK-030 — gravity retune (bead 13) broke fixed-aim suites; solver re-solve pending — RESOLVED
 
 Bead 13 makes projectile gravity per-character (359.4/375/390.6 px/s²) and folds terrain slope into the launch angle. `test/facing.mjs` and `test/perfect-shot.mjs` fire at FIXED angles/powers tuned to the old global GRAV=300, so they now miss. The fix is to re-solve those suites against the new gravity (sweep with the new preview), NOT to restore old gravity. Until then bead 13 cannot merge (merge gate). PR #60 open unmerged.
+
+**Resolved (bead 13):** the suites were re-solved against the new preview — `test/facing.mjs` ✅, `test/perfect-shot.mjs` ✅ 24/24, and `test/playtest.js`'s `solveAim()` updated to the new `previewTrajectory(t, wind, world, x, y, aim, power, {ch, facing, shot, forceMax})` signature (it was solving against the old global GRAV=300 physics and missing). New `test/ballistics.mjs` covers all 12 characters: per-char gravity closed-form range, slope fold (mirrored for facing -1), preview == real boom bit-identical at the integer degree, all 12 live shots match. Bead 13 merged (see scorecard).
 

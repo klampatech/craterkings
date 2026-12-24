@@ -477,7 +477,12 @@ export function previewTrajectory(t, wind, world, x, y, aim, power, opts = {}) {
     vx += wind * WIND_ACCEL * dt; vy += grav * dt;
     px += vx * dt; py += vy * dt;
     if (i % 2 === 0) pts.push(px, py);
-    if (solidAt(t, px, py) || px < -50 || px > t.W + 50 || py > t.H + 50) break;
+    if (solidAt(t, px, py) || px < -50 || px > t.W + 50 || py > t.H + 50) {
+      // Bead 13: record the EXACT impact point — the server's stepProj uses the
+      // same DT integrator, so this is where the real shot lands.
+      if (pts[pts.length - 2] !== px || pts[pts.length - 1] !== py) pts.push(px, py);
+      break;
+    }
   }
   return pts;
 }
@@ -534,7 +539,7 @@ export function runAction(ctx, pl, action) {
     return makeProj(Object.assign({
       x: originX, y: originY,
       vx: Math.cos(wa) * sp, vy: Math.sin(wa) * sp,
-      g: (CHARACTERS[pl.char] && CHARACTERS[pl.char].gravity ? CHARACTERS[pl.char].gravity : GRAV) * ctx.world.gravity,
+      g: (CHARACTERS[pl.char] && CHARACTERS[pl.char].gravity ? CHARACTERS[pl.char].gravity : GRAV) * ctx.world.gravity * (ctx.world.wind === 'updraft' ? 0.9 : 1),
     }, opts));
   };
 
