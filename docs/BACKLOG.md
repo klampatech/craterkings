@@ -1011,6 +1011,36 @@ Five improvements, each traceable to a GunBound/Worms quality:
 
 ---
 
+### CK-019 · Perfect-shot proof — every character, both facings ✅ Verified
+
+**Type** test · **Priority** P1 · **Size** S · **Source** bead 02
+
+`test/perfect-shot.mjs` — solvability proof: for each of the twelve characters
+and both facings, sweep the bot's grid (`previewTrajectory`, angle 0.15–1.45
+step 0.06, power 30–100 step 3), keep the closest pair, fire it through
+`runAction` and assert real damage. Deterministic (fixed world/seed/spawns).
+
+#### Acceptance
+
+- [x] `test/perfect-shot.mjs` exists, deterministic, one line per character per facing.
+      - Evidence: identical `✅ PERFECT SHOTS OK — 24/24 landed damage` on two consecutive runs.
+- [x] All twelve characters pass facing right AND left — 24 solved shots, real damage.
+      - Evidence: 24/24 landed damage (two runs identical).
+- [x] Not a vacuous pass: on the pre-fix (CK-006) build it fails loudly; on current main it
+      asserts damage per character/facing.
+      - Evidence: current-main output 24/24 recorded in the bead-02 scorecard; the CK-006
+        regression (shot left with `ch.aimDir`) is caught by `test/facing.mjs` + the left-facing
+        rows here.
+- [x] CK-002 closed (PR #4 addressed-turn notification): `test/turn-notify.mjs` ✅.
+- [x] CK-003 flow proof: `test/flow-audit.mjs` ✅ (setName→practice→select→yourTurn/shot).
+- [x] CK-005 closed: Thor Charge per-player (`pl.thorCharge`, cap 5), no shared-const write.
+- [x] e2e flake bounded + documented: 3-run pattern (timeout / pass+cap / timeout) recorded;
+      AGENTS.md known-broken table matches truth.
+- [x] Scratch probes no longer aim from `ch.aimDir` (`test/tmp/boomcap.mjs`,
+      `visualcap.mjs` now use `me.aimDir`).
+
+---
+
 ## Open decisions — Kyle's call
 
 These change the implementation, so they are asked here rather than guessed.
