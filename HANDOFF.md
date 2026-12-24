@@ -33,16 +33,13 @@ stands (WS-only, client-only diff).
 
 ## Next task
 
-Bead 12 (gunbound-aiming-model) is **IN PROGRESS** (PR #58 open, NOT merged):
-per-char angle clamp + true-angle band + per-char forceMax ceiling implemented
-(`shared/data.js` AIM_TABLE, `shared/sim.js` clampAimDeg/bandMult/powerToSpeed
-forceMax + SHOTS-as-source, `server/ai.js` preview opts, client dial arcs);
-`test/aiming-model.mjs` green (12 chars × 3 shots). **`test/perfect-shot.mjs`
-is red** — it assumes the old global power curve; under the new per-character
-ceiling low-forceMax chars can't reach the fixed target (CK-029 filed).
-Next: adapt perfect-shot to the new model (assert landing within ceiling +
-assert the Boomer<JD spread), re-run all suites green, then merge #58 and
-write bead 13. Do not merge over red.
+Bead 12 is **DONE** (PR #58 merged `22aa441`): GunBound aiming model landed
+(per-char/per-shot angle clamp, true-angle band ×0.6 outside, per-char
+forceMax power ceiling with P floor 1, SHOTS as single source, dial arcs,
+bot preview aligned); perfect-shot adapted (CK-029) and green; all suites
+green/bounded. Bead 13 (`13-gunbound-ballistics.md`, queue + docs/queue) is
+next: first incomplete in supervisor order — do that bead, then merge and
+write bead 14.
 
 ---
 
