@@ -619,3 +619,7 @@ body.reduce-motion * { animation: none !important; transition: none !important; 
 /* Bead 16 — cycle-7 HUD tell: match-point pulse */
 .low { animation: ckLow 1s ease-in-out infinite; }
 @keyframes ckLow { 0%, 100% { outline-color: transparent; } 50% { outline-color: #ff5d5d; } }
+
+/* Bead 17 — cycle-8 HUD tell: match-point pulse */
+.low { animation: ckLow 1s ease-in-out infinite; }
+@keyframes ckLow { 0%, 100% { outline-color: transparent; } 50% { outline-color: #ff5d5d; } }
