@@ -33,13 +33,12 @@ stands (WS-only, client-only diff).
 
 ## Next task
 
-Bead 12 is **DONE** (PR #39 merged `900ec5a`): five cycle-3 tells
-(charge halo, shield-break shards, ringout flash, frost crystals, burn
-flames) implemented and proven; all suites green. Bead 13
-(`13-improvement-cycle-4.md`, queue + docs/queue) is next: cycle 4 —
-five more player-noticeable tells (respawn beacon, wind-gust pulse,
-low-HP pulse, super-ready pulse, crate-variant tint), suites green,
-PR + merge, bead 14 written.
+Bead 13 is **DONE** (PR #41 merged `609ab64`): five cycle-4 tells
+(respawn beacon, low-HP pulse, wind-gust pulse, super-ready pulse,
+crate-variant tint) implemented and proven; all suites green. Bead 14
+(`14-improvement-cycle-5.md`, queue + docs/queue) is next: cycle 5 —
+play first, pick five player-noticeable improvements, prove each,
+suites green, PR + merge, bead 15 written.
 
 ---
 
