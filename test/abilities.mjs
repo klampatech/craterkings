@@ -29,27 +29,43 @@ function makeCtx(shooterChar, targetChars) {
   return { ctx, shooter: players[0], targets: players.slice(1) };
 }
 const all = (ctx, k) => ctx.events.filter(e => e.k === k);
-const landX = (c, x, y, a, pw) => { const pts = previewTrajectory(c.t, c.wind, c.world, x, y, a, pw); return pts.length >= 2 ? pts[pts.length - 2] : null; };
-// CK-027 — deterministic aim: binary-search power onto a target landing x
-const solveAim = (c, tx) => {
-  for (const a of [-20, -35, -50]) {
-    const ang = a * Math.PI / 180;
-    const f = (p) => landX(c, c.players[0].x, c.players[0].y, ang, p);
-    const lo = f(30), hi = f(100);
-    if (lo === null || hi === null) continue;
-    if (tx < Math.min(lo, hi) || tx > Math.max(lo, hi)) continue;
+// Bead 13/13z: previewTrajectory now takes AIM-SPACE radians + opts
+// {ch, facing, shot, forceMax} — per-char gravity, per-char clamp, slope fold.
+// A solver without those opts solves against the OLD global GRAV=300 physics
+// and aims at a point the shot cannot reach (CK-030/13z). Aim is an INTEGER
+// degree, exactly what runAction stores.
+const landX = (c, ox, oy, degRad, pw, opts) => { const pts = previewTrajectory(c.t, c.wind, c.world, ox, oy, degRad, pw, opts); return pts.length >= 2 ? pts[pts.length - 2] : null; };
+const optsOf = (c, shot) => { const p = c.players[0]; const ch = CHARACTERS[p.char]; return { ch, facing: p.aimDir ?? 1, shot, forceMax: ch.forceMax }; };
+const bandOf = (ch, shot) => { const b = ch.aim ? ch.aim[shot] : null; return b ? b : [5, 85]; };
+// CK-027/13z — deterministic aim: integer degrees, binary-search power onto a
+// target landing x, with the SAME physics runAction fires with.
+const solveAim = (c, tx, shot) => {
+  const p = c.players[0];
+  const ch = CHARACTERS[p.char];
+  const opts = optsOf(c, shot);
+  const [lo, hi] = bandOf(ch, shot);
+  const ox = p.x + (p.aimDir ?? 1) * 26, oy = p.y - 34;
+  for (let deg = lo; deg <= hi; deg++) {
+    const f = (pw) => landX(c, ox, oy, deg * Math.PI / 180, pw, opts);
+    const a = f(30), b = f(100);
+    if (a === null || b === null) continue;
+    if (tx < Math.min(a, b) || tx > Math.max(a, b)) continue;
     let l = 30, h = 100;
     for (let i = 0; i < 24; i++) { const m = (l + h) / 2; const v = f(m); if (v === null) break; if (v < tx) l = m; else h = m; }
-    return { angle: ang, power: (l + h) / 2 };
+    return { angle: deg * Math.PI / 180, power: (l + h) / 2 };
   }
   return null;
 };
 // find an (angle, power) whose landing x satisfies pred
-const findAim = (c, pred) => {
-  const x = c.players[0].x, y = c.players[0].y;
-  for (let a = -85; a <= -5; a += 5) for (let p = 30; p <= 100; p += 5) {
-    const lx = landX(c, x, y, a * Math.PI / 180, p);
-    if (lx !== null && pred(lx, c)) return { angle: a * Math.PI / 180, power: p };
+const findAim = (c, pred, shot) => {
+  const p = c.players[0];
+  const ch = CHARACTERS[p.char];
+  const opts = optsOf(c, shot);
+  const [lo, hi] = bandOf(ch, shot);
+  const ox = p.x + (p.aimDir ?? 1) * 26, oy = p.y - 34;
+  for (let deg = lo; deg <= hi; deg++) for (let pw = 30; pw <= 100; pw += 5) {
+    const lx = landX(c, ox, oy, deg * Math.PI / 180, pw, opts);
+    if (lx !== null && pred(lx, c)) return { angle: deg * Math.PI / 180, power: pw };
   }
   return null;
 };
@@ -58,13 +74,13 @@ log('=== Timber · Wide Spread ===');
 {
   const { ctx, shooter } = makeCtx('timber', ['marlo']);
   // CK-027: deterministic aim — lands >600 px away in-step (impact -> fragments)
-  const aim = solveAim(ctx, Math.min(shooter.x + 700, ctx.t.W - 60)) || { angle: -20 * Math.PI / 180, power: 60 };
+  const aim = solveAim(ctx, Math.min(shooter.x + 700, ctx.t.W - 60), 'ss') || { angle: 23 * Math.PI / 180, power: 60 };
   runAction(ctx, shooter, { kind: 'ss', angle: aim.angle, power: aim.power });
   ok(all(ctx, 'boom').length === 9, `timber: podSalvo shells each boom (9) — got ${all(ctx, 'boom').length}`);
 }
 {
   const { ctx, shooter } = makeCtx('mo', ['marlo']);
-  const aimM = solveAim(ctx, shooter.x + 300) || { angle: -20 * Math.PI / 180, power: 60 };
+  const aimM = solveAim(ctx, shooter.x + 300, 's1') || { angle: 20 * Math.PI / 180, power: 60 };
   runAction(ctx, shooter, { kind: 'shot', shot: 's1', angle: aimM.angle, power: aimM.power });
   ok(all(ctx, 'boom').length === 1, `mo (no spread): single boom — got ${all(ctx, 'boom').length}`);
 }
@@ -84,23 +100,48 @@ log("=== Marlo · Tinker's Magnet ===");
 log('=== Juno · Polarity (+20% kb near ledges) ===');
 {
   const t = genTerrain('verdant', 991, 1);
-  let ledgeX = null, flatX = null;
-  for (let x = 60; x < t.W - 160 && ledgeX === null; x += 20) if (Math.abs(surfaceY(t, x + 120) - surfaceY(t, x)) > 40) ledgeX = x;
-  for (let x = 60; x < t.W - 160 && flatX === null; x += 20) if (Math.abs(surfaceY(t, x + 120) - surfaceY(t, x)) <= 40 && Math.abs(surfaceY(t, x - 120) - surfaceY(t, x)) <= 40) flatX = x;
-  ok(ledgeX !== null && flatX !== null, 'found ledge + flat impact points');
-  if (ledgeX !== null && flatX !== null) {
-    const { ctx: c1, shooter: s1 } = makeCtx('juno', ['mo']);
-    c1.targets[0].x = ledgeX; c1.targets[0].y = surfaceY(t, ledgeX);
-    const a1 = solveAim(c1, ledgeX);
-    if (a1) runAction(c1, s1, { kind: 'shot', shot: 's1', angle: a1.angle, power: a1.power });
-    const vNear = Math.abs(c1.targets[0].vx);
-    const { ctx: c2, shooter: s2 } = makeCtx('juno', ['mo']);
-    c2.targets[0].x = flatX; c2.targets[0].y = surfaceY(t, flatX);
-    const a2 = solveAim(c2, flatX);
-    if (a2) runAction(c2, s2, { kind: 'shot', shot: 's1', angle: a2.angle, power: a2.power });
-    const vFar = Math.abs(c2.targets[0].vx);
-    ok(vNear > 0 && vNear > vFar, `polarity: kb near ledge (${vNear.toFixed(0)}) > away (${vFar.toFixed(0)})`);
+  // CK-031 (bead 13z): two booms on the SAME terrain at the SAME angle — one
+  // 120 px from a ledge step, one on flat ground. Everything else (gravity,
+  // aim band, power, falloff, target hp) is identical, so the only
+  // difference is Polarity's 1.2x. kb is measured as the resulting velocity
+  // magnitude: under the new solver the boom lands exactly on the target,
+  // so dx = 0 and vx is 0 by construction — vx compared 0 > 0 and hid the
+  // regression.
+  const edgeAt = (x) => Math.abs(surfaceY(t, x + 120) - surfaceY(t, x)) > 40 || Math.abs(surfaceY(t, x - 120) - surfaceY(t, x)) > 40;
+  const fire = (x) => {
+    const { ctx, shooter } = makeCtx('juno', ['mo']);
+    const g = ctx.targets[0]; g.x = x; g.y = surfaceY(t, x);
+    const aim = solveAim(ctx, x, 's1');
+    if (!aim) return null;
+    runAction(ctx, shooter, { kind: 'shot', shot: 's1', angle: aim.angle, power: aim.power });
+    const boom = ctx.events.find(e => e.k === 'boom');
+    const kb = ctx.events.find(e => e.k === 'kb');
+    // the solver must agree with the sim on where the shot lands
+    ok(boom !== undefined && Math.abs(boom.x - x) < 2, `juno: boom lands where the solver aimed (x=${x}, boom=${boom ? boom.x.toFixed(1) : 'no boom'})`);
+    return kb ? Math.hypot(kb.vx, kb.vy) : 0;
+  };
+  let vNear = null, vFar = null;
+  for (let x = 200; x < t.W - 160 && (vNear === null || vFar === null); x += 10) {
+    if (vNear === null && edgeAt(x)) vNear = fire(x);
+    if (vFar === null && !edgeAt(x)) vFar = fire(x);
   }
+  ok(vNear !== null && vFar !== null, 'polarity: found one ledge impact and one flat-ground impact');
+  ok(vNear > vFar, `polarity: kb near ledge (${(vNear || 0).toFixed(0)}) > away (${(vFar || 0).toFixed(0)})`);
+  // and the ability is still gated on the ledge — Mo (no Polarity) at the
+  // ledge impact gets strictly less, so the 20% is Juno's, not the engine's.
+  const moNear = (() => {
+    for (let x = 200; x < t.W - 160; x += 10) if (edgeAt(x)) {
+      const { ctx, shooter } = makeCtx('mo', ['mo']);
+      const g = ctx.targets[0]; g.x = x; g.y = surfaceY(t, x);
+      const aim = solveAim(ctx, x, 's1');
+      if (!aim) continue;
+      runAction(ctx, shooter, { kind: 'shot', shot: 's1', angle: aim.angle, power: aim.power });
+      const kb = ctx.events.find(e => e.k === 'kb');
+      return kb ? Math.hypot(kb.vx, kb.vy) : 0;
+    }
+    return null;
+  })();
+  ok(moNear !== null && moNear < vNear, `polarity: Mo (no Polarity) at the ledge impact gets less kb (${(moNear || 0).toFixed(0)} < ${(vNear || 0).toFixed(0)})`);
 }
 
 log('=== Skitter · Tunnel Sense ===');
@@ -124,7 +165,7 @@ log('=== Thor Charge: stacks scale the beam, no leak between matches ===');
 {
   const { ctx, shooter } = makeCtx('arachne', ['mo']);
   const t = ctx.targets[0];
-  const lx = landX(ctx, shooter.x, shooter.y, -30 * Math.PI / 180, 45);
+  const lx = landX(ctx, shooter.x + (shooter.aimDir ?? 1) * 26, shooter.y - 34, -30 * Math.PI / 180, 45, optsOf(ctx, 's1'));
   ok(lx !== null, 'arachne: fixed aim computes a landing x');
   // point-blank horizontal shot: projectile enters the hit window on its first step
   t.x = shooter.x + 20; t.y = shooter.y;
@@ -163,7 +204,7 @@ log('=== Thor Charge / Uplink (WS: after-turn trigger, no leak) ===');
       if (m.t === 'matchStart') { if (process.env.AB_DBG) console.log('MS', JSON.stringify(m).slice(0, 300)); const w = m.match || m; terr = genTerrain(w.worldId || 'verdant', w.seed, w.size); worldId = w.worldId || 'verdant'; }
       if (m.t === 'yourTurn' && started && st) {
         const me = st.players.find(p => !p.bot), bot = st.players.find(p => p.bot);
-        const a = me && bot && terr ? solveAim({ t: terr, wind: st.wind, world: WORLDS[worldId] || WORLDS.verdant, players: [{ x: me.x, y: me.y, aimDir: me.aimDir }] }, bot.x) : null;
+        const a = me && bot && terr ? solveAim({ t: terr, wind: st.wind, world: WORLDS[worldId] || WORLDS.verdant, players: [{ x: me.x, y: me.y, aimDir: me.aimDir, char: 'arachne' }] }, bot.x, 's1') : null;
         ws.send(JSON.stringify({ t: 'shot', shot: 's1', angle: a ? a.angle : 0.6, power: a ? a.power : 70 }));
         if (process.env.AB_DBG) console.log('DBG thor', JSON.stringify(a), 'me', me && me.x, me && me.y, 'bot', bot && bot.x, bot && bot.y);
       }

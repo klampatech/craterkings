@@ -254,6 +254,11 @@ function explode(ctx, x, y, o) {
   // o: {dmg, type, radius, kb, force, isSS, srcPid, noTerrain}
   const { t, players, events, craterLog } = ctx;
   const r = o.radius || 60;
+  // Bead 13z (CK-031): the ledge test must read the ground the shot LANDED on.
+  // It used to be evaluated after carveCircle, so the boom's own column was
+  // always a step (>40 px) — Polarity was permanently on for EVERY boom, and
+  // the test could not tell a ledge shot from a flat-ground one.
+  const edge = Math.abs(surfaceY(t, x + 120) - surfaceY(t, x)) > 40 || Math.abs(surfaceY(t, x - 120) - surfaceY(t, x)) > 40;
   if (!o.noTerrain) {
     const ops = carveCircle(t, x, y, r * 0.62, { force: o.penetrate || o.type === 'impact', ellipse: o.column ? 1.2 : 0 });
     for (const c of ops) craterLog.push(c);
@@ -281,7 +286,6 @@ function explode(ctx, x, y, o) {
       let kb = (o.kb !== undefined ? o.kb : dmg * 2.2) * falloff;
       // Juno · Polarity: shots landing within 120 px of a ledge edge deal +20% knockback.
       const shooter = players.find(q => q.pid === o.srcPid);
-      const edge = Math.abs(surfaceY(t, x + 120) - surfaceY(t, x)) > 40 || Math.abs(surfaceY(t, x - 120) - surfaceY(t, x)) > 40;
       if (shooter && shooter.char === 'juno' && edge) kb *= 1.2;
       const ch = CHARACTERS[p.char];
       if (ch.knockbackResist && kb < ch.knockbackResist) kb = 0;
@@ -955,8 +959,10 @@ function resolveFuse(ctx, pl, it, px, py) {
 
 function walkEntities(ctx, walkers, it) {
   const { t, events, players } = ctx;
-  const grav = GRAV * world_grav(ctx);
   for (const w of walkers) {
+    // Bead 13: the walker's gravity comes from its OWNER's character.
+    const owner = players.find(q => q.pid === w.owner);
+    const grav = ((owner && CHARACTERS[owner.char] && CHARACTERS[owner.char].gravity) ? CHARACTERS[owner.char].gravity : GRAV) * ctx.world.gravity;
     let steps = 0;
     const frames = [];
     while (steps < 600) {

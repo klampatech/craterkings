@@ -57,19 +57,25 @@ function loadoutFor(charId, n = 6) {
 // angle is local, and previewTrajectory takes the mirrored world angle.
 function aimAt(terrain, wind, worldId, me, foe) {
   const ch = CHARACTERS[me.char];
-  const ox = me.x + ch.aimDir * 26, oy = me.y - 34;
-  const toWorld = (a) => (ch.aimDir === 1 ? -a : Math.PI + a);
+  // Bead 13z (CK-031): previewTrajectory takes AIM-SPACE radians + opts
+  // {ch, facing, shot, forceMax} (per-char gravity, per-char clamp, slope
+  // fold). The old code passed the MIRRORED world angle with no opts and read
+  // ch.aimDir — CK-006 says the shot follows the PLAYER.
+  const dir = me.aimDir ?? ch.aimDir ?? 1;
+  const ox = me.x + dir * 26, oy = me.y - 34;
+  const opts = { ch, facing: dir, shot: 's1', forceMax: ch.forceMax };
+  const band = ch.aim ? ch.aim.s1 : [5, 85];
   let best = { angle: 0.7, power: 65, d: 1e9 };
-  for (let ang = 0.15; ang <= 1.45; ang += 0.06) {
-    const wa = toWorld(ang);
+  for (let deg = band[0]; deg <= band[1]; deg++) {
+    const rad = deg * Math.PI / 180;
     for (let p = 30; p <= 100; p += 3) {
-      const pts = previewTrajectory(terrain, wind, WORLDS[worldId], ox, oy, wa, p);
+      const pts = previewTrajectory(terrain, wind, WORLDS[worldId], ox, oy, rad, p, opts);
       let d = 1e9;
       for (let i = 0; i < pts.length; i += 2) {
         const dd = Math.hypot(pts[i] - foe.x, pts[i + 1] - (foe.y - 20));
         if (dd < d) d = dd;
       }
-      if (d < best.d) best = { angle: ang, power: p, d };
+      if (d < best.d) best = { angle: rad, power: p, d };
     }
   }
   return { angle: best.angle, power: best.power, closest: best.d };
