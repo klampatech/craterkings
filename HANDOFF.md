@@ -503,7 +503,8 @@ Proves every character can land damage on both facings — the CK-006 regression
 
 ## Next task
 
-- **Bead 08 — character models** (`~/.hermes/state/craterkings/queue/
+- **Bead 08 — character models** (not started; context exhausted at close of
+  07) (`~/.hermes/state/craterkings/queue/
   08-character-models.md`). Read the brief and do only that bead, one bead at
   a time, do not stop and wait. Bead 07 is merged (matrix 0 failures; CK-021
   turn-flow stall filed as the live defect — fix it when you touch turn flow). (`~/.hermes/state/craterkings/queue/
