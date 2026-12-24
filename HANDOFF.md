@@ -5,6 +5,42 @@
 
 ---
 
+## Work done — bead 08: unique animated 2D models, rideable mounts
+
+Branch `feat/craterkings-agent-2` off `origin/main` @ 1e38394 (PR #29 merged).
+
+- **`client/js/models.js`** (new): `drawCharacterModel()` — one unique
+  animated model per character, form derived from each character's own
+  description (tagline / passive / super-shot text), palette kept as the
+  colour contract. Locomotion animates while moving (`gait` eases from the
+  player's x-delta, settles idle); the weapon rotates with the aim angle and
+  recoils + muzzle-flashes on fire. Every model has a visible unobstructed
+  seat and a grey rider placeholder proves it.
+- **`shared/data.js`**: per-character `mount: { x, y, face, front }` — seat
+  anchor offset, rider facing, and the parts drawn in front of the rider
+  (layer order is data). Old `drawCharacterBody` silhouettes removed from
+  `client/js/game.js`; `drawPlayer` now calls the model with gait/aim/recoil
+  and the generic aim barrel is gone (the model's own weapon tracks the aim).
+- **Portraits + cards regenerated from the models** (`test/model-sheet.mjs`
+  writes `client/assets/gen/{portraits,cards}/*_ref_001.jpg` at 420×250).
+- **Contact sheet**: `test/screenshots/v3/14-character-models.png` — twelve
+  rows, each idle / aim 35° / mid-recoil / rider proof; read with my own eyes.
+- **Suites**: fuzz ✅ 5184 · gameplay ✅ · interactions ✅ · razor-blast ✅ ·
+  facing ✅ (CK_URL ws://localhost:3801; live :3702 is down, not mine to fix) ·
+  smoke ✅ zero page errors · playtest ✅ · e2e 4 completed runs: TEST 1
+  always reaches GAME OVER, TEST 2 always hits the action cap — the documented
+  known flakes; diff is renderer-only, server code untouched.
+- **Docs**: `docs/specs/abilities.md` gains the bead-08 model-form table.
+
+## Next task
+
+Bead 09 (`09-shot-visuals.md`) — the next incomplete scorecard in
+`~/.hermes/state/craterkings/queue/`. If it is closed, write the next bead.
+CK-021 (turn-flow stall on colonel/mirelle combo sequences) is filed in
+`docs/BACKLOG.md` and is the standing suspect for the e2e TEST 2 cap.
+
+---
+
 ## Work done — bead 07 (WIP): exhaustive play-test matrix + stall finding
 
 Branch `feat/craterkings-agent-2` off `origin/main` @ 842edee (PR #28).

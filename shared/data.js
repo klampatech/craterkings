@@ -19,6 +19,9 @@ export const CHARACTERS = {
     passive: 'Heavy Hands: items add +40 delay; explosions x0.9 (Mech).',
     ss: { id: 'hammerfall', name: 'Hammerfall Salvo', delay: 600, desc: 'Three giant shells in a spread, wide craters.' },
     shape: 'walker', palette: { a: '#8A5A2B', b: '#3B3F45', c: '#C8372D', d: '#F2E2B3', o: '#1E1E24' },
+    // Bead 08 — mount: seat anchor (offset + facing) for the avatar rider.
+    // `front` lists parts drawn IN FRONT of the rider (layer order is data).
+    mount: { x: 6, y: -40, face: 1, front: ['rim', 'plate'] },
     pool: ['siegeRocket', 'lobber', 'hailburst', 'fuseStick', 'proxMine', 'emberRun', 'bunkerCracker', 'glideCloth', 'hallowedCharge', 'monolithDrop'],
   },
   mirelle: {
@@ -28,6 +31,7 @@ export const CHARACTERS = {
     passive: 'Prism Ward: 220 shield, regenerates 20 per round.',
     ss: { id: 'prismBeam', name: 'Prism Beam', delay: 600, desc: 'Precise laser; x2 vs Shield class.' },
     shape: 'witch', palette: { a: '#6B3FA0', b: '#2EC4B6', c: '#F4C95D', d: '#F7F3FF', o: '#221A33' },
+    mount: { x: 0, y: -26, face: 1, front: ['cradle'] },
     pool: ['siegeRocket', 'seekerRocket', 'lobber', 'buckshot', 'proxMine', 'bridgePlank', 'glideCloth', 'blink', 'idolOfFavor', 'toxinRun'],
   },
   skitter: {
@@ -37,6 +41,7 @@ export const CHARACTERS = {
     passive: 'Tunnel Sense: sees buried mines/walkers nearby.',
     ss: { id: 'undermine', name: 'Undermine', delay: 600, desc: 'Shell burrows along the surface, erupts at the power point.' },
     shape: 'arachnid', palette: { a: '#5A3E2B', b: '#D98E04', c: '#B8B8B8', d: '#D98E04', o: '#2C2C2C' },
+    mount: { x: -2, y: -30, face: 1, front: ['plate'] },
     pool: ['tunnelDrill', 'torch', 'burrowFerrets', 'fuseStick', 'proxMine', 'woolWalker', 'siegeRocket', 'grappleLine', 'glideCloth', 'bunkerCracker'],
   },
   trix: {
@@ -46,6 +51,7 @@ export const CHARACTERS = {
     passive: 'Thick Hide: immune to knockback below 50 force.',
     ss: { id: 'tripleHorn', name: 'Triple Horn Volley', delay: 600, desc: 'Three shells; brutal on a clean triple hit.' },
     shape: 'dino', palette: { a: '#2F8F83', b: '#F28C28', c: '#F4EBD0', d: '#9AA5AE', o: '#14302C' },
+    mount: { x: -6, y: -38, face: 1, front: ['rim'] },
     pool: ['hailburst', 'lobber', 'siegeRocket', 'buckshot', 'swatBat', 'fuseStick', 'woolWalker', 'blazeFlask', 'glideCloth', 'stampedeBeast'],
   },
   timber: {
@@ -55,6 +61,7 @@ export const CHARACTERS = {
     passive: 'Wide Spread: rockets/siege split into bonus bursts at long range.',
     ss: { id: 'podSalvo', name: 'Pod Salvo', delay: 600, desc: 'Nine missiles in a fan.' },
     shape: 'sasquatch', palette: { a: '#B5442C', b: '#6D4C3D', c: '#3E7C59', d: '#EBD9A7', o: '#2A1810' },
+    mount: { x: 0, y: -34, face: 1, front: ['strap'] },
     pool: ['siegeRocket', 'seekerRocket', 'hailburst', 'lobber', 'emberRun', 'grappleLine', 'boostPack', 'skyWool', 'fuseStick', 'barrageRun'],
   },
   kestrel: {
@@ -64,6 +71,7 @@ export const CHARACTERS = {
     passive: 'Light Frame: +2 Stamina, -10% max HP baked in.',
     ss: { id: 'razorReturn', name: 'Razor Return', delay: 600, desc: 'Boomerang grows blades mid-flight for a far bigger hit.' },
     shape: 'aviator', palette: { a: '#E3A82B', b: '#E8D3A0', c: '#4CA3DD', d: '#C0392B', o: '#2B2113' },
+    mount: { x: 0, y: -30, face: 1, front: ['cowl'] },
     pool: ['hailburst', 'blazeFlask', 'seekerRocket', 'grappleLine', 'boostPack', 'glideCloth', 'buckshot', 'skyWool', 'peelOutBomb', 'emberRun'],
   },
   marlo: {
@@ -73,6 +81,7 @@ export const CHARACTERS = {
     passive: "Tinker's Magnet: placed mine-bots prefer Mech targets.",
     ss: { id: 'swarmPop', name: 'Swarm Pop', delay: 600, desc: 'Shell bursts into three homing mine-bots.' },
     shape: 'tinbot', palette: { a: '#E85D75', b: '#F6C945', c: '#3DA5D9', d: '#F5F0E1', o: '#2B2233' },
+    mount: { x: 0, y: -42, face: 1, front: ['plate'] },
     pool: ['proxMine', 'burrowFerrets', 'seekerRocket', 'woolWalker', 'skyWool', 'fuseStick', 'bridgePlank', 'lobber', 'toxinRun', 'sentryTurret'],
   },
   voltaire: {
@@ -82,6 +91,7 @@ export const CHARACTERS = {
     passive: 'Capacitor: 300 shield, no regen, but Electric hits restore it.',
     ss: { id: 'stormcall', name: 'Stormcall', delay: 600, desc: 'Radial lightning; more damage at the outer edge.' },
     shape: 'coil', palette: { a: '#FFD93D', b: '#2D3A8C', c: '#C77B30', d: '#FFFFFF', o: '#10133A' },
+    mount: { x: 0, y: -28, face: 1, front: ['insulator'] },
     pool: ['pulseMagnet', 'shockProd', 'blink', 'bridgePlank', 'seekerRocket', 'glideCloth', 'buckshot', 'proxMine', 'boostPack', 'siegeRocket'],
   },
   juno: {
@@ -91,6 +101,7 @@ export const CHARACTERS = {
     passive: 'Polarity: shots near platform edges add +20% knockback.',
     ss: { id: 'repulsor', name: 'Repulsor Blast', delay: 600, desc: 'Large radial that shoves everything away.' },
     shape: 'junkyard', palette: { a: '#A44A1F', b: '#D62828', c: '#8D99AE', d: '#FFC300', o: '#1B1B1B' },
+    mount: { x: 0, y: -28, face: 1, front: ['arc'] },
     pool: ['swatBat', 'pulseMagnet', 'shockProd', 'grappleLine', 'boostPack', 'bridgePlank', 'skyWool', 'lobber', 'siegeRocket', 'blink'],
   },
   ori: {
@@ -100,6 +111,7 @@ export const CHARACTERS = {
     passive: 'Uplink: after your turn, the satellite pings the last enemy you hit for 25.',
     ss: { id: 'killSatBeam', name: 'Kill-Sat Beam', delay: 600, desc: 'A sustained beam from orbit.' },
     shape: 'gunship', palette: { a: '#F5F7FA', b: '#1D2B53', c: '#00E5FF', d: '#FF2E93', o: '#0B1020' },
+    mount: { x: 8, y: -28, face: 1, front: ['canopy'] },
     pool: ['siegeRocket', 'seekerRocket', 'emberRun', 'toxinRun', 'blink', 'glideCloth', 'buckshot', 'boostPack', 'bridgePlank', 'cataclysm'],
   },
   mo: {
@@ -109,6 +121,7 @@ export const CHARACTERS = {
     passive: 'Frostbite: each Ice hit adds a Frost stack; each stack = +5% damage taken (max 5).',
     ss: { id: 'glacierBurst', name: 'Glacier Burst', delay: 600, desc: 'Radial blast; everything in range gains 2 Frost stacks.' },
     shape: 'mammoth', palette: { a: '#BEE3F8', b: '#2B6CB0', c: '#F7FAFC', d: '#F0E6D2', o: '#16324F' },
+    mount: { x: -4, y: -42, face: 1, front: ['strap'] },
     pool: ['chillCloud', 'hailburst', 'lobber', 'bridgePlank', 'proxMine', 'siegeRocket', 'fuseStick', 'glideCloth', 'woolWalker', 'toxinRun'],
   },
   arachne: {
@@ -118,6 +131,7 @@ export const CHARACTERS = {
     passive: 'Thor Charge: each Thor Lance hit permanently adds +10% beam power.',
     ss: { id: 'thorsReckoning', name: "Thor's Reckoning", delay: 600, desc: 'Sky beam on the impact point; scales with Thor Charge.' },
     shape: 'duchess', palette: { a: '#4A1942', b: '#1A1A1D', c: '#C9CED6', d: '#5CE1FF', o: '#0D0710' },
+    mount: { x: 0, y: -36, face: 1, front: ['rim'] },
     pool: ['spiderlings', 'proxMine', 'seekerRocket', 'grappleLine', 'bridgePlank', 'buckshot', 'toxinRun', 'glideCloth', 'fuseStick', 'emberRun'],
   },
 };
