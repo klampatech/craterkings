@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
-import { CHARACTERS, ITEMS, SHOTS, WORLDS, WORLD_IDS, WIND_PROFILES, MAP_SIZES, TURN_TIME, PREP_TIME, CELL, CRATE_POOL } from '../shared/data.js';
+import { CHARACTERS, ITEMS, SHOTS, WORLDS, WORLD_IDS, WIND_PROFILES, WIND_DRIFT, MAP_SIZES, TURN_TIME, PREP_TIME, CELL, CRATE_POOL } from '../shared/data.js';
 import { genTerrain, findSpawns, mulberry32, runAction, roundTick, surfaceY, previewTrajectory } from '../shared/sim.js';
 import { Bot, BOT_LEVELS } from './ai.js';
 
@@ -137,6 +137,8 @@ class Match {
     this.nextObjId = () => this.objId++;
     this.roundNum = 0;
     this.phase = 'play';
+    this.windAngle = null;
+    this.windCycle = 0;
     this.wind = this.rollWind();
     this.players = players.map((p, i) => ({
       pid: p.id, name: p.name, bot: !!p.bot, char: p.char, team: p.team,
@@ -173,12 +175,17 @@ class Match {
     this.over = false;
     this.beginTurn();
   }
+  // Bead 15: the wind is { force: int 0-25, angle: deg }. The angle is rolled
+  // ONCE for the match (an updraft world blows straight up at 90; a horizontal
+  // wind blows left or right, as it always has) and the FORCE drifts by +/-1
+  // every turn on WIND_DRIFT — see beginTurn().
   rollWind() {
-    if (!this.room.windOn) return 0;
-    const prof = WIND_PROFILES[this.world.wind] || { min: 0, max: 5 };
-    if (prof.max === 0) return 0;
-    const mag = prof.min + this.rnd() * (prof.max - prof.min);
-    return Math.round((this.rnd() < 0.5 ? -1 : 1) * mag * 10) / 10;
+    if (!this.room.windOn) return { force: 0, angle: this.windAngle || 0 };
+    const prof = WIND_PROFILES[this.world.wind] || { min: 0, max: 5, dir: 'h' };
+    if (prof.max === 0) return { force: 0, angle: this.windAngle || 0 };
+    if (this.windAngle == null) this.windAngle = prof.dir === 'up' ? 90 : (this.rnd() < 0.5 ? 0 : 180);
+    const mag = Math.round(prof.min + this.rnd() * (prof.max - prof.min));
+    return { force: Math.max(0, Math.min(25, mag)), angle: this.windAngle };
   }
   spawnDrones() {
     this.drones = [];
@@ -219,6 +226,15 @@ class Match {
     const actor = alive[0];
     this.currentPid = actor.pid;
     if (process.env.CK_DEBUG) console.log('[turn]', Date.now()%100000, '->', actor.pid, 'due', actor.due, 'alive', this.players.filter(p=>p.alive).map(p=>p.pid+':'+p.due).join(','));
+    // Bead 15 (section 5.5): the wind force oscillates by the fixed cycle
+    // [-1,0,+1,0,+1,0,-1,0] ONCE PER TURN, clamped to 0-25. The angle is fixed
+    // for the match. The gauge is re-broadcast every turn so the player sees it.
+    if (this.room.windOn && this.wind) {
+      const d = WIND_DRIFT[(this.windCycle || 0) % WIND_DRIFT.length];
+      this.windCycle = (this.windCycle || 0) + 1;
+      this.wind = { force: Math.max(0, Math.min(25, (this.wind.force || 0) + d)), angle: this.wind.angle };
+      this.broadcast({ t: 'wind', wind: this.wind });
+    }
     this.turnStart = now();
     actor.turnDelay = 0; actor.turnMoves = 0;
     this.timer = this.room.turnTime || TURN_TIME;
@@ -268,9 +284,8 @@ class Match {
     this.flushEvents(ctx.events, /*noFire*/ true);
     this.broadcast({ t: 'events', events: ctx.events, replayOnly: true });
     this.syncCraters();
-    // wind reroll
-    this.wind = this.rollWind();
-    this.broadcast({ t: 'wind', wind: this.wind });
+    // Bead 15: the wind is no longer re-rolled once per ROUND — it drifts once
+    // per TURN in beginTurn(), so the player must read the gauge every shot.
     // crates every 3 rounds (every 2 in Crate Rush, max 5 crates per match)
     const crateEvery = this.mode === 'quick' ? 2 : 3;
     if (this.roundNum % crateEvery === 0 && this.mode !== 'beacon') this.dropCrate();

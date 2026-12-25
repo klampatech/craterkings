@@ -73,7 +73,10 @@ export class Bot {
       return;
     }
 
-    const shot = this.bestShot(match, t, ox, oy, target, ch, action.shot);
+    // Bead 15: this read `action.shot` before `action` was declared — a TDZ
+    // ReferenceError, so EVERY bot shot threw and fell back to the fixed weak
+    // shot (the bot could not damage anything). The basic shot is s1.
+    const shot = this.bestShot(match, t, ox, oy, target, ch, 's1');
     let action = null;
     const myItems = Object.keys(me.loadout).filter(id => me.loadout[id] > 0);
 

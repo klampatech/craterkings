@@ -939,20 +939,25 @@ export class Game {
     needle.setAttribute('x2', String(60 + Math.cos(a) * len));
     needle.setAttribute('y2', String(88 - Math.sin(a) * len));
   }
+  // Bead 15: the wind is { force: int 0-25, angle: deg } — 0 deg blows right,
+  // 90 deg blows straight up. The gauge prints the INTEGER force and points the
+  // arrow along the vector. A bare number (an older server) still renders.
   drawWindArrow() {
     const svg = document.getElementById('windArrowSvg');
     const w = this.wind;
-    const calm = Math.abs(w) < 0.05;
-    document.getElementById('windLabel').textContent = calm ? 'Wind calm' : `Wind ${Math.abs(w).toFixed(0)}`;
+    const obj = w && typeof w === 'object';
+    const force = obj ? Math.round(w.force || 0) : Math.round(Math.abs(w || 0));
+    const angle = obj ? (w.angle || 0) : ((w < 0 ? 180 : 0));
+    const calm = force < 1;
+    document.getElementById('windLabel').textContent = calm ? 'Wind calm' : `Wind ${force} @ ${angle}\u00B0`;
     const path = svg.querySelector('path');
-    if (calm) { path.setAttribute('d', 'M30 28H90'); path.setAttribute('fill', 'none'); svg.style.opacity = .45; return; }
+    if (calm) { path.setAttribute('d', 'M30 28H90'); path.setAttribute('fill', 'none'); svg.style.opacity = .45; path.setAttribute('transform', ''); return; }
     svg.style.opacity = 1;
     path.setAttribute('fill', '#FFC53D');
     path.setAttribute('d', 'M12 20H70V8L110 28L70 48V36H12Z');
-    // mirror for leftward wind, scale length with strength
-    const sx = w < 0 ? -1 : 1;
-    const k = 0.45 + Math.min(1, Math.abs(w) / 10) * 0.55;
-    path.setAttribute('transform', `translate(60 28) scale(${sx * k} 1) translate(-60 -28)`);
+    // screen y is down, so an upward wind (90 deg) rotates by -90
+    const k = 0.45 + Math.min(1, force / 25) * 0.55;
+    path.setAttribute('transform', `translate(60 28) rotate(${-angle} 60 28) scale(${k} 1) translate(-60 -28)`);
   }
   banner(text) {
     const b = document.getElementById('turnBanner');

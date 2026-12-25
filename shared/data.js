@@ -295,13 +295,23 @@ export const WORLDS = {
 };
 export const WORLD_IDS = Object.keys(WORLDS);
 
+// Bead 15 (sections 5.5/6): the wind is an INTEGER FORCE on the original's
+// 0-25 scale, with a DIRECTION. `dir: 'up'` is the world whose wind blows
+// straight up (90 deg) — a real updraft, not a misnomer for a horizontal nudge.
+// The force ranges are the old 0-9 ranges rescaled by 25/9 (2-6 -> 6-17,
+// 4-9 -> 11-25, 1-8 -> 3-22, 1-4 -> 3-11) so the maximum push is unchanged:
+// 25 x WIND_ACCEL(2.7) = 67.5 == 9 x 7.5.
 export const WIND_PROFILES = {
-  steady:  { min: 2, max: 6 },
-  strong:  { min: 4, max: 9 },
-  gusty:   { min: 1, max: 8 },
-  updraft: { min: 1, max: 4 },
-  none:    { min: 0, max: 0 },
+  steady:  { min: 6,  max: 17, dir: 'h' },
+  strong:  { min: 11, max: 25, dir: 'h' },
+  gusty:   { min: 3,  max: 22, dir: 'h' },
+  updraft: { min: 3,  max: 11, dir: 'up' },
+  none:    { min: 0,  max: 0,  dir: 'h' },
 };
+// Bead 15 (section 5.5): the force oscillates by this fixed cycle, applied
+// once per TURN. The angle does NOT drift — the original does not document the
+// angle's behaviour across turns, so it is fixed for the match (design call).
+export const WIND_DRIFT = [-1, 0, 1, 0, 1, 0, -1, 0];
 
 export const MAP_SIZES = { 1: [1920, 960], 2: [2560, 1080], 3: [3200, 1200], 4: [3200, 1200] };
 export const TURN_TIME = 30;      // seconds
