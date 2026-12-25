@@ -103,7 +103,7 @@ console.log('\n--- C. live: each event is broadcast, applied and rendered ---');
 {
   const { default: WebSocket } = await import('ws');
   const H = new Map();
-  let id = null; const wx = []; const errs = []; let st = null; let stN = 0; let turnCb = null; const states = [];
+  let id = null; const wx = []; const errs = []; let st = null; let stN = 0; let turnCb = null; let myTurnCb = null; const states = [];
   const ws = new WebSocket(WS_URL);
   ws.on('message', (d) => {
     const m = JSON.parse(d);
@@ -112,7 +112,7 @@ console.log('\n--- C. live: each event is broadcast, applied and rendered ---');
     if (m.t === 'weather') wx.push(m.weather);
     if (m.t === 'state') { stN++; st = m; states.push(m); }
     if (m.t === 'error') errs.push(m.msg);
-    if (m.t === 'yourTurn') turnCb && turnCb(m);
+    if (m.t === 'yourTurn') { myTurnCb && myTurnCb(m); turnCb && turnCb(m); }
     const hs = H.get(m.t); if (hs) hs(m);
   });
   const send = (m) => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); };
@@ -141,12 +141,15 @@ console.log('\n--- C. live: each event is broadcast, applied and rendered ---');
   };
   // the state the applying turn serialised, for the actor it applied to
   const applied = () => states.length ? states[states.length - 1] : st;
+  // wait for the actor's own turn — the state sent with it carries the effect
+  const onMyTurn = async () => { await new Promise((res) => { const t = setTimeout(res, 8000); myTurnCb = (m) => { clearTimeout(t); myTurnCb = null; res(m); }; }); };
   const cur = () => st && st.players.find(p => p.pid === (st.currentPid || id));
 
   // --- Moon
   {
     const before = cur();
     await forceTurn('moon');
+    await onMyTurn();
     const after = cur();
     const max = before.hpMax;
     const got = after.hp - before.hp;
@@ -156,6 +159,7 @@ console.log('\n--- C. live: each event is broadcast, applied and rendered ---');
   // --- Item Lock: the server refuses the item, the client greys the bar
   {
     await forceTurn('itemLock');
+    await onMyTurn();
     errs.length = 0;
     send({ t: 'item', item: 'lobber' }); // the server reads m.item, not m.id
     await sleep(600);
@@ -166,7 +170,7 @@ console.log('\n--- C. live: each event is broadcast, applied and rendered ---');
   {
     const before = (st && st.wind.angle);
     await forceTurn('windChange');
-    await postState();
+    await onMyTurn();
     const after = st.wind.angle;
     if (after === (before + 45) % 360) ok(`the wind ANGLE changed by 45° (${before}° → ${after}°)`);
     else bad(`the wind angle went ${before}° → ${after}°, expected +45°`);
@@ -174,7 +178,7 @@ console.log('\n--- C. live: each event is broadcast, applied and rendered ---');
   // --- Hurricane: a large sustained force for the turn
   {
     await forceTurn('hurricane');
-    await postState();
+    await onMyTurn();
     const f = st.wind.force;
     if (f === 25) ok(`Hurricane sets the wind force to 25 (a large, sustained blow)`);
     else bad(`Hurricane set the force to ${f}`);
