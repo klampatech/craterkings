@@ -6,26 +6,33 @@
 ---
 
 
-## Work done — bead 28 (MID-FLIGHT): PR #68 open, UNMERGED
+## Work done — bead 29 (MID-FLIGHT): PR #68 open, UNMERGED
 
-`finishAction()` (~515) does the GunBound advance correctly: `me.due +=
-delayTotal` then re-sorts, so the actor's own due grows and the other player comes
-next. Bead 27's trace showed the **bot** as actor in three consecutive `state`
-broadcasts, which means the **client was never selected** — it is not in
-`this.players`, so `alive.sort((a,b) => a.due - b.due)` always had the bot first
-and the client's actions were never exercised. The probe's `select` is the
-suspect (refused with `"Pick exactly 6 loadout items"` / duplicate character /
-fewer than six valid items).
+**The trace answers the question — and corrects bead 28.** Driving `trix` with a
+six-item loadout + one `addBot`:
 
-**Not fixed here** — the confirming trace was not produced in this window.
-Recorded, not hidden; PR #68 stays open.
+```
+room:   T:-     | Bot Ferro(bot):marlo
+room:   T:trix  | Bot Ferro(bot):marlo      ← select applied, no error
+MATCH players: p2:trix | bot2_3:marlo(bot) ← the client IS a player
+state 1..3  actor bot2_3 marlo {…}
+state 4     actor p2  trix  {"hailburst":3,"lobber":4,"siegeRocket":4,…}
+```
+
+**The client is in the match and the turn cycle DOES reach it** — the bot takes
+the first three turns, and by state 4 the actor is me with the full loadout. So
+bead 28's "the client never enters the match" was wrong; the earlier probes just
+exited after three bot-turn states. `select` is not refused.
+
+What remains is **one flaky check** (the matrix runs 118–120/120, 3 runs in 4
+fail on a single item, always with no `error` and a resolved `shot`).
 
 ## Next task
 
-- **Bead 29** (`~/.hermes/state/craterkings/queue/29-matrix-client-in-match.md`)
-  — print the messages around `select` and `matchStart.players` to confirm the
-  client is (or is not) a player, fix the probe/room setup so it is, reach
-  120/120 on 3/3 runs, then merge PR #68. Do not weaken the assertion.
+- **Bead 30** (`~/.hermes/state/craterkings/queue/30-matrix-last-flake.md`) —
+  capture the two `state` reads around the failing item, fix the read (drive the
+  hand off `yourTurn` and read `me()` at the next `yourTurn`), reach 120/120 on
+  3/3 runs, then merge PR #68. Do not weaken the assertion.
 - **Open and unmerged**: bead 14 (PR #63, 9/17), bead 16 (PR #65, 14/18),
-  beads 22–28 (PR #68).
+  beads 22–29 (PR #68).
 - **CK-035 filed**; **CK-033 open**.
