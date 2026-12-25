@@ -104,13 +104,13 @@ console.log('\n--- C. live: each event is broadcast, applied and rendered ---');
 {
   const { default: WebSocket } = await import('ws');
   const H = new Map();
-  let id = null; const wx = []; const errs = []; let st = null; let stN = 0; let turnCb = null; let myTurnCb = null; const states = []; let wxLast = null; const healEvts = [];
+  let id = null; const wx = []; const errs = []; let st = null; let stN = 0; let turnCb = null; let myTurnCb = null; const states = []; let wxLast = null; let forceWant = null; let forceGot = null; const healEvts = [];
   const ws = new WebSocket(WS_URL);
   ws.on('message', (d) => {
     const m = JSON.parse(d);
     if (m.t === 'welcome') id = m.id;
     if (m.t === 'room' && m.youId) id = m.youId;
-    if (m.t === 'weather') { wx.push(m.weather); if (m.weather) wxLast = m.weather; }
+    if (m.t === 'weather') { wx.push(m.weather); if (m.weather) wxLast = m.weather; if (m.weather && m.weather.id === (forceWant)) forceGot = m.weather; }
     if (m.t === 'events') { for (const e of (m.events||[])) if (e.k === 'heal') healEvts.push(e); }
     if (m.t === 'state') { stN++; st = m; states.push(m); }
     if (m.t === 'error') errs.push(m.msg);
@@ -131,7 +131,7 @@ console.log('\n--- C. live: each event is broadcast, applied and rendered ---');
   // force the next turn's weather, then wait for the BROADCAST and the STATE that
   // follow it — reading `st` immediately after the `weather` message reads the
   // pre-roll state, which is why Moon/windChange/Hurricane read 0.
-  const force = async (id) => { const n = wx.length; send({ t: 'forceWeather', id }); for (let i = 0; i < 200 && wx.length === n; i++) await sleep(100); };
+  const force = async (id) => { const n = wx.length; forceWant = id; forceGot = null; send({ t: 'forceWeather', id }); for (let i = 0; i < 200 && !forceGot; i++) await sleep(50); forceWant = null; return forceGot; };
   const postState = async () => { const n0 = stN; for (let i = 0; i < 200; i++) { if (stN > n0) return; await sleep(25); } };
   // hold the turn: force a weather and read the state its own beginTurn() sent
   const forceTurn = async (id) => {
@@ -149,8 +149,7 @@ console.log('\n--- C. live: each event is broadcast, applied and rendered ---');
 
   // --- Force beam: a visible position on the map
   {
-    await force('force');
-    const w = wx.filter(Boolean).pop();
+    const w = await force('force');
     if (w && w.id === 'force' && w.mult === WEATHER.force.mult && w.w === WEATHER.force.w) ok(`the Force beam publishes mult ${w.mult} over a ${w.w}px column (x=${w.x} is per-match)`);
     else bad(`the Force beam rule is wrong: ${JSON.stringify(w)}`);
   }
