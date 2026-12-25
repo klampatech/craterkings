@@ -113,7 +113,7 @@ console.log('\n--- C. live: each event is broadcast, applied and rendered ---');
   {
     await force('itemLock');
     errs.length = 0;
-    send({ t: 'item', id: 'lobber' });
+    send({ t: 'item', item: 'lobber' }); // the server reads m.item, not m.id
     await sleep(600);
     if (errs.some(m => /Item Lock/i.test(m))) ok(`the server REFUSES an item during Item Lock ("${errs.find(m => /Item Lock/i.test(m))}")`);
     else bad(`the item action was not refused: ${JSON.stringify(errs)}`);
