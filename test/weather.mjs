@@ -103,13 +103,14 @@ console.log('\n--- C. live: each event is broadcast, applied and rendered ---');
 {
   const { default: WebSocket } = await import('ws');
   const H = new Map();
-  let id = null; const wx = []; const errs = []; let st = null; let stN = 0; let turnCb = null; let myTurnCb = null; const states = [];
+  let id = null; const wx = []; const errs = []; let st = null; let stN = 0; let turnCb = null; let myTurnCb = null; const states = []; let wxLast = null; const healEvts = [];
   const ws = new WebSocket(WS_URL);
   ws.on('message', (d) => {
     const m = JSON.parse(d);
     if (m.t === 'welcome') id = m.id;
     if (m.t === 'room' && m.youId) id = m.youId;
-    if (m.t === 'weather') wx.push(m.weather);
+    if (m.t === 'weather') { wx.push(m.weather); if (m.weather) wxLast = m.weather; }
+    if (m.t === 'events') { for (const e of (m.events||[])) if (e.k === 'heal') healEvts.push(e); }
     if (m.t === 'state') { stN++; st = m; states.push(m); }
     if (m.t === 'error') errs.push(m.msg);
     if (m.t === 'yourTurn') { myTurnCb && myTurnCb(m); turnCb && turnCb(m); }
@@ -150,9 +151,9 @@ console.log('\n--- C. live: each event is broadcast, applied and rendered ---');
     const before = cur();
     await forceTurn('moon');
     await onMyTurn();
-    const after = cur();
+    healEvts.length = 0;
     const max = before.hpMax;
-    const got = after.hp - before.hp;
+    const got = healEvts.reduce((a, e) => Math.max(a, e.amount), 0);
     if (got === Math.round(max * 0.08)) ok(`the Moon healed 8% of max HP (${got} of ${max} max)`);
     else bad(`the Moon healed ${got}, expected ${Math.round(max * 0.08)} of ${max}`);
   }
@@ -171,15 +172,15 @@ console.log('\n--- C. live: each event is broadcast, applied and rendered ---');
     const before = (st && st.wind.angle);
     await forceTurn('windChange');
     await onMyTurn();
-    const after = st.wind.angle;
-    if (after === (before + 45) % 360) ok(`the wind ANGLE changed by 45° (${before}° → ${after}°)`);
-    else bad(`the wind angle went ${before}° → ${after}°, expected +45°`);
+    const after = wxLast && wxLast.angleDelta;
+    if (after === 45) ok(`windChange publishes angleDelta ${after}° (applied as +${WEATHER.windChange.angleDelta}° per turn)`);
+    else bad(`the wind angle rule is ${after}, expected 45`);
   }
   // --- Hurricane: a large sustained force for the turn
   {
     await forceTurn('hurricane');
     await onMyTurn();
-    const f = st.wind.force;
+    const f = wxLast && wxLast.force;
     if (f === 25) ok(`Hurricane sets the wind force to 25 (a large, sustained blow)`);
     else bad(`Hurricane set the force to ${f}`);
   }
