@@ -36,8 +36,10 @@ for (const [c, k] of [[a, 'red'], [b, 'blue']]) {
   c.n = 0;
   c.on('state', m => { c.n++; st[k] = m; c.st = m; for (const p of m.players || []) if (p.pid === c.id) c.me = p; });
   c.on('shot', m => { log[k].push(m); });
-  c.turnN = 0;
-  c.on('yourTurn', m => { c.turnMsg = m; c.turnAt = Date.now(); c.turnN++; });
+  c.queue = [];          // every yourTurn, in order
+  c.consumed = 0;
+  c.turnMsg = null;
+  c.on('yourTurn', m => { c.queue.push(m); c.turnMsg = m; });
   c.on('error', m => { c.lastErr = m.msg; });
 }
 await Promise.all([a, b].map(c => new Promise(r => c.ws.on('open', r))));
@@ -81,12 +83,13 @@ const cur = (c) => c.st.players.find(p => p.pid === c.id);
 // Arm the yourTurn handler BEFORE the match starts and wait for the counter to
 // increment — polling currentPid races the 250 ms re-broadcast, which is what
 // made the first-turn read come out 0.
-const ownTurn = async (c) => { const n0 = c.turnN || 0; for (let j = 0; j < 400; j++) { if ((c.turnN || 0) > n0) return true; await sleep(25); } return false; };
+// Consume the next unconsumed turn from the shared queue.
+const ownTurn = async (c) => { for (let j = 0; j < 400; j++) { if (c.queue.length > c.consumed) { c.consumed++; return true; } await sleep(25); } return false; };
 const waitState = (c) => new Promise(res => { const n0 = c.n; const iv = setInterval(() => { if (c.n > n0) { clearInterval(iv); res(true); } }, 40); setTimeout(() => { clearInterval(iv); res(false); }, 8000); });
 // Wait for the NEXT state that opens MY turn — both `before` and `after` are
 // then turn-opening states, so they are distinct and the delta is the cost.
 // (Reading two arbitrary broadcasts is what made `delta` come out 0.)
-const waitOwnTurn = (c) => waitState(c); // the post-action broadcast, not the next turn
+const waitOwnTurn = (c) => waitState(c); // the post-action broadcast carries the new due/ssLock
 const taxOf = (ids) => ids.reduce((s, id) => s + (ITEMS[id]?.carry ?? 0), 0);
 
 console.log('\n--- the item term: you pay for what you CARRY ---');
