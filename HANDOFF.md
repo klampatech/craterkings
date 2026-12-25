@@ -6,69 +6,60 @@
 ---
 
 
-## Work done — bead 13z: the abilities regression from bead 13 + the stale aim solvers
+## Work done — bead 15: GunBound wind (integer force, direction, per-turn drift)
 
-`test/abilities.mjs` was 15/16 on `main` after bead 13 (PR #60, `3dcfc76`) —
-`polarity: kb near ledge (0) > away (0)`. Deterministic, 3/3 runs. Two causes,
-both fixed here.
+Bead 14 is **still unmerged** (PR #63). Bead 15 is on its own branch off
+`origin/main` (`feat/ck-15-wind`) so the two PRs stay separate.
 
-- **CK-031 — the ledge test read the ground it had already carved.**
-  `explode()` computed `edge` *after* `carveCircle()`, so the boom's own column
-  was always a step and Polarity's +20 % was permanently on for every boom.
-  `edge` is now read from the terrain the shot landed on, before the carve.
-  The polarity case now fires two booms on identical ground at an identical
-  aim — one within 120 px of a ledge step, one on flat — and compares the
-  knockback **magnitude** (`hypot(vx, vy)`), because under the bead-13 solver
-  `dx = 0` and `vx = 0` by construction. A third case asserts Mo (no
-  Polarity) at the same ledge boom gets strictly less, so the 20 % is Juno's.
-  The ability is not weakened: no check deleted, no `ok(true)`, no skipped case,
-  gravity not restored to 300.
-- **CK-032 — walker gravity was still the global `GRAV`.** `walkEntities()`
-  used `GRAV * world_grav(ctx)` while every other projectile uses the shooter's
-  own char gravity. It now takes the owner's `CHARACTERS[*].gravity`, the same
-  expression `launch()` uses.
-- **Stale aim solvers swept.** Every `previewTrajectory()` call in `test/` that
-  models a player's shot now passes `{ ch, facing, shot, forceMax }` and aims in
-  integer degrees: `abilities.mjs` (`landX`/`solveAim`/`findAim`),
-  `flow-audit.mjs` `aimAt()`, `shot-visuals.mjs` `solvePower()` (it was
-  sending `Math.PI - 0.5` as an *action* angle — a world angle, which the
-  server now clamps), `e2e.js` `aimAt()` (also stopped reading `ch.aimDir` for
-  the muzzle, CK-006). `ballistics.mjs` part C gained a world-gravity-multiplier
-  check and a "wait for the shooter to land" guard. `facing.mjs`,
-  `perfect-shot.mjs`, `playtest.js` were already correct.
+- **`shared/data.js`**: `WIND_PROFILES` are integer forces on the original's
+  0-25 scale — `steady 6-17`, `strong 11-25`, `gusty 3-22`, `updraft 3-11`,
+  `none 0` — each with a `dir`; `'up'` (the `updraft` world) blows straight up at
+  90°, a real vertical wind instead of a misnomer. New `WIND_DRIFT =
+  [-1,0,+1,0,+1,0,-1,0]`.
+- **`shared/sim.js`**: `WIND_ACCEL` 7.5 → **2.7** so `25 × 2.7 = 67.5 == 9 × 7.5`
+  — **the scale changed, not the strength**. New `windVec(wind)` returns both
+  components (`ax = f·k·cos θ`, `ay = −f·k·sin θ`; y is down, so 90° lifts), and
+  it is used by **both** `stepProj()` and `previewTrajectory()` — the preview and
+  the server agree bit-for-bit. A bare number is still a horizontal wind, so every
+  existing call site and test keeps working.
+- **`server/server.js`**: `rollWind()` returns `{force:int, angle}`; the angle is
+  rolled once for the match (updraft → 90°, horizontal → 0 or 180, as before)
+  and the force **drifts by ±1 every turn** on the cycle in `beginTurn()`,
+  clamped 0-25. The per-round reroll in `endRound()` is gone — you must read the
+  gauge before every shot.
+- **`client/js/game.js`**: the gauge prints `Wind <force> @ <angle>°` and
+  rotates the arrow along the vector (`rotate(-angle)`; an updraft points up).
+  A legacy bare number still renders.
+- **CK-034 fixed — a real pre-existing bug**: `server/ai.js` `Bot.fire()` read
+  `action.shot` one line before `let action = null` (TDZ), so **every** bot shot
+  threw and fell back to a fixed weak `s1` — the bot landed essentially no
+  damage. It now passes `'s1'`. Evidence: 20+ `bot error ReferenceError: Cannot
+  access 'action' before initialization at Bot.fire (server/ai.js:76)` per
+  practice match on `origin/main` @ `43dc91e`; 0 after.
 
-### Suites (all run against `PORT=3811`, never `:3702`)
+### Suites (server on `PORT=3811`, never `:3702`)
 
 | suite | result |
 |---|---|
-| `abilities.mjs` | ✅ **19/19**, identical across 3 runs (was 15/16) |
-| `fuzz.js` | ✅ 5184 checks, 0 issues |
-| `gameplay-tests.js` | ✅ 64 · `interactions.js` ✅ 105 |
-| `razor-blast.mjs` | ✅ bounded (radius 480 cap, no hang) |
-| `tells-dedupe.mjs` | ✅ 13 tells × exactly once (34 checks) |
-| `perfect-shot.mjs` | ✅ 24/24 landed damage |
-| `weapon-contract.mjs` | ✅ 251/251 |
-| `smoke.js` | ✅ no page errors |
-| `playtest.js` | ✅ ALL CHECKS PASSED (incl. siegeRocket ammo this run) |
-| `playthrough-ws.js` | ✅ CLEAN — 213 actions, 0 errors, 0 stalls |
-| `flow-audit.mjs` | ✅ OK (solver re-solved, runs clean) |
-| `shot-visuals.mjs` | ✅ 72 captures pairwise distinct |
-| `ballistics.mjs` | part A/B ✅; part C/D 10/12 → **11/12** (was 10/12 on HEAD, flaky) |
-| `facing.mjs` | ❌ **1/3 runs green — pre-existing coin flip**, filed as CK-033 |
-| `e2e.js` (local copy) | ❌ TEST 1 `timeout waiting for gameover` — pre-existing, filed as CK-033 |
+| **wind** (new) | ✅ **20/20**, 3/3 runs — integer force 0-25, angle fixed, ±1 drift on the cycle, vertical lift, preview == sim, bot lands damage, gauge prints force+angle and rotates |
+| fuzz | ✅ 5184 · gameplay ✅ 64 · interactions ✅ 105 · razor ✅ · tells-dedupe ✅ 34 |
+| weapon-contract | ✅ 251 · perfect-shot ✅ 24/24 · smoke ✅ no page errors |
+| playthrough-ws | ✅ CLEAN — 0 errors, 0 stalls, 0 bot errors |
+| playtest | ⚠️ flake — `3 FAILED / PASSED / PASSED / 2 FAILED` over 4 runs (`AGENTS.md` known flake) |
+| facing | ⚠️ 1/3 — the CK-033 random-terrain coin flip |
+| e2e | TEST 1 ✅ 3/3 (`GAME OVER: winner=blue/blue/red`); TEST 2 ❌ 3/3 `winner=undefined` at ~698 actions — the documented action-cap flake (CK-033) |
 
-`facing.mjs` and `e2e.js` are **not chased**: both are random-terrain coin
-flips that reproduce on `origin/main` (`b30e060`) as well. Evidence and the
-rejected attempts are in `docs/BACKLOG.md` CK-033. Do not weaken them.
+**On `origin/main` the wind suite fails immediately** — `The requested module
+'../shared/data.js' does not provide an export named 'WIND_DRIFT'` — so every
+item fails before/after, as the bead requires.
 
 ## Next task
 
-- **Bead 14 — GunBound turn economy** (`~/.hermes/state/craterkings/queue/
-  14-gunbound-turn-economy.md`). One bead at a time; do not stop and wait.
-- **CK-033 is open** — the fixed-aim harnesses (`facing.mjs` TEST-2-shaped
-  damage assertions, `e2e.js` TEST 1/2) are terrain luck. If a bead touches
-  them, solve power onto the foe's column by bisection and never fire from a
-  drifting position; do not weaken the assertions.
-- **Carry-forward:** the live `:3702` server serves `~/Development/craterkings`;
-  never write there. My own server was `:3801`/`:3811` — kill only a PID whose
-  cwd is this worktree.
+- **Bead 14 is still open** (`~/.hermes/state/craterkings/queue/14-gunbound-turn-economy.md`,
+  PR #63): the turn economy landed but `test/turn-economy.mjs` is 9/17 — five
+  reds are harness races in the new suite. Fix the harness to assert off the
+  post-action `state` broadcast, reach 17/17, re-run the gate, then merge.
+- **CK-033 open**: `facing.mjs` and `e2e.js` TEST 2 are random-terrain coin
+  flips that reproduce on `main`. Do not weaken them.
+- **CK-034 resolved here**: the bot TDZ bug (see above).
+- Bead 13z merged `43dc91e` (PR #62).

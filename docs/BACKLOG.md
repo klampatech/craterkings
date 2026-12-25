@@ -1230,3 +1230,35 @@ test/e2e.js > test/e2e-local.mjs && node test/e2e-local.mjs` →
 fixed-aim harnesses (solve power onto the foe's column by bisection, retry on
 the next turn, and never fire from a drifting position). Do not weaken the
 checks to make these green.
+
+## CK-034 — every bot shot threw a TDZ error; the bot could not damage anything — RESOLVED (bead 15)
+
+`server/ai.js` `Bot.fire()` line 76 read `action.shot` one line before
+`let action = null` — a temporal-dead-zone `ReferenceError`. The throw was caught
+by `beginTurn()`'s bot guard, which fell back to a fixed weak `s1` at power 40,
+so **every** non-"wild" bot turn fired that fallback instead of its swept shot:
+the bot landed essentially no damage in practice/quick matches.
+
+Reproduced: `bot error ReferenceError: Cannot access 'action' before
+initialization at Bot.fire (server/ai.js:76:62)` — 20+ occurrences in one
+practice match on `origin/main` @ `43dc91e`.
+
+**Fixed:** `bestShot(...)` is called with the literal `'s1'` (the basic shot the
+wild branch uses too). `CK_URL=ws://localhost:3811 node test/playthrough-ws.js`
+→ ✅ CLEAN with 0 bot errors; `test/wind.mjs` asserts the bot lands damage
+against the vector wind (3/3 runs).
+
+## Bead 15 — GunBound wind: integer force, direction, per-turn drift (this PR)
+
+`shared/data.js` `WIND_PROFILES` are integer forces on the original's 0-25 scale
+(`steady 6-17`, `strong 11-25`, `gusty 3-22`, `updraft 3-11`, `none 0`) with
+`dir` — `'up'` is a real vertical wind at 90°. `WIND_ACCEL` is rescaled
+`7.5 → 2.7` so `25 × 2.7 = 67.5 == 9 × 7.5`: **the scale changed, not the
+strength**. `WIND_DRIFT = [-1,0,+1,0,+1,0,-1,0]` is applied once per TURN in
+`beginTurn()` (the wind is no longer re-rolled per round), clamped to 0-25; the
+angle is fixed for the match (the original does not document the angle's
+behaviour across turns). `shared/sim.js` `windVec()` gives the wind both
+components and is used by `stepProj()` and `previewTrajectory()` alike, so an
+updraft really lifts the shot. The gauge prints `Wind <force> @ <angle>°` and
+rotates the arrow along the vector. A bare number is still accepted as a
+horizontal wind, so every existing call site and test keeps working.

@@ -3,7 +3,21 @@
 import { CHARACTERS, ITEMS, SHOTS, WORLDS, WIND_PROFILES, MAP_SIZES, CELL } from './data.js';
 
 export const GRAV = 300;            // px/s^2 base gravity
-export const WIND_ACCEL = 7.5;      // px/s^2 per wind unit
+export const WIND_ACCEL = 2.7;      // px/s^2 per FORCE unit — bead 15: the original's
+                                   // 0-25 integer force scale. 25 x 2.7 = 67.5 == the
+                                   // old 9 x 7.5, so the maximum push is unchanged.
+// Bead 15 (sections 5.5/6): wind is a VECTOR. 0 deg blows right, 90 deg blows
+// straight up on screen (y is down, so the vertical component is subtracted from
+// the launch and ADDED to gravity as a lift). A bare number is still accepted —
+// it is a horizontal wind of that force — so every existing call site and test
+// keeps working while the server sends { force, angle }.
+export function windVec(wind) {
+  if (!wind) return { ax: 0, ay: 0 };
+  if (typeof wind === 'number') return { ax: wind * WIND_ACCEL, ay: 0 };
+  const m = (wind.force || 0) * WIND_ACCEL;
+  const a = (wind.angle || 0) * Math.PI / 180;
+  return { ax: m * Math.cos(a), ay: -m * Math.sin(a) };
+}
 export const POWER_MIN = 140, POWER_MAX = 920;
 export const DT = 1 / 60;
 export const MAX_STEPS = 1200;      // 20s cap
@@ -189,8 +203,10 @@ export function bandMult(ch, shot, deg) { const b = ch && ch.aim ? ch.aim[shot] 
 
 // ray march a point; returns true if it hit terrain
 function stepProj(p, t, wind, grav, dt) {
-  p.vx += wind * WIND_ACCEL * dt;
-  p.vy += grav * dt;
+  // Bead 15: the wind acts on BOTH axes — a vertical wind really lifts the shot.
+  const w = windVec(wind);
+  p.vx += w.ax * dt;
+  p.vy += (grav + w.ay) * dt;
   p.x += p.vx * dt;
   p.y += p.vy * dt;
 }
@@ -478,7 +494,8 @@ export function previewTrajectory(t, wind, world, x, y, aim, power, opts = {}) {
   let px = x, py = y;
   const dt = DT;
   for (let i = 0; i < 400; i++) {
-    vx += wind * WIND_ACCEL * dt; vy += grav * dt;
+    const wv = windVec(wind);
+    vx += wv.ax * dt; vy += (grav + wv.ay) * dt;
     px += vx * dt; py += vy * dt;
     if (i % 2 === 0) pts.push(px, py);
     if (solidAt(t, px, py) || px < -50 || px > t.W + 50 || py > t.H + 50) {
