@@ -6,32 +6,33 @@
 ---
 
 
-## Work done — bead 21: the improvement-cycle chain is CLOSED (docs only)
+## Work done — bead 29 (MID-FLIGHT): PR #68 open, UNMERGED
 
-**No code changed.** Cycles 6–11 each appended a byte-identical copy of the same
-five HUD tells instead of a new one (six copies of the ssburst assignment, of
-the yourturn / ssburst / chargeflash / shield-shimmer draw blocks, and of `.low` +
-`@keyframes ckLow`); every suite stayed green, so it shipped, and the game drew
-each tell six times per frame. **PR #57** (sha `321d054b2c7b7cc8d2fe41d26a5ef122f9a26166`)
-removed the duplicates and added `test/tells-dedupe.mjs` — 34 checks, every tell
-kind and keyframe exactly once. This bead records the closure and adds nothing.
+**The trace answers the question — and corrects bead 28.** Driving `trix` with a
+six-item loadout + one `addBot`:
 
-**Decisions:** no new tell here (a seventh copy would repeat the failure being
-closed); do not start another cycle bead — the chain restarts only when the queue
-is empty; take the first incomplete bead in the supervisor's order.
+```
+room:   T:-     | Bot Ferro(bot):marlo
+room:   T:trix  | Bot Ferro(bot):marlo      ← select applied, no error
+MATCH players: p2:trix | bot2_3:marlo(bot) ← the client IS a player
+state 1..3  actor bot2_3 marlo {…}
+state 4     actor p2  trix  {"hailburst":3,"lobber":4,"siegeRocket":4,…}
+```
 
-### Suites (this tree)
+**The client is in the match and the turn cycle DOES reach it** — the bot takes
+the first three turns, and by state 4 the actor is me with the full loadout. So
+bead 28's "the client never enters the match" was wrong; the earlier probes just
+exited after three bot-turn states. `select` is not refused.
 
-fuzz ✅ 5184 · gameplay ✅ 64 · interactions ✅ 105 · razor ✅ ·
-**tells-dedupe ✅ 34** · weapon-contract ✅ 251 · perfect-shot ✅ 24/24 ·
-abilities ✅ 19/19 · smoke ✅ · playthrough-ws ✅ CLEAN ·
-playtest ⚠️ `PASS / 2 FAILED / 2 FAILED` over 3 runs (documented flake) ·
-facing ⚠️ 0/3 (CK-033 coin flip).
+What remains is **one flaky check** (the matrix runs 118–120/120, 3 runs in 4
+fail on a single item, always with no `error` and a resolved `shot`).
 
 ## Next task
 
-- **Bead 14** (PR #63, turn economy) and **bead 16** (PR #65, weather) are both
-  open and unmerged, recorded as mid-flight — finish their harnesses.
-- **CK-033 open**: `facing.mjs` and `e2e.js` TEST 2 are random-terrain coin
-  flips that reproduce on `main`.
-- The improvement chain is **CLOSED** — do not append another cycle bead.
+- **Bead 30** (`~/.hermes/state/craterkings/queue/30-matrix-last-flake.md`) —
+  capture the two `state` reads around the failing item, fix the read (drive the
+  hand off `yourTurn` and read `me()` at the next `yourTurn`), reach 120/120 on
+  3/3 runs, then merge PR #68. Do not weaken the assertion.
+- **Open and unmerged**: bead 14 (PR #63, 9/17), bead 16 (PR #65, 14/18),
+  beads 22–29 (PR #68).
+- **CK-035 filed**; **CK-033 open**.
