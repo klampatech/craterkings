@@ -54,4 +54,5 @@ the same `.ck-toast` channel `error` uses, so no new UI surface and no new state
 ## Merge
 
 - PR: https://github.com/klampatech/craterkings/pull/72 — **merged**.
-- Merge sha: `PENDING` (written after the merge and read back — never before).
+- Merge sha: `b9ee156e0449dedde54705a2e5216e70ddc8ca6d`
+- merged_at: 2026-12-25T06:59:26Z (read back from `gh pr view 72`)
