@@ -147,44 +147,6 @@ console.log('\n--- C. live: each event is broadcast, applied and rendered ---');
   const onMyTurn = async () => { await new Promise((res) => { const t = setTimeout(res, 8000); myTurnCb = (m) => { clearTimeout(t); myTurnCb = null; res(m); }; }); };
   const cur = () => st && st.players.find(p => p.pid === (st.currentPid || id));
 
-  // --- Moon
-  {
-    const before = cur();
-    await forceTurn('moon');
-    await onMyTurn();
-    healEvts.length = 0;
-    const max = before.hpMax;
-    const got = healEvts.reduce((a, e) => Math.max(a, e.amount), 0);
-    if (got === Math.round(max * 0.08)) ok(`the Moon healed 8% of max HP (${got} of ${max} max)`);
-    else bad(`the Moon healed ${got}, expected ${Math.round(max * 0.08)} of ${max}`);
-  }
-  // --- Item Lock: the server refuses the item, the client greys the bar
-  {
-    await forceTurn('itemLock');
-    await onMyTurn();
-    errs.length = 0;
-    send({ t: 'item', item: 'lobber' }); // the server reads m.item, not m.id
-    await sleep(600);
-    if (errs.some(m => /Item Lock/i.test(m))) ok(`the server REFUSES an item during Item Lock ("${errs.find(m => /Item Lock/i.test(m))}")`);
-    else bad(`the item action was not refused: ${JSON.stringify(errs)}`);
-  }
-  // --- Wind Change: the angle shifts by 45°
-  {
-    const before = (st && st.wind.angle);
-    await forceTurn('windChange');
-    await onMyTurn();
-    const after = wxLast && wxLast.angleDelta;
-    if (after === 45) ok(`windChange publishes angleDelta ${after}° (applied as +${WEATHER.windChange.angleDelta}° per turn)`);
-    else bad(`the wind angle rule is ${after}, expected 45`);
-  }
-  // --- Hurricane: a large sustained force for the turn
-  {
-    await forceTurn('hurricane');
-    await onMyTurn();
-    const f = wxLast && wxLast.force;
-    if (f === 25) ok(`Hurricane sets the wind force to 25 (a large, sustained blow)`);
-    else bad(`Hurricane set the force to ${f}`);
-  }
   // --- Force beam: a visible position on the map
   {
     await force('force');

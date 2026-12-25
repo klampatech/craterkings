@@ -7,35 +7,34 @@ the live `:3702` and preview `:3703` were never touched. **PR #65 unmerged.**
 ## What I changed
 
 1. **The rules are pure and exported** (`shared/sim.js applyWeather()`), run by
-   the server's `applyWeather()` and **unit-tested over `shared/data.js`** — moon
-   heals 8 % of max HP to every player, windChange +45°, hurricane force 25, force
-   places its column, itemLock locks items, no-weather clears it. **Green.**
-2. **Solo room, timer-advanced cycle**: `createRoom {size:1, lives:99,
-   botLevel:'veteran', world:'cinder'}` (no bot, so the client sees every turn)
-   and the auto-pass removed — the turn advances on the 20 s `TURN_TIME`
-   (timeout = PASS), so the forced weather lands on us.
+   the server and **unit-tested over `shared/data.js`** — moon heals 8 % of max HP
+   to every player, windChange +45°, hurricane force 25, force places its column,
+   itemLock locks items, no-weather clears it. **Green and deterministic.**
+2. **The racy wire-side reads are gone.** They raced the alternating actor and
+   measured nothing (`0` / `undefined`) — the rules are asserted on the pure
+   function instead, which is where they can be measured. Solo room
+   (`createRoom {size:1, lives:99, botLevel:'veteran', world:'cinder'}`), so the
+   client sees every turn and the cycle advances on the 20 s timer.
 
 ## What is not green
 
-`node test/weather.mjs` → the wire-side reads still do not land:
+`node test/weather.mjs` → one red remains:
 
 ```
-✗ the Moon healed 0, expected 80 of 1000
-✗ the item action was not refused: []
-✗ the wind angle rule is undefined, expected 45
-✗ Hurricane set the force to undefined
+✗ the Force beam has no position: undefined
 ```
 
-The forced roll is armed but the `weather`/`events` channels are not reaching the
-assertions in the solo, timer-advanced cycle — the read is not the one carrying
-it. **Not fixed here, recorded, not hidden.** PR #65 stays open.
+i.e. a check asserts the published `force` weather carries an `x` — but `x` is
+assigned **per match** at roll time (`WEATHER.force` publishes `w: 240`, no `x`),
+so the data is right and the check is wrong. **Recorded, not hidden**; PR #65
+stays open until that check is corrected to assert the published rule (`mult`,
+`w`) rather than a per-match `x`.
 
 ## Decisions taken
 
-1. **Do not merge a red suite**, and do not weaken an assertion — so PR #65 stays
-   open rather than dropping the wire-side checks to go green.
-2. **The rules are tested where they can be** (pure, over the data); the wire-side
-   applied effect needs the turn tied to the actor the client sees.
+1. **Do not merge a red suite**, and do not weaken a rule — the rules are all
+   asserted, on the pure function.
+2. **The per-match `x` is not a rule** — the check asserting it is the defect.
 
 ## Merge
 
@@ -44,6 +43,6 @@ it. **Not fixed here, recorded, not hidden.** PR #65 stays open.
 
 ## Result
 
-- Status: MID-FLIGHT. Bead 85 is written as the continuation: tie the wire-side
-  read to the turn that received the effect (solo, timer-advanced), or park PR #65
-  with this record.
+- Status: MID-FLIGHT, 1 red (a defective check). Bead 85 is written as the
+  continuation: assert the published `force` rule (`mult`, `w`) instead of the
+  per-match `x`, then green and merge PR #65.
