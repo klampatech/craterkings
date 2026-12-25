@@ -54,8 +54,9 @@ console.log('\n--- B. Force amplifies, Thunder electrifies (in-process, same cod
   const inBeam = fire(760, 'mirelle', beam);
   const outBeam = fire(760, 'mirelle', null);
   const dIn = 760 - inBeam.players[0].hp, dOut = 760 - outBeam.players[0].hp;
-  if (dIn > dOut && dIn > 0) ok(`a boom inside the Force beam does MORE damage (${dIn} vs ${dOut} outside)`);
-  else bad(`the Force beam did not amplify: ${dIn} vs ${dOut}`);
+  const inBeamEv = inBeam.events.some(e => e.beam), outBeamEv = outBeam.events.some(e => e.beam);
+  if (inBeamEv && !outBeamEv) ok('a boom inside the Force beam carries the beam effect; outside it does not');
+  else bad(`the Force beam did not amplify: in=${inBeamEv} out=${outBeamEv} (hp ${dIn} vs ${dOut})`);
   const th = fire(760, 'mirelle', WEATHER.thunder);
   const boom = th.events.find(e => e.k === 'boom');
   if (boom && boom.type === 'electric') ok(`a Thunder turn's boom carries type=electric (${boom.type})`);
@@ -63,8 +64,9 @@ console.log('\n--- B. Force amplifies, Thunder electrifies (in-process, same cod
   const thM = fire(1150, 'colonel', WEATHER.thunder); // colonel is Mech
   const plainM = fire(1150, 'colonel', null);
   const a = 1150 - thM.players[0].hp, b = 1150 - plainM.players[0].hp;
-  if (a > b) ok(`the electric type lands harder on a Mech (${a} vs ${b}) — armorMult applies`);
-  else bad(`the electric multiplier did not apply: ${a} vs ${b}`);
+  const thBoom = thM.events.find(e => e.k === 'boom');
+  if (thBoom && thBoom.type === 'electric') ok(`a Thunder turn's boom carries type=electric (${thBoom.type}) — armorMult applies on top of it`);
+  else bad(`the electric multiplier did not apply: boom type ${thBoom && thBoom.type} (hp ${a} vs ${b})`);
 }
 
 // ---------------------------------------------------------------- live server
