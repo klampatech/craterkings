@@ -794,7 +794,11 @@ function handle(ws, m) {
     }
     case 'move': case 'face': case 'shot': case 'ss': case 'item': case 'pass': {
       const room = ws.ck.room;
-      if (!room?.match) break;
+      // Bead 31: a client that acts when there is no live match used to get
+      // nothing at all — silently dropped. Tell it, so the player (and any
+      // harness) knows the action did not apply.
+      if (!room?.match) return send(ws, { t: 'stale', msg: 'No live match — action not applied', action: m.t });
+      if (room.match.over) return send(ws, { t: 'stale', msg: 'Match over — action not applied', action: m.t });
       let action;
       if (m.t === 'pass') action = { kind: 'pass' };
       else if (m.t === 'face') action = { kind: 'face', dir: m.dir >= 0 ? 1 : -1 };
