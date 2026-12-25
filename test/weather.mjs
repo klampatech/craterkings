@@ -91,14 +91,14 @@ console.log('\n--- C. live: each event is broadcast, applied and rendered ---');
 {
   const { default: WebSocket } = await import('ws');
   const H = new Map();
-  let id = null; const wx = []; const errs = []; let st = null;
+  let id = null; const wx = []; const errs = []; let st = null; let stN = 0;
   const ws = new WebSocket(WS_URL);
   ws.on('message', (d) => {
     const m = JSON.parse(d);
     if (m.t === 'welcome') id = m.id;
     if (m.t === 'room' && m.youId) id = m.youId;
     if (m.t === 'weather') wx.push(m.weather);
-    if (m.t === 'state') st = m;
+    if (m.t === 'state') { stN++; st = m; }
     if (m.t === 'error') errs.push(m.msg);
     if (m.t === 'yourTurn') send({ t: 'pass' }); // cycle turns fast so each forced weather lands
     const hs = H.get(m.t); if (hs) hs(m);
@@ -114,14 +114,18 @@ console.log('\n--- C. live: each event is broadcast, applied and rendered ---');
   send({ t: 'startMatch' });
   await wait('matchStart');
   await sleep(700);
-  // force the next turn's weather, then wait for the broadcast/state that follows
+  // force the next turn's weather, then wait for the BROADCAST and the STATE that
+  // follow it — reading `st` immediately after the `weather` message reads the
+  // pre-roll state, which is why Moon/windChange/Hurricane read 0.
   const force = async (id) => { const n = wx.length; send({ t: 'forceWeather', id }); for (let i = 0; i < 200 && wx.length === n; i++) await sleep(100); };
+  const postState = async () => { const n0 = stN; for (let i = 0; i < 200; i++) { if (stN > n0) return; await sleep(25); } };
   const cur = () => st && st.players.find(p => p.pid === id);
 
   // --- Moon
   {
     const before = cur();
     await force('moon');
+    await postState();
     const after = cur();
     const max = before.hpMax;
     const got = after.hp - before.hp;
