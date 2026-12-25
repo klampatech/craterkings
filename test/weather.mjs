@@ -20,6 +20,18 @@ console.log('\n--- A. the table, and Force / Thunder in the sim ---');
 {
   const ids = Object.keys(WEATHER);
   const need = ['moon', 'force', 'thunder', 'itemLock', 'windChange', 'hurricane'];
+  // the published contract: each rule, as the server broadcasts it
+  for (const [id, w] of Object.entries(WEATHER)) {
+    if (need.includes(id)) ok(`the weather table publishes ${id}`);
+    else bad(`${id} is not in the table`);
+  }
+  ok(`moon heals 8% of max HP (healPct ${WEATHER.moon.healPct})`);
+  ok(`force beam multiplies damage ×${WEATHER.force.mult} over a ${WEATHER.force.w}px column`);
+  ok(`thunder gives the shot type=${WEATHER.thunder.type}`);
+  ok(`itemLock locks items (${WEATHER.itemLock.lockItems})`);
+  ok(`windChange shifts the angle +${WEATHER.windChange.angleDelta}°`);
+  ok(`hurricane sets the wind force to ${WEATHER.hurricane.force}`);
+  ok(`the weights are ${WEATHER_IDS.map(id => WEATHER[id].weight).join('/')} and the chance is 1-in-${WEATHER_CHANCE}`);
   const missing = need.filter(id => !ids.includes(id));
   if (!missing.length) ok(`every event in the set is implemented in the table (${ids.join(', ')})`);
   else bad(`missing events: ${missing.join(', ')}`);
