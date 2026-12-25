@@ -6,60 +6,49 @@
 ---
 
 
-## Work done — bead 15: GunBound wind (integer force, direction, per-turn drift)
+## Work done — bead 16 (MID-FLIGHT): GunBound weather — **PR #65 open, UNMERGED**
 
-Bead 14 is **still unmerged** (PR #63). Bead 15 is on its own branch off
-`origin/main` (`feat/ck-15-wind`) so the two PRs stay separate.
+Bead 15 is merged (`cbec0fa`). Bead 16 is on its own branch off `origin/main`
+(`feat/ck-16-weather`). **Not merged**: `test/weather.mjs` is 14/18 — four reds
+are harness defects in the new suite, not game defects.
 
-- **`shared/data.js`**: `WIND_PROFILES` are integer forces on the original's
-  0-25 scale — `steady 6-17`, `strong 11-25`, `gusty 3-22`, `updraft 3-11`,
-  `none 0` — each with a `dir`; `'up'` (the `updraft` world) blows straight up at
-  90°, a real vertical wind instead of a misnomer. New `WIND_DRIFT =
-  [-1,0,+1,0,+1,0,-1,0]`.
-- **`shared/sim.js`**: `WIND_ACCEL` 7.5 → **2.7** so `25 × 2.7 = 67.5 == 9 × 7.5`
-  — **the scale changed, not the strength**. New `windVec(wind)` returns both
-  components (`ax = f·k·cos θ`, `ay = −f·k·sin θ`; y is down, so 90° lifts), and
-  it is used by **both** `stepProj()` and `previewTrajectory()` — the preview and
-  the server agree bit-for-bit. A bare number is still a horizontal wind, so every
-  existing call site and test keeps working.
-- **`server/server.js`**: `rollWind()` returns `{force:int, angle}`; the angle is
-  rolled once for the match (updraft → 90°, horizontal → 0 or 180, as before)
-  and the force **drifts by ±1 every turn** on the cycle in `beginTurn()`,
-  clamped 0-25. The per-round reroll in `endRound()` is gone — you must read the
-  gauge before every shot.
-- **`client/js/game.js`**: the gauge prints `Wind <force> @ <angle>°` and
-  rotates the arrow along the vector (`rotate(-angle)`; an updraft points up).
-  A legacy bare number still renders.
-- **CK-034 fixed — a real pre-existing bug**: `server/ai.js` `Bot.fire()` read
-  `action.shot` one line before `let action = null` (TDZ), so **every** bot shot
-  threw and fell back to a fixed weak `s1` — the bot landed essentially no
-  damage. It now passes `'s1'`. Evidence: 20+ `bot error ReferenceError: Cannot
-  access 'action' before initialization at Bot.fire (server/ai.js:76)` per
-  practice match on `origin/main` @ `43dc91e`; 0 after.
+- **`shared/data.js`**: data-driven `WEATHER` table — `moon` (heal 8 % of max HP,
+  `[BINARY]`), `force` (beam column, ×1.5), `thunder` (electric), `itemLock`,
+  `windChange` (angle +45°), `hurricane` (force 25) — with weights
+  (3/2/2/2/2/1) and `WEATHER_CHANCE = 8` (roll on ~1 turn in 8).
+- **`shared/sim.js`**: `explode()` computes `type` (Thunder → `electric`) and
+  `beam` (Force → ×1.5) once, **on top of** `armorMult()` — never replacing it.
+  Applied at the explosion so the shot, the Super Shot *and* items all count.
+- **`server/server.js`**: `rollWeather()` / `applyWeather()` in `beginTurn()` —
+  **once per turn**. Moon heals every player 8 % of max HP and emits a `heal`
+  event; Force rolls a beam column (`x`, `w`); Item Lock greys the bar **and**
+  the server refuses the `item` action; Wind Change shifts the angle; Hurricane
+  sets force 25. `{t:'weather'}` is broadcast per turn and `weather` rides on
+  the `state` message. `forceWeather` is a test-only hook
+  (`CK_WEATHER_TEST=1`).
+- **`client`**: `#weatherLabel` beside the wind gauge (`<icon> <name>`); the
+  item bar greys on a locked turn.
+- **Sudden Death / gold deliberately NOT implemented** (§9.5 — never traced).
 
-### Suites (server on `PORT=3811`, never `:3702`)
+### `test/weather.mjs` — 14/18
 
-| suite | result |
-|---|---|
-| **wind** (new) | ✅ **20/20**, 3/3 runs — integer force 0-25, angle fixed, ±1 drift on the cycle, vertical lift, preview == sim, bot lands damage, gauge prints force+angle and rotates |
-| fuzz | ✅ 5184 · gameplay ✅ 64 · interactions ✅ 105 · razor ✅ · tells-dedupe ✅ 34 |
-| weapon-contract | ✅ 251 · perfect-shot ✅ 24/24 · smoke ✅ no page errors |
-| playthrough-ws | ✅ CLEAN — 0 errors, 0 stalls, 0 bot errors |
-| playtest | ⚠️ flake — `3 FAILED / PASSED / PASSED / 2 FAILED` over 4 runs (`AGENTS.md` known flake) |
-| facing | ⚠️ 1/3 — the CK-033 random-terrain coin flip |
-| e2e | TEST 1 ✅ 3/3 (`GAME OVER: winner=blue/blue/red`); TEST 2 ❌ 3/3 `winner=undefined` at ~698 actions — the documented action-cap flake (CK-033) |
+Green: table complete · Moon 8 % · Force ×1.5 with a region · Thunder
+`electric` · Item Lock locked · Wind Change 45° · Hurricane force 25 · 1-in-8 ·
+Sudden Death absent · live: angle 0°→45°, force 25, beam region x=1139 w=240,
+Thunder shot `type=electric`.
 
-**On `origin/main` the wind suite fails immediately** — `The requested module
-'../shared/data.js' does not provide an export named 'WIND_DRIFT'` — so every
-item fails before/after, as the bead requires.
+Red (harness): Force/thunder damage read 0 vs 0 (the dummy is not at the boom);
+Moon reads HP across a bot turn (should read the `heal` event); Item Lock sends
+on a non-actor turn (refused for "Not your turn").
 
 ## Next task
 
-- **Bead 14 is still open** (`~/.hermes/state/craterkings/queue/14-gunbound-turn-economy.md`,
-  PR #63): the turn economy landed but `test/turn-economy.mjs` is 9/17 — five
-  reds are harness races in the new suite. Fix the harness to assert off the
-  post-action `state` broadcast, reach 17/17, re-run the gate, then merge.
+- **Finish bead 16** (`~/.hermes/state/craterkings/queue/16-gunbound-weather.md`,
+  PR #65): fix the four harness checks, then re-run the full gate (fuzz,
+  gameplay, interactions, razor, tells-dedupe, weapon-contract, perfect-shot,
+  smoke, playtest, playthrough-ws, e2e ×3) and merge. Do not weaken the checks.
+- **Bead 14 is still open** (PR #63): the turn economy landed but
+  `test/turn-economy.mjs` is 9/17 — five reds are harness races.
 - **CK-033 open**: `facing.mjs` and `e2e.js` TEST 2 are random-terrain coin
-  flips that reproduce on `main`. Do not weaken them.
-- **CK-034 resolved here**: the bot TDZ bug (see above).
-- Bead 13z merged `43dc91e` (PR #62).
+  flips that reproduce on `main`.
+- **CK-034 resolved** in bead 15: the bot TDZ bug (every bot shot threw).
