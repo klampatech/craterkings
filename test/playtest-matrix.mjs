@@ -42,6 +42,19 @@ const wait = (t, ms = 25000) => new Promise((res, rej) => { const to = setTimeou
 await new Promise((res, rej) => { ws.on('open', res); ws.on('error', rej); });
 send({ t: 'setName', name: 'Matrix' });
 
+// --- protocol proof (bead 34): an action with NO live match must be REPORTED,
+// not silently dropped. Reachable in the lobby, so it needs no KO.
+send({ t: 'createRoom', room: { size: 1, lives: 1, botLevel: 'veteran', world: 'cinder', name: 'Stale proof' } });
+await wait('room');
+send({ t: 'shot', shot: 's1', angle: 0.5, power: 70 });
+const stale1 = await wait('stale', 5000);
+ok(`an action with no live match is reported: "${stale1.msg}" (action: ${stale1.action})`);
+send({ t: 'item', item: 'lobber', angle: 0.5, power: 60 });
+const stale2 = await wait('stale', 5000);
+ok(`an item with no live match is reported: "${stale2.msg}" (action: ${stale2.action})`);
+send({ t: 'leave' });
+await sleep(200);
+
 const me = () => st && st.players.find(p => p.pid === pid);
 // Drive off the server's own `yourTurn` notification (the actor-only message
 // PR #4 fixed) instead of polling `st.currentPid`, which races the 250 ms

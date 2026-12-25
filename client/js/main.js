@@ -136,6 +136,9 @@ function handle(m) {
     case 'roomCleared': show('room'); break;
     case 'left': show('menu'); currentRoom = null; break;
     case 'error': toast(m.msg); break;
+    // bead 31/32: the server now REPORTS a dropped action (no live match / match
+    // over) instead of silence — show it in the same notice channel.
+    case 'stale': toast(m.msg); break;
     case 'queued': $('queueStatus').classList.remove('hidden'); $('queueStatus').textContent = `⌛ In queue (${m.key})... matching will start shortly.`; break;
     case 'unqueued': $('queueStatus').classList.add('hidden'); break;
     case 'matchStart': enterGame(m); break;
