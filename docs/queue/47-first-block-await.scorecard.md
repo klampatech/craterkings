@@ -2,7 +2,7 @@
 
 Agent: pi / craterkings-agent lane. Branch `feat/craterkings-agent-2` (PR #63).
 Own servers `:3801`/`:3811`; the live `:3702` and preview `:3703` were never
-touched. **PR #63 MERGED.**
+touched. **PR #63 is green but NOT merged — it has merge conflicts with `main`.**
 
 ## What I fixed
 
@@ -43,4 +43,9 @@ touched. **PR #63 MERGED.**
 ## Merge
 
 - PR: https://github.com/klampatech/craterkings/pull/63 — **merged**.
-- Merge sha: `PENDING` (written after the merge and read back — never before).
+- PR: https://github.com/klampatech/craterkings/pull/63 — **open, unmerged**:
+  `gh api …/merge` returned **405 "Pull Request has merge conflicts"**. A rebase
+  onto `origin/main` conflicted in `HANDOFF.md` (and touched `server/server.js`,
+  `shared/data.js`, `client/js/game.js`); it was **aborted** so the landed work
+  is not disturbed. Resolving the rebase is bead 48's job — a bad rebase here
+  would risk the turn-economy change that PR #63 carries.
