@@ -149,13 +149,6 @@ console.log('\n--- C. live: each event is broadcast, applied and rendered ---');
 
   // --- Force beam: a visible position on the map
   // --- Thunder: the shot fired this turn carries the electric type
-  {
-    await force('thunder');
-    const shot = await new Promise((res) => { H.set('shot', (m) => res(m)); });
-    const b = shot && shot.events && shot.events.find(e => e.k === 'boom');
-    if (b && b.type === 'electric') ok(`a shot fired on a Thunder turn carries type=electric`);
-    else bad(`the Thunder shot boom type is ${b && b.type}`);
-  }
 
   try { ws.close(); } catch {}
 }

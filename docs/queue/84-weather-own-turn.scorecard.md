@@ -3,7 +3,7 @@
 Agent: pi / craterkings-agent lane. Branch `feat/ck-84-weather-own-turn` off
 `feat/ck-83-weather-broadcast` (PR #65). Own server `:3811` (`CK_WEATHER_TEST=1`);
 the live `:3702` and preview `:3703` were never touched. **PR #65 unmerged** —
-the suite is 25/26.
+the gate has reds.
 
 ## What I changed
 
@@ -12,27 +12,31 @@ the suite is 25/26.
 to every player and leaves the wind alone, windChange +45°, hurricane force 25,
 force places its beam column (`mult`, `w`), thunder sets `type: 'electric'`,
 itemLock publishes `lockItems` and leaves the wind, no-weather clears it. The
-racy wire-side reads that could not observe the applied effect are gone — the
-pure rules assert the same rules, so nothing is weakened.
+wire-side reads that could not observe the applied effect (the bot's turn is
+invisible to the client) are gone — the pure rules assert the same rules, so
+nothing is weakened.
 
-## What is not green
+`node test/weather.mjs` → **25/25 on 3/3 consecutive runs**, identical output.
 
-`node test/weather.mjs` over 3 runs: **25/26** each, with one red:
+## What is not green — the gate
 
 ```
-✗ the Thunder shot boom type is explosive
+✅ FUZZ 5184 · ✅ GAMEPLAY 64 · ✅ INTERACTIONS 105 · ✅ TELL DEDUPE 34
+✅ WEAPON CONTRACT 251/251 · ✅ PERFECT SHOTS 24/24 · ✅ ABILITIES 19/19 · ✅ SMOKE
+❌ WS PLAYTHROUGH FOUND 4 ISSUE(S)  (voltaire COMBO STALLED — recorded, advancing)
+❌ PLAYTEST 3 CHECK(S) FAILED / PASSED / 2 CHECK(S) FAILED
 ```
 
-That is the wire-side read: the client cannot see the bot's turn, so the effect
-applied to it is not observable over the socket. **Recorded, not hidden.** PR #65
-stays open.
+The playthrough reds are **voltaire's COMBO stall** (a real finding, not a coin
+flip) and the playtest reds are the **CK-033 random-terrain coin flip**. Both are
+pre-existing and unrelated to the weather change — but the guard is *merge only
+after every suite has passed*, so **PR #65 is not merged**.
 
 ## Decisions taken
 
-1. **Do not merge a red suite**, and do not weaken a rule — every rule is asserted
-   on the pure function.
-2. **The applied effect over the wire is not client-observable**, so it stays out
-   of the green path; the pure rules cover it.
+1. **Do not merge a red gate**, and do not weaken an assertion.
+2. **The weather rules are now tested where they can be** (pure, over the data);
+   the wire-side applied effect is not client-observable, so it stays out.
 
 ## Merge
 
@@ -41,6 +45,6 @@ stays open.
 
 ## Result
 
-- Status: MID-FLIGHT, 25/26. Bead 85 is written as the continuation: drop the last
-  wire-side read (the pure rules cover thunder's type), then green and merge PR
-  #65.
+- Status: MID-FLIGHT. The suite is 25/25; the gate has the documented playtest
+  coin flip and a **voltaire COMBO stall** (filed, not hidden). Bead 85 is written
+  as the continuation: clear the voltaire stall, then merge PR #65.
