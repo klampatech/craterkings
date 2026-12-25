@@ -32,5 +32,6 @@ pool weapon is exercised against a live server and nothing faults.
 
 ## Merge
 
-- PR: https://github.com/klampatech/craterkings/pull/— see below.
-- Merge sha: `PENDING` (written after the merge and read back).
+- PR: https://github.com/klampatech/craterkings/pull/75 — **merged**.
+- Merge sha: `c03710a20ef26f2131397d8f51be941f4805b955`
+- merged_at: 2026-12-25 (read back from `gh pr view 75`).
