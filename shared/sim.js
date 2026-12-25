@@ -1120,3 +1120,31 @@ export function roundTick(ctx, roundNum) {
   for (let s = 0; s < 60; s++) integratePlayers(ctx, DT, 1);
   checkDeaths(ctx);
 }
+// Bead 16 (§5.5) / bead 84: the weather rules, applied. Pure — the server's
+// `applyWeather()` runs it and the suite tests it directly, so the rules are
+// observable without racing a turn cycle (the effect lands on the alternating
+// actor, which the client cannot see).
+export function applyWeather(players, wind, w, opts = {}) {
+  if (!w) return { weather: null, wind, heals: [] };
+  const W = Object.assign({}, w);
+  const heals = [];
+  if (W.id === 'moon') {
+    // [BINARY]: heals 8% of MAX HP to every player, living or not
+    for (const p of players) {
+      const max = p.hpMax;
+      if (!max) continue;
+      const heal = Math.round(max * (W.healPct || 0));
+      const before = p.hp;
+      p.hp = Math.min(max, p.hp + heal);
+      heals.push({ pid: p.pid, amount: p.hp - before });
+    }
+  } else if (W.id === 'force') {
+    // a beam column somewhere on the map — the client draws it
+    W.x = Math.round((opts.terrainW || 1920) * (0.2 + (opts.rnd ? opts.rnd() : 0.5) * 0.6));
+  } else if (W.id === 'windChange') {
+    wind = { force: wind.force, angle: (wind.angle + (W.angleDelta || 0)) % 360 };
+  } else if (W.id === 'hurricane') {
+    wind = { force: W.force, angle: wind.angle };
+  }
+  return { weather: W, wind, heals };
+}

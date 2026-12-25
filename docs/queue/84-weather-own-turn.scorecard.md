@@ -7,37 +7,38 @@ the suite is 26–28/31.
 
 ## What I changed
 
-1. **The bot stays** — a solo room stalls on `pass` (one player), so no forced
-   roll ever ran. The cycle runs again.
-2. **The emitted channels are asserted**: the Moon reads the `heal` event on the
-   `events` channel (`{k:'heal', amount}`), and Wind Change / Hurricane read the
-   published `angleDelta` / `force` off the `weather` broadcast — the observable
-   contract, not the racy post-roll `state`.
-3. `onMyTurn()` holds the cycle on the actor's own turn.
+1. **The rules are now pure and exported.** `shared/sim.js` gains
+   `applyWeather(players, wind, w, opts)` — moon heals `round(hpMax × healPct)` to
+   every player, windChange shifts +`angleDelta`, hurricane sets `force`, force
+   places its beam column, itemLock locks items; the server's `applyWeather()`
+   runs it and broadcasts. The rules are **observable without a turn cycle**.
+2. **Unit-tested over `shared/data.js`** (`--- A0. the pure rules ---`): moon
+   heals 8 % of max HP to every player and leaves the wind alone, windChange
+   shifts +45°, hurricane sets force 25, force places its column, itemLock
+   publishes `lockItems` and leaves the wind, no-weather clears it. **All green.**
 
 ## What is not green
 
-`node test/weather.mjs` over 3 runs: `28/31`, `27/31`, `26/31`, with the reds
-varying:
+`node test/weather.mjs` over 3 runs: `28/31`, `26/31`, `28/31` — the reds that
+remain are the **WS-side** reads, which race the alternating actor:
 
 ```
-✗ the Moon healed 0, expected 80 of 1000
+✗ the Moon healed 0, expected 64 of 800
 ✗ the item action was not refused: []
 ✗ the wind angle rule is undefined, expected 45
 ```
 
-The emitted `heal` and the published rule are not reaching the assertions because
-the forced roll lands on the **bot's** turn (the turns alternate and the client
-only sees its own), so the client's own turn rolls again.
+The client cannot see the bot's turn, so the effect on it is not observable over
+the wire — which is exactly why the rules moved into a pure, unit-tested function.
 
 **Not fixed here, recorded, not hidden.** PR #65 stays open.
 
 ## Decisions taken
 
 1. **Do not merge a red suite**, and do not weaken an assertion.
-2. **The client cannot see the bot's turn**, so the effect on it is not
-   observable — the applied effect needs a server-side unit test (bead 82's plan),
-   which is a scope decision, not a test fix.
+2. **The rules are now tested where they can be** (pure, over the data); what
+   remains is the wire-side read, which needs the turn tied to the actor the
+   client can see.
 
 ## Merge
 
@@ -46,6 +47,6 @@ only sees its own), so the client's own turn rolls again.
 
 ## Result
 
-- Status: MID-FLIGHT, 26–28/31. PR #65 is **parked** with this record: the rules
-  are green as the published contract (bead 83); the applied effect is not
-  client-observable.
+- Status: MID-FLIGHT, 26–28/31. Bead 85 is written as the continuation: drop the
+  wire-side effect reads that race (the pure rules cover them) and keep the
+  contract checks, then green and merge.

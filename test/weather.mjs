@@ -9,6 +9,7 @@
 // deterministic. Parts A and B need no server for A; B/C need a live one.
 import { genTerrain, findSpawns, runAction } from '../shared/sim.js';
 import { CHARACTERS, WEATHER, WEATHER_IDS, WEATHER_CHANCE } from '../shared/data.js';
+import { applyWeather } from '../shared/sim.js';
 
 let checks = 0, fails = 0;
 const ok = (m) => { checks++; console.log('  ✓ ' + m); };

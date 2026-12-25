@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { CHARACTERS, ITEMS, SHOTS, WORLDS, WORLD_IDS, WIND_PROFILES, WIND_DRIFT, WEATHER, WEATHER_IDS, WEATHER_CHANCE, MAP_SIZES, TURN_TIME, PREP_TIME, CELL, CRATE_POOL } from '../shared/data.js';
-import { genTerrain, findSpawns, mulberry32, runAction, roundTick, surfaceY, previewTrajectory } from '../shared/sim.js';
+import { genTerrain, findSpawns, mulberry32, runAction, roundTick, surfaceY, previewTrajectory, applyWeather } from '../shared/sim.js';
 import { Bot, BOT_LEVELS } from './ai.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -202,28 +202,14 @@ class Match {
     return this.applyWeather(WEATHER[pool[pool.length - 1]]);
   }
   applyWeather(w) {
-    this.weather = w ? Object.assign({}, w) : null;
+    // Bead 84: the rules live in shared/sim.js `applyWeather()` (pure, tested);
+    // this is the broadcast/apply side of the same call.
+    const r = applyWeather(this.players, this.wind, w, { terrainW: this.terrain.W, rnd: () => this.rnd() });
+    this.weather = r.weather;
+    this.wind = r.wind;
+    for (const h of r.heals) this.broadcast({ t: 'events', events: [{ k: 'heal', pid: h.pid, amount: h.amount }], replayOnly: true });
     if (!w) { this.broadcast({ t: 'weather', weather: null }); return; }
-    const W = this.weather;
-    if (W.id === 'moon') {
-      // [BINARY]: heals 8% of MAX HP to every player, living or not
-      for (const p of this.players) {
-        const max = p.hpMax || CHARACTERS[p.char]?.maxHp;
-        if (!max) continue;
-        const heal = Math.round(max * W.healPct);
-        const before = p.hp;
-        p.hp = Math.min(max, p.hp + heal);
-        this.broadcast({ t: 'events', events: [{ k: 'heal', pid: p.pid, amount: p.hp - before }], replayOnly: true });
-      }
-    } else if (W.id === 'force') {
-      // a beam column somewhere on the map — the client draws it
-      W.x = Math.round(this.terrain.W * (0.2 + this.rnd() * 0.6));
-    } else if (W.id === 'windChange') {
-      this.wind = { force: this.wind.force, angle: (this.wind.angle + W.angleDelta) % 360 };
-    } else if (W.id === 'hurricane') {
-      this.wind = { force: W.force, angle: this.wind.angle };
-    }
-    this.broadcast({ t: 'weather', weather: W });
+    this.broadcast({ t: 'weather', weather: r.weather });
   }
   // test-only hook (CK_WEATHER_TEST=1): force the next turn's weather
   forceWeather(ws, id) {
