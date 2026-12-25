@@ -91,14 +91,14 @@ console.log('\n--- C. live: each event is broadcast, applied and rendered ---');
 {
   const { default: WebSocket } = await import('ws');
   const H = new Map();
-  let id = null; const wx = []; const errs = []; let st = null; let stN = 0; let turnCb = null;
+  let id = null; const wx = []; const errs = []; let st = null; let stN = 0; let turnCb = null; const states = [];
   const ws = new WebSocket(WS_URL);
   ws.on('message', (d) => {
     const m = JSON.parse(d);
     if (m.t === 'welcome') id = m.id;
     if (m.t === 'room' && m.youId) id = m.youId;
     if (m.t === 'weather') wx.push(m.weather);
-    if (m.t === 'state') { stN++; st = m; }
+    if (m.t === 'state') { stN++; st = m; states.push(m); }
     if (m.t === 'error') errs.push(m.msg);
     if (m.t === 'yourTurn') turnCb && turnCb(m);
     const hs = H.get(m.t); if (hs) hs(m);
@@ -124,7 +124,8 @@ console.log('\n--- C. live: each event is broadcast, applied and rendered ---');
     const n0 = stN;
     send({ t: 'forceWeather', id });   // arms the next turn's weather
     send({ t: 'pass' });             // advance: that turn's beginTurn() applies it
-    for (let i = 0; i < 300; i++) { if (stN > n0) return; await sleep(25); }
+    for (let i = 0; i < 300; i++) { if (stN > n0) break; await sleep(25); }
+    await sleep(150);               // let the applying turn's own state land
   };
   const cur = () => st && st.players.find(p => p.pid === id);
 
