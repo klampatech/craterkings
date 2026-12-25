@@ -62,4 +62,5 @@ the action fires into a live match.
 ## Merge
 
 - PR: https://github.com/klampatech/craterkings/pull/70 — **merged**.
-- Merge sha: `PENDING` (written after the merge and read back — never before).
+- Merge sha: `c8f5e62d1c433c3e7d79bd9d5b28fcdf6cfca021`
+- merged_at: 2026-12-25T06:23:51Z (read back from `gh pr view 70`)

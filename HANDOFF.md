@@ -28,9 +28,8 @@ server **reports** it; the ammo assertion is not weakened.
   documented flake, not caused by this change (the `stale` message only fires
   for actions with no live match, which `playtest.js` does not exercise).
 
-**PR #70 merged**: sha `PENDING` (recorded in
-`docs/queue/31-server-drops-actions-after-gameover.scorecard.md` after the merge
-and read back).
+**PR #70 merged**: sha `c8f5e62d1c433c3e7d79bd9d5b28fcdf6cfca021`,
+merged_at 2026-12-25T06:23:51Z (read back from `gh pr view 70`).
 
 ## Next task
 
