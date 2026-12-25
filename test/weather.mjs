@@ -127,7 +127,7 @@ console.log('\n--- C. live: each event is broadcast, applied and rendered ---');
     for (let i = 0; i < 300; i++) { if (stN > n0) break; await sleep(25); }
     await sleep(150);               // let the applying turn's own state land
   };
-  const cur = () => st && st.players.find(p => p.pid === id);
+  const cur = () => st && st.players.find(p => p.pid === (st.currentPid || id));
 
   // --- Moon
   {
