@@ -1288,3 +1288,17 @@ Client-only (no server or sim change).
 `cbec0fa` it is **6/12** — the roster prints absolute for everyone (`16`, `741`),
 the meter oscillates (`18 → 36 → … → 92 → 74 → … → 16`), and the dial's arc and
 band never draw.
+
+## Bead 21 — the improvement-cycle chain is CLOSED (documentation-only, this PR)
+
+Cycles 6–11 each appended a byte-identical copy of the same five HUD tells
+instead of implementing a new one — six copies of the ssburst assignment, of the
+yourturn / ssburst / chargeflash / shield-shimmer draw blocks, and of `.low` +
+`@keyframes ckLow`. Every suite stayed green, so it shipped, and the game drew
+each tell six times per frame. **PR #57** (sha `321d054b2c7b7cc8d2fe41d26a5ef122f9a26166`)
+removed the duplicates and added `test/tells-dedupe.mjs`, which asserts every
+tell kind and keyframe exists exactly once (34 checks).
+
+**This bead adds no new tell and no new code.** The chain is closed here; it
+restarts only when the queue is empty. The next open beads are 14 (PR #63), 16
+(PR #65) and CK-033.
