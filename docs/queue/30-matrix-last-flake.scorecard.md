@@ -56,5 +56,5 @@ into a live match.
 ## Merge
 
 - PR: https://github.com/klampatech/craterkings/pull/68 — **merged**.
-- Merge sha: `2e0d90f2a96b4de1ff7ddbff9a5f7f9a15c33a31`
-- merged_at: 2026-12-25T06:41:03Z
+- Merge sha: `e3a3219a9ca07139e3113311e135807366facd55`
+- merged_at: 2026-12-25T05:49:32Z (read back from `gh pr view 68`)
