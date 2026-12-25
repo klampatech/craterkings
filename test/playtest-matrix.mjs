@@ -15,7 +15,10 @@ const bad = (m) => { checks++; fails++; console.log('  ✗ ' + m); };
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
 const IDS = Object.keys(CHARACTERS);
-const LOADOUT = (char) => (CHARACTERS[char].pool || []).slice(0, 6);
+// Exactly six valid, non-ultimate items — `select` refuses anything else
+// ("Pick exactly 6 loadout items" / "Max 1 Ultimate"). Every character's pool
+// has at least six normals.
+const LOADOUT = (char) => (CHARACTERS[char].pool || []).filter(id => ITEMS[id] && !ITEMS[id].ultimate).slice(0, 6);
 
 console.log(`\n--- the matrix: ${IDS.length} characters × (s1, s2, ss, 6 items) = ${IDS.length * 9} combinations ---`);
 
@@ -30,35 +33,44 @@ ws.on('message', (d) => {
   if (m.t === 'room' && m.youId) pid = m.youId;
   if (m.t === 'error') errs.push(m.msg);
   if (m.t === 'state') st = m;
-  if (m.t === 'yourTurn' && turnRes) { const r = turnRes; turnRes = null; r(m); }
+  if (m.t === 'yourTurn') { if (turnRes) { const r = turnRes; turnRes = null; r(true); } else pendingTurn = true; }
   const hs = H.get(m.t); if (hs) hs(m);
 });
 const send = (m) => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); };
 const wait = (t, ms = 25000) => new Promise((res, rej) => { const to = setTimeout(() => rej(new Error(`timeout ${t}`)), ms); H.set(t, (m) => { clearTimeout(to); res(m); }); });
 await new Promise((res, rej) => { ws.on('open', res); ws.on('error', rej); });
 send({ t: 'setName', name: 'Matrix' });
-send({ t: 'practice', size: 1 });
-await wait('room');
 
 const me = () => st && st.players.find(p => p.pid === pid);
 // Drive off the server's own `yourTurn` notification (the actor-only message
 // PR #4 fixed) instead of polling `st.currentPid`, which races the 250 ms
 // re-broadcast after every action.
 let turnRes = null;
-const nextTurn = () => new Promise((res, rej) => { turnRes = res; setTimeout(() => { if (turnRes === res) { turnRes = null; rej(new Error('no yourTurn within 30 s')); } }, 30000); });
+let pendingTurn = false;   // yourTurn can arrive before nextTurn() is armed
+const nextTurn = () => {
+  if (pendingTurn) { pendingTurn = false; return Promise.resolve(true); }
+  return new Promise((res, rej) => { turnRes = res; setTimeout(() => { if (turnRes === res) { turnRes = null; rej(new Error('no yourTurn within 30 s')); } }, 30000); });
+};
 
 const sig = (events) => (events || []).map(e => e.k).filter((v, i, a) => a.indexOf(v) === i).join('+');
 
 for (const cid of IDS) {
   const ch = CHARACTERS[cid];
   const lo = LOADOUT(cid);
-  // fresh room per character so the loadout is that character's own pool
+  // A deterministic room the matrix can drive: fixed world (cinder), ONE pinned
+  // bot, and 99 lives so a KO only respawns and the match cannot end
+  // part-way through a hand (that is what stalled bead 22/23's runs).
   send({ t: 'leave' });
   await sleep(150);
-  send({ t: 'practice', size: 1 });
+  // a yourTurn buffered for the PREVIOUS character's match must not be
+  // consumed by the first action of the next one
+  pendingTurn = false; turnRes = null;
+  send({ t: 'createRoom', room: { size: 1, lives: 99, botLevel: 'veteran', world: 'cinder', name: 'Matrix ' + cid } });
   await wait('room');
+  send({ t: 'addBot', char: 'marlo' });
+  await sleep(300);
   send({ t: 'select', char: cid, loadout: lo });
-  await sleep(400);
+  await sleep(300);
   send({ t: 'startMatch' });
   await wait('matchStart');
   await sleep(500);
@@ -69,8 +81,11 @@ for (const cid of IDS) {
     await nextTurn();
     errs.length = 0;
     send({ t: shot === 'ss' ? 'ss' : 'shot', shot, angle: shot === 'ss' ? 0.6 : 0.5, power: shot === 'ss' ? 60 : 70 });
+    const prev = st;
     const m = await wait('shot'); // the server emits {t:'shot'} for the super shot too
-    await sleep(400); // the state broadcast that follows carries the fresh loadout
+    // wait for the STATE broadcast that follows the action — it carries the fresh
+    // loadout (a fixed sleep races it and read a stale ammo count)
+    for (let i = 0; i < 120 && st === prev; i++) await sleep(25);
     const s = sig(m.events);
     kinds.add(s);
     lines.push(`${shot}: ${s || 'no events'}`);
@@ -85,11 +100,15 @@ for (const cid of IDS) {
     errs.length = 0;
     const before = (me().loadout || {})[id];
     send({ t: 'item', item: id, angle: 0.5, power: 60 });
+    const prev = st;
     const m = await wait('shot');
-    await sleep(400); // the state broadcast that follows carries the fresh loadout
+    for (let i = 0; i < 120 && st === prev; i++) await sleep(25); // the state after the action carries the fresh loadout
     const s = sig(m.events);
     kinds.add(s);
-    const after = (me().loadout || {})[id];
+    // poll until the ammo actually decrements (bounded) — the read must not
+    // depend on which broadcast happens to have arrived
+    let after = (me().loadout || {})[id];
+    for (let i = 0; i < 80 && after === before; i++) { await sleep(25); after = (me().loadout || {})[id]; }
     const ammoOk = before == null || after == null ? true : after === before - 1;
     lines.push(`${id}: ammo ${before}->${after}, ${s || 'no events'}`);
     if (!errs.length && !!m && ammoOk) ok(`${cid}/${id} resolved — ammo ${before}->${after}, ${s}`);

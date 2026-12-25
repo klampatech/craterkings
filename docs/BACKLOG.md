@@ -1302,3 +1302,16 @@ tell kind and keyframe exists exactly once (34 checks).
 **This bead adds no new tell and no new code.** The chain is closed here; it
 restarts only when the queue is empty. The next open beads are 14 (PR #63), 16
 (PR #65) and CK-033.
+
+## CK-035 — Ori's Uplink has no one to mark in a 1v1 / practice match (filed, not fixed)
+
+Found by the bead-24 playtest matrix (`docs/playtest-report.md`). Orbit-7's
+identity is *information for a team* — the satellite marks targets — and in a
+solo/practice match there is no team to point at, so his hand plays like a
+generic 900 HP character with a beam. His super shot (Kill-Sat Beam) resolves
+correctly; the problem is that his **passive has no audience**.
+
+Not fixed here: giving Ori a solo-relevant identity is a design decision the
+lane should make (e.g. the mark persists across turns and reveals the target's
+next delay, or the uplink marks the *nearest* enemy and grants +damage), not a
+bug fix. Filed with the evidence so it is not lost.
