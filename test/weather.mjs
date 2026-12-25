@@ -114,14 +114,14 @@ console.log('\n--- C. live: each event is broadcast, applied and rendered ---');
     if (m.t === 'events') { for (const e of (m.events||[])) if (e.k === 'heal') healEvts.push(e); }
     if (m.t === 'state') { stN++; st = m; states.push(m); }
     if (m.t === 'error') errs.push(m.msg);
-    if (m.t === 'yourTurn') { myTurnCb && myTurnCb(m); turnCb && turnCb(m); }
+    if (m.t === 'yourTurn') { myTurnCb && myTurnCb(m); }
     const hs = H.get(m.t); if (hs) hs(m);
   });
   const send = (m) => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); };
   const wait = (t, ms = 30000) => new Promise((res, rej) => { const to = setTimeout(() => rej(new Error(`timeout ${t}`)), ms); H.set(t, (m) => { clearTimeout(to); res(m); }); });
   await new Promise((res, rej) => { ws.on('open', res); ws.on('error', rej); });
   send({ t: 'setName', name: 'Weather' });
-  send({ t: 'practice', size: 1 });
+  send({ t: 'createRoom', name: 'wx', size: 1, lives: 99, botLevel: 'veteran', world: 'cinder' }); // solo: the client sees every turn
   await wait('room');
   send({ t: 'select', char: 'marlo', loadout: ['lobber', 'proxMine', 'fuseStick', 'burrowFerrets', 'seekerRocket', 'woolWalker'] });
   await sleep(900);
