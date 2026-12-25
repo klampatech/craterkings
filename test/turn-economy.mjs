@@ -86,7 +86,7 @@ const waitState = (c) => new Promise(res => { const n0 = c.n; const iv = setInte
 // Wait for the NEXT state that opens MY turn — both `before` and `after` are
 // then turn-opening states, so they are distinct and the delta is the cost.
 // (Reading two arbitrary broadcasts is what made `delta` come out 0.)
-const waitOwnTurn = async (c) => { const n0 = c.turnN || 0; for (let j = 0; j < 400; j++) { if ((c.turnN || 0) > n0) return true; await sleep(25); } return false; };
+const waitOwnTurn = (c) => waitState(c); // the post-action broadcast, not the next turn
 const taxOf = (ids) => ids.reduce((s, id) => s + (ITEMS[id]?.carry ?? 0), 0);
 
 console.log('\n--- the item term: you pay for what you CARRY ---');
