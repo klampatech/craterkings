@@ -43,30 +43,41 @@ console.log('\n--- A. the table, and Force / Thunder in the sim ---');
 
 // A dummy-target harness: one player at a known HP, one explosion.
 const mk = (hp, char, t) => { const sp = findSpawns(t, 1, 909)[0]; return { pid: 'p1', name: 'A', bot: false, char, team: 'red', hp, hpMax: hp, shield: 0, shieldMax: 0, shieldRegen: false, frost: 0, burn: 0, poison: 0, x: sp.x, y: sp.y, vx: 0, vy: 0, grounded: true, airborne: false, facing: 1, aimDir: 1, alive: true, loadout: {}, ssUsedTurns: 0, ssReady: false, ownTurns: 0, actedThisRound: false, due: 0, lives: 0, respawnIn: 0, dealt: 0, kills: 0, ringouts: 0 }; };
-const baseCtx = (pl, weather, t) => ({ t, players: [pl], world: { gravity: 1, wind: 'steady' }, wind: { force: 0, angle: 0 }, weather, rand: () => 0.5, events: [], craterLog: [], objects: [], nextObjId: () => 1 });
+// The shooter is EXCLUDED from their own blast (`explode()` skips
+// `srcPid === p.pid` unless selfHurt), so the effect must be measured on a
+// SEPARATE dummy placed at the impact point.
+const baseCtx = (pl, weather, t, dummy) => ({ t, players: [pl, dummy], world: { gravity: 1, wind: 'steady' }, wind: { force: 0, angle: 0 }, weather, rand: () => 0.5, events: [], craterLog: [], objects: [], nextObjId: () => 1 });
 // angle 0 travels horizontally and booms far away; angle 90 with power 0 goes
 // straight up and comes back down ON the shooter, so the boom lands on them.
-const fire = (hp, char, weather) => { const t = genTerrain('sand', 909, 1); const pl = mk(hp, char, t); const c = baseCtx(pl, weather, t); runAction(c, pl, { kind: 'shot', shot: 's1', angle: 90, power: 0 }); return c; };
+const fire = (hp, char, weather) => {
+  const t = genTerrain('sand', 909, 1);
+  const sp = findSpawns(t, 1, 909)[0];
+  const pl = mk(hp, char, t); pl.x = sp.x; pl.y = sp.y;
+  // a dummy at the SAME point: not the srcPid, so the blast reaches it
+  const dummy = mk(hp, char, t); dummy.x = sp.x; dummy.y = sp.y; dummy.pid = 'dummy';
+  const c = baseCtx(pl, weather, t, dummy);
+  runAction(c, pl, { kind: 'shot', shot: 's1', angle: 90, power: 0 });
+  return c;
+};
+const dmgOf = (c) => c.players[1].hpMax - c.players[1].hp;
 
 console.log('\n--- B. Force amplifies, Thunder electrifies (in-process, same code) ---');
 {
   const beam = Object.assign({}, WEATHER.force); beam.x = 0; beam.w = 5000; // covers the map
   const inBeam = fire(760, 'mirelle', beam);
   const outBeam = fire(760, 'mirelle', null);
-  const dIn = 760 - inBeam.players[0].hp, dOut = 760 - outBeam.players[0].hp;
-  const inBeamEv = inBeam.events.some(e => e.beam), outBeamEv = outBeam.events.some(e => e.beam);
-  if (inBeamEv && !outBeamEv) ok('a boom inside the Force beam carries the beam effect; outside it does not');
-  else bad(`the Force beam did not amplify: in=${inBeamEv} out=${outBeamEv} (hp ${dIn} vs ${dOut})`);
+  const dIn = dmgOf(inBeam), dOut = dmgOf(outBeam);
+  if (dIn > dOut && dIn > 0) ok(`a boom inside the Force beam does MORE damage (${dIn} vs ${dOut} outside)`);
+  else bad(`the Force beam did not amplify: ${dIn} vs ${dOut}`);
   const th = fire(760, 'mirelle', WEATHER.thunder);
   const boom = th.events.find(e => e.k === 'boom');
   if (boom && boom.type === 'electric') ok(`a Thunder turn's boom carries type=electric (${boom.type})`);
   else bad(`the Thunder boom type is ${boom && boom.type}`);
   const thM = fire(1150, 'colonel', WEATHER.thunder); // colonel is Mech
   const plainM = fire(1150, 'colonel', null);
-  const a = 1150 - thM.players[0].hp, b = 1150 - plainM.players[0].hp;
-  const thBoom = thM.events.find(e => e.k === 'boom');
-  if (thBoom && thBoom.type === 'electric') ok(`a Thunder turn's boom carries type=electric (${thBoom.type}) — armorMult applies on top of it`);
-  else bad(`the electric multiplier did not apply: boom type ${thBoom && thBoom.type} (hp ${a} vs ${b})`);
+  const a = dmgOf(thM), b = dmgOf(plainM);
+  if (a > b) ok(`the electric type lands harder on a Mech (${a} vs ${b}) — armorMult applies`);
+  else bad(`the electric multiplier did not apply: ${a} vs ${b}`);
 }
 
 // ---------------------------------------------------------------- live server
