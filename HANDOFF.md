@@ -6,39 +6,36 @@
 ---
 
 
-## Work done — beads 21 and 22
+## Work done — bead 23 (MID-FLIGHT): PR #68 open, UNMERGED
 
-### Bead 21 — the improvement-cycle chain is CLOSED (merged)
+Bead 23 tried to finish bead 22's matrix and could not. The stall is a
+**turn-discipline** problem, not an assertion problem: every action that runs
+resolves correctly with its own event signature and a decrementing ammo counter
+(`✓ colonel/siegeRocket ammo 4->3, trail+impact+terr+boom`), but the turn stops
+coming back part-way through a hand.
 
-Cycles 6–11 each appended a byte-identical copy of the same five HUD tells
-instead of a new one (six copies of the ssburst assignment, of the yourturn /
-ssburst / chargeflash / shield-shimmer draw blocks, and of `.low` +
-`@keyframes ckLow`); every suite stayed green, so it shipped, and the game drew
-each tell six times per frame. **PR #57** (sha `321d054b2c7b7cc8d2fe41d26a5ef122f9a26166`)
-removed the duplicates and added `test/tells-dedupe.mjs` — 34 checks, every tell
-exactly once. Bead 21 added **no code**: PR #67, merged `1b25d2ee17ec2b6fa8f955ca957c2c182dc0d89b`.
-The chain restarts only when the queue is empty.
+Two attempts, both recorded and both **reverted** (the branch is back to the
+state PR #68 describes):
+1. drive off `yourTurn` instead of polling `st.currentPid` — the actions that do
+   run became correct (8 distinct signatures across `voltaire`'s 9), but the run
+   still stops after ~6 actions;
+2. a SCORE room with `lives: 99` so a KO cannot end the match — that did not
+   take: `addBot` added **five** bots and `select` never applied (`char: null`),
+   so the match never started.
 
-### Bead 22 — the exhaustive play test (MID-FLIGHT): PR #68 open, UNMERGED
+**The finding:** the practice room is random-world, random-bot, `lives: 1`, so a
+nine-action hand cannot be driven deterministically — the match ends as soon as
+someone is KO'd. The matrix needs a **deterministic room** before its 108
+assertions mean anything.
 
-`test/playtest-matrix.mjs` drives 12 characters × 9 actions (`s1`, `s2`, super
-shot, 6 loadout items) off the server's own `yourTurn` notification. The
-per-action assertions are correct — one line per combination with its event
-signature and ammo delta (`✓ colonel/siegeRocket ammo 4->3, trail+impact+terr+boom`,
-`✓ voltaire/glideCloth ammo 4->3, glide`) — but the run **stalls after the 6th
-action of the first character** (`no yourTurn within 30 s`): the match ends or
-stops notifying part-way through a hand. `docs/playtest-report.md` is **not
-written**; a report covering 6 of 12 characters is not a report.
-
-Beads 14 (PR #63) and 16 (PR #65) are also still open and unmerged, recorded as
-mid-flight. **Do not describe any of them as done.**
+Beads 14 (PR #63), 16 (PR #65) and 22 (PR #68) are all open and unmerged,
+recorded as mid-flight. **Do not describe any of them as done.**
 
 ## Next task
 
-- **Bead 23** (`~/.hermes/state/craterkings/queue/23-playtest-matrix-report.md`)
-  — finish bead 22: make the driver survive the match ending between actions
-  (or file a stall as a finding), complete all 108 combinations, write the
-  twelve-section report, then merge.
-- **Open and unmerged**: bead 14 (PR #63, turn economy, suite 9/17), bead 16
-  (PR #65, weather, suite 14/18), bead 22 (PR #68, matrix 6/108 then stall).
-- **CK-033 open**: `facing.mjs` and `e2e.js` TEST 2 are random-terrain coin flips.
+- **Bead 24** (`~/.hermes/state/craterkings/queue/24-playtest-matrix-deterministic.md`)
+  — give the matrix a deterministic room (fixed world + seed, pinned bot, endless
+  lives), complete 108/108, write the twelve-section report, then merge.
+- **Open and unmerged**: bead 14 (PR #63, 9/17), bead 16 (PR #65, 14/18),
+  bead 22/23 (PR #68, matrix stalls).
+- **CK-033 open**: `facing.mjs` and `e2e.js` TEST 2 random-terrain coin flips.
