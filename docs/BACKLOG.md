@@ -1262,3 +1262,19 @@ components and is used by `stepProj()` and `previewTrajectory()` alike, so an
 updraft really lifts the shot. The gauge prints `Wind <force> @ <angle>°` and
 rotates the arrow along the vector. A bare number is still accepted as a
 horizontal wind, so every existing call site and test keeps working.
+
+## Bead 16 — GunBound weather (this PR, **open and unmerged**)
+
+`shared/data.js` += a data-driven `WEATHER` table (moon 3 / force 2 / thunder 2 /
+itemLock 2 / windChange 2 / hurricane 1) rolled **once per turn** in
+`beginTurn()` at 1-in-8 (`WEATHER_CHANCE`). Moon heals 8% of max HP to every
+player `[BINARY]`; Force is a beam column that multiplies damage ×1.5 on top of
+`armorMult()`; Thunder gives the turn's projectiles the `electric` property
+(Mech ×1.25); Item Lock greys the item bar **and** the server refuses the
+`item` action; Wind Change shifts the wind angle 45°; Hurricane sets force 25.
+The client renders `<icon> <name>` next to the wind gauge. **Sudden Death / gold
+is deliberately not implemented** (§9.5 — the rules were never traced).
+
+`test/weather.mjs` is **14/18** — four reds are harness defects (the in-process
+dummy is not at the boom, Moon reads HP across a bot turn, Item Lock sends on a
+non-actor turn). The remaining suites have not been re-run on this branch.

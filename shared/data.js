@@ -308,6 +308,21 @@ export const WIND_PROFILES = {
   updraft: { min: 3,  max: 11, dir: 'up' },
   none:    { min: 0,  max: 0,  dir: 'h' },
 };
+// Bead 16 (§5.5): weather events roll ONCE PER TURN on the server and are
+// broadcast to the client, which renders them next to the wind gauge. Only the
+// Moon heal is [BINARY]-grounded (8% of max HP, all players); the rest are
+// [PERIOD]/[MODERN] design prompts with a citation. Sudden Death / gold is
+// deliberately NOT implemented — §9.5: its rules were never traced.
+export const WEATHER_CHANCE = 8;   // roll on ~1 turn in 8: punctuate, don't define
+export const WEATHER = {
+  moon:       { id: 'moon',       name: 'Moon',        icon: '\u{1F315}', weight: 3, healPct: 0.08 },
+  force:      { id: 'force',      name: 'Force Beam',   icon: '\u{2600}',  weight: 2, mult: 1.5, w: 240 },
+  thunder:    { id: 'thunder',    name: 'Thunder',      icon: '\u{26A1}',  weight: 2, type: 'electric' },
+  itemLock:   { id: 'itemLock',   name: 'Item Lock',    icon: '\u{1F512}', weight: 2, lockItems: true },
+  windChange: { id: 'windChange', name: 'Wind Change',  icon: '\u{1F300}', weight: 2, angleDelta: 45 },
+  hurricane:  { id: 'hurricane',  name: 'Hurricane',    icon: '\u{1F32A}', weight: 1, force: 25 },
+};
+export const WEATHER_IDS = Object.keys(WEATHER);
 // Bead 15 (section 5.5): the force oscillates by this fixed cycle, applied
 // once per TURN. The angle does NOT drift — the original does not document the
 // angle's behaviour across turns, so it is fixed for the match (design call).

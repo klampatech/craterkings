@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
-import { CHARACTERS, ITEMS, SHOTS, WORLDS, WORLD_IDS, WIND_PROFILES, WIND_DRIFT, MAP_SIZES, TURN_TIME, PREP_TIME, CELL, CRATE_POOL } from '../shared/data.js';
+import { CHARACTERS, ITEMS, SHOTS, WORLDS, WORLD_IDS, WIND_PROFILES, WIND_DRIFT, WEATHER, WEATHER_IDS, WEATHER_CHANCE, MAP_SIZES, TURN_TIME, PREP_TIME, CELL, CRATE_POOL } from '../shared/data.js';
 import { genTerrain, findSpawns, mulberry32, runAction, roundTick, surfaceY, previewTrajectory } from '../shared/sim.js';
 import { Bot, BOT_LEVELS } from './ai.js';
 
@@ -139,6 +139,8 @@ class Match {
     this.phase = 'play';
     this.windAngle = null;
     this.windCycle = 0;
+    this.weather = null;
+    this.pendingWeather = null;
     this.wind = this.rollWind();
     this.players = players.map((p, i) => ({
       pid: p.id, name: p.name, bot: !!p.bot, char: p.char, team: p.team,
@@ -187,6 +189,47 @@ class Match {
     const mag = Math.round(prof.min + this.rnd() * (prof.max - prof.min));
     return { force: Math.max(0, Math.min(25, mag)), angle: this.windAngle };
   }
+  // Bead 16 (§5.5): roll a weather event for this turn. CK_WEATHER_TEST=1 lets
+  // the harness FORCE one (test-only flag) so the suite is deterministic
+  // instead of waiting for the 1-in-WEATHER_CHANCE roll.
+  rollWeather(actor) {
+    if (process.env.CK_WEATHER_TEST === '1' && this.pendingWeather) { const w = this.pendingWeather; this.pendingWeather = null; return this.applyWeather(w); }
+    if (this.rnd() >= 1 / WEATHER_CHANCE) return this.applyWeather(null);
+    const pool = WEATHER_IDS.filter(id => WEATHER[id].weight > 0);
+    const total = pool.reduce((a, id) => a + WEATHER[id].weight, 0);
+    let r = this.rnd() * total;
+    for (const id of pool) { r -= WEATHER[id].weight; if (r <= 0) return this.applyWeather(WEATHER[id]); }
+    return this.applyWeather(WEATHER[pool[pool.length - 1]]);
+  }
+  applyWeather(w) {
+    this.weather = w ? Object.assign({}, w) : null;
+    if (!w) { this.broadcast({ t: 'weather', weather: null }); return; }
+    const W = this.weather;
+    if (W.id === 'moon') {
+      // [BINARY]: heals 8% of MAX HP to every player, living or not
+      for (const p of this.players) {
+        const max = p.hpMax || CHARACTERS[p.char]?.maxHp;
+        if (!max) continue;
+        const heal = Math.round(max * W.healPct);
+        const before = p.hp;
+        p.hp = Math.min(max, p.hp + heal);
+        this.broadcast({ t: 'events', events: [{ k: 'heal', pid: p.pid, amount: p.hp - before }], replayOnly: true });
+      }
+    } else if (W.id === 'force') {
+      // a beam column somewhere on the map — the client draws it
+      W.x = Math.round(this.terrain.W * (0.2 + this.rnd() * 0.6));
+    } else if (W.id === 'windChange') {
+      this.wind = { force: this.wind.force, angle: (this.wind.angle + W.angleDelta) % 360 };
+    } else if (W.id === 'hurricane') {
+      this.wind = { force: W.force, angle: this.wind.angle };
+    }
+    this.broadcast({ t: 'weather', weather: W });
+  }
+  // test-only hook (CK_WEATHER_TEST=1): force the next turn's weather
+  forceWeather(ws, id) {
+    if (!process.env.CK_WEATHER_TEST || !this.room.match) return;
+    this.pendingWeather = WEATHER[id] ? WEATHER[id] : null;
+  }
   spawnDrones() {
     this.drones = [];
     for (let i = 0; i < 3; i++) this.spawnDrone();
@@ -196,7 +239,7 @@ class Match {
     const y = 100 + this.rnd() * (this.terrain.H * 0.3);
     this.drones.push({ x, y, hp: 100, max: 100 });
   }
-  ctx() { const c = this.simCtx; c.wind = this.wind; c.events = []; return c; }
+  ctx() { const c = this.simCtx; c.wind = this.wind; c.weather = this.weather; c.events = []; return c; }
 
   beginTurn() {
     if (this.over) return;
@@ -235,6 +278,9 @@ class Match {
       this.wind = { force: Math.max(0, Math.min(25, (this.wind.force || 0) + d)), angle: this.wind.angle };
       this.broadcast({ t: 'wind', wind: this.wind });
     }
+    // Bead 16 (§5.5): weather is rolled ONCE PER TURN (not per round) and
+    // applied to that turn only. The client renders it next to the wind gauge.
+    this.rollWeather(actor);
     this.turnStart = now();
     actor.turnDelay = 0; actor.turnMoves = 0;
     this.timer = this.room.turnTime || TURN_TIME;
@@ -374,7 +420,7 @@ class Match {
       if (!ws) continue;
       send(ws, {
         t: 'state',
-        wind: this.wind, roundNum: this.roundNum,
+        wind: this.wind, weather: this.weather, roundNum: this.roundNum,
         currentPid: this.currentPid,
         timer: Math.max(0, Math.round((this.timerHandle ? this.timer - (now() - this.turnStart) / 1000 : this.timer))),
         phase: this.phase,
@@ -407,6 +453,10 @@ class Match {
     if (!me) return;
     if (this.phase !== 'play' || this.over) return;
     if (this.currentPid !== slot.id) return send(ws, { t: 'error', msg: 'Not your turn' });
+    // Bead 16 (§5.5): Item Lock disables the item bar for the turn — and the
+    // server refuses the action too, so a hand-crafted client cannot fire it.
+    if (action.kind === 'item' && this.weather && this.weather.lockItems)
+      return send(ws, { t: 'error', msg: 'Item Lock: items are disabled this turn' });
 
     if (action.kind === 'face') {
       // Turning is free in stamina — only moving costs stamina. It costs a small
@@ -807,6 +857,12 @@ function handle(ws, m) {
       // `action` before its `let` — a TDZ crash on every shot message).
       if (m.t === 'shot' || m.t === 'ss') room.match.shots = (room.match.shots || 0) + 1;
       room.match.handleAction(ws, action);
+      break;
+    }
+    case 'forceWeather': {
+      // Bead 16: test-only hook (CK_WEATHER_TEST=1) — force the next turn's weather
+      const room = ws.ck.room;
+      if (room && room.match) room.match.forceWeather(ws, m.id);
       break;
     }
     case 'spectate': {

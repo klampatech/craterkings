@@ -1,0 +1,156 @@
+// test/weather.mjs — bead 16: GunBound weather events, rolled per turn on the
+// server, rendered by the client. Only the Moon heal is [BINARY]-grounded; the
+// rest are [PERIOD]/[MODERN] design prompts. Sudden Death / gold is
+// deliberately NOT implemented (§9.5 — the rules were never traced).
+//
+// Usage: CK_URL=http://localhost:38xx CK_WEATHER_TEST=1 node test/weather.mjs
+// CK_WEATHER_TEST=1 is the test-only server flag that lets the harness FORCE
+// the active weather instead of waiting for the 1-in-8 roll, so this suite is
+// deterministic. Parts A and B need no server for A; B/C need a live one.
+import { genTerrain, findSpawns, runAction } from '../shared/sim.js';
+import { CHARACTERS, WEATHER, WEATHER_IDS, WEATHER_CHANCE } from '../shared/data.js';
+
+let checks = 0, fails = 0;
+const ok = (m) => { checks++; console.log('  ✓ ' + m); };
+const bad = (m) => { checks++; fails++; console.log('  ✗ ' + m); };
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const WS_URL = (process.env.CK_URL || 'http://localhost:3811').replace(/^http/, 'ws');
+
+console.log('\n--- A. the table, and Force / Thunder in the sim ---');
+{
+  const ids = Object.keys(WEATHER);
+  const need = ['moon', 'force', 'thunder', 'itemLock', 'windChange', 'hurricane'];
+  const missing = need.filter(id => !ids.includes(id));
+  if (!missing.length) ok(`every event in the set is implemented in the table (${ids.join(', ')})`);
+  else bad(`missing events: ${missing.join(', ')}`);
+  if (WEATHER.moon.healPct === 0.08) ok(`the Moon heals 8% of max HP [BINARY]`);
+  else bad(`the Moon heals ${WEATHER.moon.healPct}`);
+  if (WEATHER.force.mult > 1) ok(`the Force beam amplifies damage (×${WEATHER.force.mult}) and has a region (w=${WEATHER.force.w}px)`);
+  else bad('the Force beam does not amplify');
+  if (WEATHER.thunder.type === 'electric') ok(`Thunder gives the electric property`);
+  else bad(`Thunder gives ${WEATHER.thunder.type}`);
+  if (WEATHER.itemLock.lockItems === true) ok('Item Lock disables the item bar');
+  else bad('Item Lock does not lock items');
+  if (WEATHER.windChange.angleDelta === 45) ok('Wind Change shifts the wind ANGLE by 45°');
+  else bad(`Wind Change shifts by ${WEATHER.windChange.angleDelta}`);
+  if (WEATHER.hurricane.force === 25) ok('Hurricane is a large sustained wind (force 25)');
+  else bad(`Hurricane force is ${WEATHER.hurricane.force}`);
+  if (WEATHER_CHANCE === 8) ok('the roll is ~1 turn in 8 (an event, not the default)');
+  else bad(`the roll is 1 turn in ${WEATHER_CHANCE}`);
+  if (!JSON.stringify(WEATHER_IDS).includes('gold') && !ids.some(id => /sudden/i.test(id))) ok('Sudden Death / gold is deliberately NOT implemented (§9.5: never traced)');
+  else bad('a Sudden Death / gold event leaked into the table');
+}
+
+// A dummy-target harness: one player at a known HP, one explosion.
+const mk = (hp, char, t) => { const sp = findSpawns(t, 1, 909)[0]; return { pid: 'p1', name: 'A', bot: false, char, team: 'red', hp, hpMax: hp, shield: 0, shieldMax: 0, shieldRegen: false, frost: 0, burn: 0, poison: 0, x: sp.x, y: sp.y, vx: 0, vy: 0, grounded: true, airborne: false, facing: 1, aimDir: 1, alive: true, loadout: {}, ssUsedTurns: 0, ssReady: false, ownTurns: 0, actedThisRound: false, due: 0, lives: 0, respawnIn: 0, dealt: 0, kills: 0, ringouts: 0 }; };
+const baseCtx = (pl, weather, t) => ({ t, players: [pl], world: { gravity: 1, wind: 'steady' }, wind: { force: 0, angle: 0 }, weather, rand: () => 0.5, events: [], craterLog: [], objects: [], nextObjId: () => 1 });
+// A shot launched with angle 0 / power 0 falls straight down and booms on the
+// ground under the muzzle — inside r=60 of the shooter, so it lands on them.
+const fire = (hp, char, weather) => { const t = genTerrain('sand', 909, 1); const pl = mk(hp, char, t); const c = baseCtx(pl, weather, t); runAction(c, pl, { kind: 'shot', shot: 's1', angle: 0, power: 0 }); return c; };
+
+console.log('\n--- B. Force amplifies, Thunder electrifies (in-process, same code) ---');
+{
+  const beam = Object.assign({}, WEATHER.force); beam.x = 0; beam.w = 5000; // covers the map
+  const inBeam = fire(760, 'mirelle', beam);
+  const outBeam = fire(760, 'mirelle', null);
+  const dIn = 760 - inBeam.players[0].hp, dOut = 760 - outBeam.players[0].hp;
+  if (dIn > dOut && dIn > 0) ok(`a boom inside the Force beam does MORE damage (${dIn} vs ${dOut} outside)`);
+  else bad(`the Force beam did not amplify: ${dIn} vs ${dOut}`);
+  const th = fire(760, 'mirelle', WEATHER.thunder);
+  const boom = th.events.find(e => e.k === 'boom');
+  if (boom && boom.type === 'electric') ok(`a Thunder turn's boom carries type=electric (${boom.type})`);
+  else bad(`the Thunder boom type is ${boom && boom.type}`);
+  const thM = fire(1150, 'colonel', WEATHER.thunder); // colonel is Mech
+  const plainM = fire(1150, 'colonel', null);
+  const a = 1150 - thM.players[0].hp, b = 1150 - plainM.players[0].hp;
+  if (a > b) ok(`the electric type lands harder on a Mech (${a} vs ${b}) — armorMult applies`);
+  else bad(`the electric multiplier did not apply: ${a} vs ${b}`);
+}
+
+// ---------------------------------------------------------------- live server
+console.log('\n--- C. live: each event is broadcast, applied and rendered ---');
+{
+  const { default: WebSocket } = await import('ws');
+  const H = new Map();
+  let id = null; const wx = []; const errs = []; let st = null;
+  const ws = new WebSocket(WS_URL);
+  ws.on('message', (d) => {
+    const m = JSON.parse(d);
+    if (m.t === 'welcome') id = m.id;
+    if (m.t === 'room' && m.youId) id = m.youId;
+    if (m.t === 'weather') wx.push(m.weather);
+    if (m.t === 'state') st = m;
+    if (m.t === 'error') errs.push(m.msg);
+    if (m.t === 'yourTurn') send({ t: 'pass' }); // cycle turns fast so each forced weather lands
+    const hs = H.get(m.t); if (hs) hs(m);
+  });
+  const send = (m) => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); };
+  const wait = (t, ms = 30000) => new Promise((res, rej) => { const to = setTimeout(() => rej(new Error(`timeout ${t}`)), ms); H.set(t, (m) => { clearTimeout(to); res(m); }); });
+  await new Promise((res, rej) => { ws.on('open', res); ws.on('error', rej); });
+  send({ t: 'setName', name: 'Weather' });
+  send({ t: 'practice', size: 1 });
+  await wait('room');
+  send({ t: 'select', char: 'marlo', loadout: ['lobber', 'proxMine', 'fuseStick', 'burrowFerrets', 'seekerRocket', 'woolWalker'] });
+  await sleep(900);
+  send({ t: 'startMatch' });
+  await wait('matchStart');
+  await sleep(700);
+  // force the next turn's weather, then wait for the broadcast/state that follows
+  const force = async (id) => { const n = wx.length; send({ t: 'forceWeather', id }); for (let i = 0; i < 200 && wx.length === n; i++) await sleep(100); };
+  const cur = () => st && st.players.find(p => p.pid === id);
+
+  // --- Moon
+  {
+    const before = cur();
+    await force('moon');
+    const after = cur();
+    const max = before.hpMax;
+    const got = after.hp - before.hp;
+    if (got === Math.round(max * 0.08)) ok(`the Moon healed 8% of max HP (${got} of ${max} max)`);
+    else bad(`the Moon healed ${got}, expected ${Math.round(max * 0.08)} of ${max}`);
+  }
+  // --- Item Lock: the server refuses the item, the client greys the bar
+  {
+    await force('itemLock');
+    errs.length = 0;
+    send({ t: 'item', id: 'lobber' });
+    await sleep(600);
+    if (errs.some(m => /Item Lock/i.test(m))) ok(`the server REFUSES an item during Item Lock ("${errs.find(m => /Item Lock/i.test(m))}")`);
+    else bad(`the item action was not refused: ${JSON.stringify(errs)}`);
+  }
+  // --- Wind Change: the angle shifts by 45°
+  {
+    const before = (st && st.wind.angle);
+    await force('windChange');
+    const after = st.wind.angle;
+    if (after === (before + 45) % 360) ok(`the wind ANGLE changed by 45° (${before}° → ${after}°)`);
+    else bad(`the wind angle went ${before}° → ${after}°, expected +45°`);
+  }
+  // --- Hurricane: a large sustained force for the turn
+  {
+    await force('hurricane');
+    const f = st.wind.force;
+    if (f === 25) ok(`Hurricane sets the wind force to 25 (a large, sustained blow)`);
+    else bad(`Hurricane set the force to ${f}`);
+  }
+  // --- Force beam: a visible position on the map
+  {
+    await force('force');
+    const w = wx.filter(Boolean).pop();
+    if (w && typeof w.x === 'number' && typeof w.w === 'number') ok(`the Force beam has a visible region (x=${w.x}, w=${w.w})`);
+    else bad(`the Force beam has no position: ${JSON.stringify(w)}`);
+  }
+  // --- Thunder: the shot fired this turn carries the electric type
+  {
+    await force('thunder');
+    const shot = await new Promise((res) => { H.set('shot', (m) => res(m)); });
+    const b = shot && shot.events && shot.events.find(e => e.k === 'boom');
+    if (b && b.type === 'electric') ok(`a shot fired on a Thunder turn carries type=electric`);
+    else bad(`the Thunder shot boom type is ${b && b.type}`);
+  }
+
+  try { ws.close(); } catch {}
+}
+
+console.log(fails ? `\n❌ WEATHER: ${checks - fails}/${checks} checks passed` : `\n✅ WEATHER: ${checks}/${checks} checks passed`);
+process.exit(fails ? 1 : 0);
