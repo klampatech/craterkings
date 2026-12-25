@@ -57,6 +57,7 @@ await b.waitFor('room');
 console.log('\n--- the turn window ---');
 if (TURN_TIME === 20) ok('shared/data.js TURN_TIME = 20 s'); else bad(`TURN_TIME is ${TURN_TIME}, expected 20`);
 const startA = a.waitFor('matchStart');
+const startB = b.waitFor('matchStart'); // arm BOTH before the send — a matchStart that arrives before b.waitFor is armed is missed
 const LOADOUT = ['lobber', 'proxMine', 'glideCloth', 'siegeRocket', 'hailburst', 'fuseStick'];
 a.send({ t: 'select', char: 'colonel', loadout: LOADOUT });
 await sleep(600);
@@ -64,7 +65,7 @@ b.send({ t: 'select', char: 'marlo', loadout: ['lobber', 'proxMine', 'fuseStick'
 await sleep(800);
 a.send({ t: 'startMatch' });
 const ms = await startA;
-await b.waitFor('matchStart');
+await startB;
 await sleep(1200);
 
 // ---------------------------------------------------------------- 1/2/4/6
