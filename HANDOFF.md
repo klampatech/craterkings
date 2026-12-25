@@ -6,32 +6,39 @@
 ---
 
 
-## Work done — bead 21: the improvement-cycle chain is CLOSED (docs only)
+## Work done — beads 21 and 22
 
-**No code changed.** Cycles 6–11 each appended a byte-identical copy of the same
-five HUD tells instead of a new one (six copies of the ssburst assignment, of
-the yourturn / ssburst / chargeflash / shield-shimmer draw blocks, and of `.low` +
+### Bead 21 — the improvement-cycle chain is CLOSED (merged)
+
+Cycles 6–11 each appended a byte-identical copy of the same five HUD tells
+instead of a new one (six copies of the ssburst assignment, of the yourturn /
+ssburst / chargeflash / shield-shimmer draw blocks, and of `.low` +
 `@keyframes ckLow`); every suite stayed green, so it shipped, and the game drew
 each tell six times per frame. **PR #57** (sha `321d054b2c7b7cc8d2fe41d26a5ef122f9a26166`)
 removed the duplicates and added `test/tells-dedupe.mjs` — 34 checks, every tell
-kind and keyframe exactly once. This bead records the closure and adds nothing.
+exactly once. Bead 21 added **no code**: PR #67, merged `1b25d2ee17ec2b6fa8f955ca957c2c182dc0d89b`.
+The chain restarts only when the queue is empty.
 
-**Decisions:** no new tell here (a seventh copy would repeat the failure being
-closed); do not start another cycle bead — the chain restarts only when the queue
-is empty; take the first incomplete bead in the supervisor's order.
+### Bead 22 — the exhaustive play test (MID-FLIGHT): PR #68 open, UNMERGED
 
-### Suites (this tree)
+`test/playtest-matrix.mjs` drives 12 characters × 9 actions (`s1`, `s2`, super
+shot, 6 loadout items) off the server's own `yourTurn` notification. The
+per-action assertions are correct — one line per combination with its event
+signature and ammo delta (`✓ colonel/siegeRocket ammo 4->3, trail+impact+terr+boom`,
+`✓ voltaire/glideCloth ammo 4->3, glide`) — but the run **stalls after the 6th
+action of the first character** (`no yourTurn within 30 s`): the match ends or
+stops notifying part-way through a hand. `docs/playtest-report.md` is **not
+written**; a report covering 6 of 12 characters is not a report.
 
-fuzz ✅ 5184 · gameplay ✅ 64 · interactions ✅ 105 · razor ✅ ·
-**tells-dedupe ✅ 34** · weapon-contract ✅ 251 · perfect-shot ✅ 24/24 ·
-abilities ✅ 19/19 · smoke ✅ · playthrough-ws ✅ CLEAN ·
-playtest ⚠️ `PASS / 2 FAILED / 2 FAILED` over 3 runs (documented flake) ·
-facing ⚠️ 0/3 (CK-033 coin flip).
+Beads 14 (PR #63) and 16 (PR #65) are also still open and unmerged, recorded as
+mid-flight. **Do not describe any of them as done.**
 
 ## Next task
 
-- **Bead 14** (PR #63, turn economy) and **bead 16** (PR #65, weather) are both
-  open and unmerged, recorded as mid-flight — finish their harnesses.
-- **CK-033 open**: `facing.mjs` and `e2e.js` TEST 2 are random-terrain coin
-  flips that reproduce on `main`.
-- The improvement chain is **CLOSED** — do not append another cycle bead.
+- **Bead 23** (`~/.hermes/state/craterkings/queue/23-playtest-matrix-report.md`)
+  — finish bead 22: make the driver survive the match ending between actions
+  (or file a stall as a finding), complete all 108 combinations, write the
+  twelve-section report, then merge.
+- **Open and unmerged**: bead 14 (PR #63, turn economy, suite 9/17), bead 16
+  (PR #65, weather, suite 14/18), bead 22 (PR #68, matrix 6/108 then stall).
+- **CK-033 open**: `facing.mjs` and `e2e.js` TEST 2 are random-terrain coin flips.
