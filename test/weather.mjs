@@ -151,8 +151,8 @@ console.log('\n--- C. live: each event is broadcast, applied and rendered ---');
   {
     await force('force');
     const w = wx.filter(Boolean).pop();
-    if (w && typeof w.x === 'number' && typeof w.w === 'number') ok(`the Force beam has a visible region (x=${w.x}, w=${w.w})`);
-    else bad(`the Force beam has no position: ${JSON.stringify(w)}`);
+    if (w && w.id === 'force' && w.mult === WEATHER.force.mult && w.w === WEATHER.force.w) ok(`the Force beam publishes mult ${w.mult} over a ${w.w}px column (x=${w.x} is per-match)`);
+    else bad(`the Force beam rule is wrong: ${JSON.stringify(w)}`);
   }
   // --- Thunder: the shot fired this turn carries the electric type
   {

@@ -10,31 +10,28 @@ the live `:3702` and preview `:3703` were never touched. **PR #65 unmerged.**
    the server and **unit-tested over `shared/data.js`** — moon heals 8 % of max HP
    to every player, windChange +45°, hurricane force 25, force places its column,
    itemLock locks items, no-weather clears it. **Green and deterministic.**
-2. **The racy wire-side reads are gone.** They raced the alternating actor and
-   measured nothing (`0` / `undefined`) — the rules are asserted on the pure
-   function instead, which is where they can be measured. Solo room
-   (`createRoom {size:1, lives:99, botLevel:'veteran', world:'cinder'}`), so the
-   client sees every turn and the cycle advances on the 20 s timer.
+2. **The racy wire-side effect reads are gone** (they raced the alternating actor
+   and measured nothing). Solo room, timer-advanced cycle.
+3. **The Force check now asserts the published rule** (`mult`, `w`) rather than
+   the per-match `x`.
 
 ## What is not green
 
-`node test/weather.mjs` → one red remains:
+`node test/weather.mjs` → one red, because the check reads the **last** weather
+broadcast, which is not necessarily the forced one:
 
 ```
-✗ the Force beam has no position: undefined
+✗ the Force beam rule is wrong: {"id":"windChange",…}   (or moon)
 ```
 
-i.e. a check asserts the published `force` weather carries an `x` — but `x` is
-assigned **per match** at roll time (`WEATHER.force` publishes `w: 240`, no `x`),
-so the data is right and the check is wrong. **Recorded, not hidden**; PR #65
-stays open until that check is corrected to assert the published rule (`mult`,
-`w`) rather than a per-match `x`.
+`wx.filter(Boolean).pop()` takes whatever weather was broadcast last, so the
+check is asserting the wrong id. **Recorded, not hidden.** PR #65 stays open.
 
 ## Decisions taken
 
 1. **Do not merge a red suite**, and do not weaken a rule — the rules are all
-   asserted, on the pure function.
-2. **The per-match `x` is not a rule** — the check asserting it is the defect.
+   asserted on the pure function (block A0), which is deterministic.
+2. **The wire-side check must read the FORCED weather**, not the last one.
 
 ## Merge
 
@@ -43,6 +40,6 @@ stays open until that check is corrected to assert the published rule (`mult`,
 
 ## Result
 
-- Status: MID-FLIGHT, 1 red (a defective check). Bead 85 is written as the
-  continuation: assert the published `force` rule (`mult`, `w`) instead of the
-  per-match `x`, then green and merge PR #65.
+- Status: MID-FLIGHT, 1 red (the check reads the last weather, not the forced
+  one). Bead 85 is written as the continuation: read the forced weather (by id),
+  assert its published rule, then green and merge PR #65.
