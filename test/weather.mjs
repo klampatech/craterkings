@@ -120,7 +120,12 @@ console.log('\n--- C. live: each event is broadcast, applied and rendered ---');
   const force = async (id) => { const n = wx.length; send({ t: 'forceWeather', id }); for (let i = 0; i < 200 && wx.length === n; i++) await sleep(100); };
   const postState = async () => { const n0 = stN; for (let i = 0; i < 200; i++) { if (stN > n0) return; await sleep(25); } };
   // hold the turn: force a weather and read the state its own beginTurn() sent
-  const forceTurn = async (id) => { const n0 = stN; send({ t: 'forceWeather', id }); for (let i = 0; i < 300; i++) { if (stN > n0) return; await sleep(25); } };
+  const forceTurn = async (id) => {
+    const n0 = stN;
+    send({ t: 'forceWeather', id });   // arms the next turn's weather
+    send({ t: 'pass' });             // advance: that turn's beginTurn() applies it
+    for (let i = 0; i < 300; i++) { if (stN > n0) return; await sleep(25); }
+  };
   const cur = () => st && st.players.find(p => p.pid === id);
 
   // --- Moon
