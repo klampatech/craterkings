@@ -91,7 +91,7 @@ console.log('\n--- C. live: each event is broadcast, applied and rendered ---');
 {
   const { default: WebSocket } = await import('ws');
   const H = new Map();
-  let id = null; const wx = []; const errs = []; let st = null; let stN = 0;
+  let id = null; const wx = []; const errs = []; let st = null; let stN = 0; let turnCb = null;
   const ws = new WebSocket(WS_URL);
   ws.on('message', (d) => {
     const m = JSON.parse(d);
@@ -100,7 +100,7 @@ console.log('\n--- C. live: each event is broadcast, applied and rendered ---');
     if (m.t === 'weather') wx.push(m.weather);
     if (m.t === 'state') { stN++; st = m; }
     if (m.t === 'error') errs.push(m.msg);
-    if (m.t === 'yourTurn') send({ t: 'pass' }); // cycle turns fast so each forced weather lands
+    if (m.t === 'yourTurn') turnCb && turnCb(m);
     const hs = H.get(m.t); if (hs) hs(m);
   });
   const send = (m) => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); };
@@ -119,12 +119,14 @@ console.log('\n--- C. live: each event is broadcast, applied and rendered ---');
   // pre-roll state, which is why Moon/windChange/Hurricane read 0.
   const force = async (id) => { const n = wx.length; send({ t: 'forceWeather', id }); for (let i = 0; i < 200 && wx.length === n; i++) await sleep(100); };
   const postState = async () => { const n0 = stN; for (let i = 0; i < 200; i++) { if (stN > n0) return; await sleep(25); } };
+  // hold the turn: force a weather and read the state its own beginTurn() sent
+  const forceTurn = async (id) => { const n0 = stN; send({ t: 'forceWeather', id }); for (let i = 0; i < 300; i++) { if (stN > n0) return; await sleep(25); } };
   const cur = () => st && st.players.find(p => p.pid === id);
 
   // --- Moon
   {
     const before = cur();
-    await force('moon');
+    await forceTurn('moon');
     await postState();
     const after = cur();
     const max = before.hpMax;
@@ -134,7 +136,7 @@ console.log('\n--- C. live: each event is broadcast, applied and rendered ---');
   }
   // --- Item Lock: the server refuses the item, the client greys the bar
   {
-    await force('itemLock');
+    await forceTurn('itemLock');
     errs.length = 0;
     send({ t: 'item', item: 'lobber' }); // the server reads m.item, not m.id
     await sleep(600);
@@ -144,7 +146,7 @@ console.log('\n--- C. live: each event is broadcast, applied and rendered ---');
   // --- Wind Change: the angle shifts by 45°
   {
     const before = (st && st.wind.angle);
-    await force('windChange');
+    await forceTurn('windChange');
     await postState();
     const after = st.wind.angle;
     if (after === (before + 45) % 360) ok(`the wind ANGLE changed by 45° (${before}° → ${after}°)`);
@@ -152,7 +154,7 @@ console.log('\n--- C. live: each event is broadcast, applied and rendered ---');
   }
   // --- Hurricane: a large sustained force for the turn
   {
-    await force('hurricane');
+    await forceTurn('hurricane');
     await postState();
     const f = st.wind.force;
     if (f === 25) ok(`Hurricane sets the wind force to 25 (a large, sustained blow)`);
