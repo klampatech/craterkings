@@ -36,7 +36,8 @@ for (const [c, k] of [[a, 'red'], [b, 'blue']]) {
   c.n = 0;
   c.on('state', m => { c.n++; st[k] = m; c.st = m; for (const p of m.players || []) if (p.pid === c.id) c.me = p; });
   c.on('shot', m => { log[k].push(m); });
-  c.on('yourTurn', m => { c.turnMsg = m; c.turnAt = Date.now(); });
+  c.turnN = 0;
+  c.on('yourTurn', m => { c.turnMsg = m; c.turnAt = Date.now(); c.turnN++; });
   c.on('error', m => { c.lastErr = m.msg; });
 }
 await Promise.all([a, b].map(c => new Promise(r => c.ws.on('open', r))));
@@ -77,12 +78,15 @@ function pick(c, kind) {
 const cur = (c) => c.st.players.find(p => p.pid === c.id);
 // wait for the NEXT state broadcast — beginTurn() re-broadcasts 250 ms after
 // every action, and that is the state that carries ssLock/turnMoves/due.
-const ownTurn = async (c) => { for (let j = 0; j < 150; j++) { if (c.st?.currentPid === c.id) return true; await sleep(100); } return false; };
+// Arm the yourTurn handler BEFORE the match starts and wait for the counter to
+// increment — polling currentPid races the 250 ms re-broadcast, which is what
+// made the first-turn read come out 0.
+const ownTurn = async (c) => { const n0 = c.turnN || 0; for (let j = 0; j < 400; j++) { if ((c.turnN || 0) > n0) return true; await sleep(25); } return false; };
 const waitState = (c) => new Promise(res => { const n0 = c.n; const iv = setInterval(() => { if (c.n > n0) { clearInterval(iv); res(true); } }, 40); setTimeout(() => { clearInterval(iv); res(false); }, 8000); });
 // Wait for the NEXT state that opens MY turn — both `before` and `after` are
 // then turn-opening states, so they are distinct and the delta is the cost.
 // (Reading two arbitrary broadcasts is what made `delta` come out 0.)
-const waitOwnTurn = async (c) => { const n0 = c.n; for (let j = 0; j < 400; j++) { if (c.n > n0 && c.st?.currentPid === c.id) return true; await sleep(25); } return false; };
+const waitOwnTurn = async (c) => { const n0 = c.turnN || 0; for (let j = 0; j < 400; j++) { if ((c.turnN || 0) > n0) return true; await sleep(25); } return false; };
 const taxOf = (ids) => ids.reduce((s, id) => s + (ITEMS[id]?.carry ?? 0), 0);
 
 console.log('\n--- the item term: you pay for what you CARRY ---');
