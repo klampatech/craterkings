@@ -49,14 +49,20 @@ const mk = (hp, char, t) => { const sp = findSpawns(t, 1, 909)[0]; return { pid:
 const baseCtx = (pl, weather, t, dummy) => ({ t, players: [pl, dummy], world: { gravity: 1, wind: 'steady' }, wind: { force: 0, angle: 0 }, weather, rand: () => 0.5, events: [], craterLog: [], objects: [], nextObjId: () => 1 });
 // angle 0 travels horizontally and booms far away; angle 90 with power 0 goes
 // straight up and comes back down ON the shooter, so the boom lands on them.
+// Two-pass: run once to learn where the shot detonates (the `boom` event
+// carries x,y), then re-run with the dummy seated at THAT point, so the blast
+// lands on it and the weather multiplier is observable.
 const fire = (hp, char, weather) => {
   const t = genTerrain('sand', 909, 1);
   const sp = findSpawns(t, 1, 909)[0];
+  const shot = { kind: 'shot', shot: 's1', angle: 90, power: 0 };
+  const probe = (() => { const pl = mk(hp, char, t); const c = baseCtx(pl, weather, t, mk(hp, char, t)); runAction(c, pl, shot); return c; })();
+  const boom = probe.events.find(e => e.k === 'boom');
+  const bx = boom ? boom.x : sp.x, by = boom ? boom.y : sp.y;
   const pl = mk(hp, char, t); pl.x = sp.x; pl.y = sp.y;
-  // a dummy at the SAME point: not the srcPid, so the blast reaches it
-  const dummy = mk(hp, char, t); dummy.x = sp.x; dummy.y = sp.y; dummy.pid = 'dummy';
+  const dummy = mk(hp, char, t); dummy.pid = 'dummy'; dummy.x = bx; dummy.y = by;
   const c = baseCtx(pl, weather, t, dummy);
-  runAction(c, pl, { kind: 'shot', shot: 's1', angle: 90, power: 0 });
+  runAction(c, pl, shot);
   return c;
 };
 const dmgOf = (c) => c.players[1].hpMax - c.players[1].hp;
