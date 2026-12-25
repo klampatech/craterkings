@@ -377,6 +377,8 @@ body.reduce-motion * { animation: none !important; transition: none !important; 
 
 .hud-turnorder { left: 16px; top: 16px; width: 200px; padding: 10px; display: flex; flex-direction: column; gap: 4px; }
 .tt-row { display: flex; gap: 8px; align-items: center; border-radius: 8px; padding: 2px 6px; }
+/* Bead 17 (section 4.3): your own row reads as an absolute delay, so it is marked. */
+.tt-row.me { background: rgba(255, 197, 61, .14); }
 .tt-row img { width: 32px; height: 32px; border-radius: 10px; object-fit: cover; border: 2px solid var(--ink); background: var(--slot-bg); }
 .tt-row span { flex: 1; font-size: 14px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .tt-row b { font-size: 14px; }

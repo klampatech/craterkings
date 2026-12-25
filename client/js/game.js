@@ -1,5 +1,9 @@
 // Crater Kings — in-match renderer, input, and replay engine.
 import { CHARACTERS, ITEMS, WORLDS, CELL } from '../../shared/data.js';
+// Bead 17 (sections 3.1/3.3): seconds to a FULL charge — the meter ramps and
+// HOLDS at 100 (the original has no oscillation).
+const CHARGE_SECONDS = 3;
+
 import { genTerrain, findSpawns, solidAt, surfaceY, previewTrajectory, makeProj, powerToSpeed, mulberry32, clampAimDeg, D2R } from '../../shared/sim.js';
 import { ASSET, loadImage, loadedImage, preload, manifestP, hasAsset } from './assets.js';
 import { audio } from './audio.js';
@@ -877,11 +881,22 @@ export class Game {
     // turn order timeline
     const tl = document.getElementById('turnTimeline');
     tl.innerHTML = '';
+    // Bead 17 (section 4.3): YOUR OWN row prints your ABSOLUTE delay; every
+    // other row prints the SIGNED difference from yours — "+250" means 250
+    // later than me, "-120" means 120 earlier. The list then reads as "how much
+    // earlier or later than me is this person", which is what a player can act
+    // on; the original prints %5d for your row and %+5d for everyone else.
+    const mine = this.turnOrder.find(t => t.pid === this.hooks.myId);
+    const base = mine ? mine.due : null;
+    // C's %+d prints '+' for zero too, so the roster never shows a bare 0.
+  const signed = (n) => (n >= 0 ? '+' : '-') + Math.abs(Math.round(n));
     for (const t of this.turnOrder.slice(0, 5)) {
       const ch = CHARACTERS[t.char];
+      const isMe = t.pid === this.hooks.myId;
+      const shown = (isMe || base == null) ? Math.round(t.due) : signed(t.due - base);
       const d = document.createElement('div');
-      d.className = 'tt-row' + (t.pid === this.currentPid ? ' current' : '');
-      d.innerHTML = `<img src="${ASSET.portrait(t.char)}" alt="" onerror="this.style.opacity=.25"><span>${ch ? ch.name.split('"')[0] : t.char}</span><b>${Math.round(t.due)}</b>`;
+      d.className = 'tt-row' + (t.pid === this.currentPid ? ' current' : '') + (isMe ? ' me' : '');
+      d.innerHTML = `<img src="${ASSET.portrait(t.char)}" alt="" onerror="this.style.opacity=.25"><span>${ch ? ch.name.split('"')[0] : t.char}</span><b>${shown}</b>`;
       tl.appendChild(d);
     }
     // team score panels (alive HP totals)
@@ -917,6 +932,11 @@ export class Game {
     for (let i = 0; i <= n; i++) { const a = a1 + (a2 - a1) * i / n; const x = cx + Math.cos(a) * r, y = cy - Math.sin(a) * r; d += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1); }
     return d;
   }
+  // Bead 17: the selected character. It was never assigned — `this.char` was
+  // undefined, so CHARACTERS[this.char] was undefined and the dial's legal arc
+  // and true band never drew (and clampAimDeg got no character). Derive it from
+  // the player record instead of storing a second copy that can drift.
+  get char() { const me = this.players.find(p => p.pid === this.hooks.myId); return me ? me.char : null; }
   updateAngleDial() {
     const svg = document.getElementById('angleSvg') || document.querySelector('#angleNeedle')?.closest('svg');
     if (svg) {
@@ -990,12 +1010,13 @@ export class Game {
     requestAnimationFrame(this.loop);
   }
   update(dt) {
-    // charging — 60 units/s: a 0 → 100 sweep in ~1.7 s, slow enough to dial in a power
-    // by feel instead of reacting to a blur of meter
+    // Bead 17 (sections 3.1/3.3): the meter RAMP AND HOLDS. A full charge takes
+    // CHARGE_SECONDS and the bar stays at 100 — the original has no oscillation,
+    // and the previous-power slit only means something if the value can be read
+    // and held. (It used to ping-pong at 60 units/s: 0→100→0 forever, so a full
+    // charge was impossible to hold.)
     if (this.charging) {
-      this.power += this.chargeDir * 60 * dt;
-      if (this.power >= 100) { this.power = 100; this.chargeDir = -1; }
-      if (this.power <= 0) { this.power = 0; this.chargeDir = 1; }
+      this.power = Math.min(100, this.power + (100 / CHARGE_SECONDS) * dt);
       document.getElementById('powerMeter').style.width = this.power + '%';
       document.getElementById('powerNeedle').style.left = this.power + '%';
       document.getElementById('powerVal').textContent = Math.round(this.power);

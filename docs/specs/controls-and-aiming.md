@@ -250,6 +250,24 @@ this.power += this.chargeDir * 95 * dt;   // 0 → 100 in ~1.05 s
 A 1.05-second sweep, redrawn live, in 50 % white, with no target — that is the whole of
 the current aiming experience.
 
+### 3.2a Bead 17 — the meter RAMP AND HOLDS (CK-008 superseded on the meter)
+
+**Decision.** The power meter no longer oscillates. It ramps from 0 to **100 in
+`CHARGE_SECONDS = 3`** and **stays at 100** until you release. Hold to charge,
+release to fire — the original's mode (sections 3.1/3.3).
+
+Why, against the accepted spec: CK-008 §3.2 kept the moving meter at 62 units/s.
+Kyle's own words in this spec are that *"in match aiming makes little sense with
+the power meter. Very hard to gauge as it fills very fast."* An oscillating bar
+cannot be held at a value, which also makes the **previous-power slit**
+(`#powerLast`) meaningless — you cannot repeat a power you cannot hold. A 3 s
+ramp-and-hold is slower to read (Kyle's complaint), makes "hold to full" a real
+strategy, and keeps the notch and slit affordances functional. The notches at
+25/50/75 and the zero-power floor (`POWER_MIN`, never 0) are unchanged.
+
+**Conflict recorded:** this supersedes the meter behaviour in §3.2 for the meter
+only; the ideal-trajectory band and the live trajectory are unchanged.
+
 ### 3.2 The design
 
 **Two indicators, always on screen while it is your turn:**
