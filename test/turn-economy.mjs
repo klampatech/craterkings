@@ -84,7 +84,7 @@ const cur = (c) => c.st.players.find(p => p.pid === c.id);
 // increment — polling currentPid races the 250 ms re-broadcast, which is what
 // made the first-turn read come out 0.
 // Consume the next unconsumed turn from the shared queue.
-const ownTurn = async (c) => { for (let j = 0; j < 400; j++) { if (c.queue.length > c.consumed) { c.consumed++; return true; } await sleep(25); } return false; };
+const ownTurn = async (c) => { for (let j = 0; j < 400; j++) { if (c.queue.length > c.consumed && c.st && c.st.currentPid === c.id) { c.consumed++; return true; } await sleep(25); } return false; };
 const waitState = (c) => new Promise(res => { const n0 = c.n; const iv = setInterval(() => { if (c.n > n0) { clearInterval(iv); res(true); } }, 40); setTimeout(() => { clearInterval(iv); res(false); }, 8000); });
 // Wait for the NEXT state that opens MY turn — both `before` and `after` are
 // then turn-opening states, so they are distinct and the delta is the cost.
