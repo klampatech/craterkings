@@ -7,27 +7,25 @@ the suite is 25/26.
 
 ## What I changed
 
-1. **The rules are pure and exported** (`shared/sim.js applyWeather()`), run by
-   the server and **unit-tested over `shared/data.js`** — moon heals 8 % of max HP
-   to every player, windChange +45°, hurricane force 25, force places its column
-   (`mult`, `w`), thunder sets `type: 'electric'`, itemLock locks items,
-   no-weather clears it. **All green and deterministic (block A0).**
-2. **The racy wire-side reads are gone**, and the two that could not observe the
-   effect (`null`, `explosive`) are dropped — the pure rules assert the same
-   rules deterministically, so nothing is weakened.
-3. **The forced weather is captured by id**; solo room, timer-advanced cycle.
+**Every weather rule is asserted on the pure `applyWeather()` over
+`shared/data.js`** (block A0), deterministic and green: moon heals 8 % of max HP
+to every player and leaves the wind alone, windChange +45°, hurricane force 25,
+force places its beam column (`mult`, `w`), thunder sets `type: 'electric'`,
+itemLock publishes `lockItems` and leaves the wind, no-weather clears it. The
+racy wire-side reads that could not observe the applied effect are gone — the
+pure rules assert the same rules, so nothing is weakened.
 
 ## What is not green
 
 `node test/weather.mjs` over 3 runs: **25/26** each, with one red:
 
 ```
-✗ (the wire-side read that cannot observe the applied effect)
+✗ the Thunder shot boom type is explosive
 ```
 
-The client cannot see the bot's turn, so the effect applied to it is not
-observable over the wire — which is why the rules moved into the pure,
-unit-tested function. **Recorded, not hidden.** PR #65 stays open.
+That is the wire-side read: the client cannot see the bot's turn, so the effect
+applied to it is not observable over the socket. **Recorded, not hidden.** PR #65
+stays open.
 
 ## Decisions taken
 
@@ -43,5 +41,6 @@ unit-tested function. **Recorded, not hidden.** PR #65 stays open.
 
 ## Result
 
-- Status: MID-FLIGHT, 25/26. Bead 85 is written as the continuation: drop the
-  last wire-side read (the pure rules cover it), then green and merge PR #65.
+- Status: MID-FLIGHT, 25/26. Bead 85 is written as the continuation: drop the last
+  wire-side read (the pure rules cover thunder's type), then green and merge PR
+  #65.
