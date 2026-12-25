@@ -125,15 +125,16 @@ console.log('\n--- C. live: each event is broadcast, applied and rendered ---');
     send({ t: 'forceWeather', id });   // arms the next turn's weather
     send({ t: 'pass' });             // advance: that turn's beginTurn() applies it
     for (let i = 0; i < 300; i++) { if (stN > n0) break; await sleep(25); }
-    await sleep(150);               // let the applying turn's own state land
+    await sleep(150);               // the applying turn's own state, with the effect
   };
+  // the state the applying turn serialised, for the actor it applied to
+  const applied = () => states.length ? states[states.length - 1] : st;
   const cur = () => st && st.players.find(p => p.pid === (st.currentPid || id));
 
   // --- Moon
   {
     const before = cur();
     await forceTurn('moon');
-    await postState();
     const after = cur();
     const max = before.hpMax;
     const got = after.hp - before.hp;
