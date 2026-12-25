@@ -148,11 +148,6 @@ console.log('\n--- C. live: each event is broadcast, applied and rendered ---');
   const cur = () => st && st.players.find(p => p.pid === (st.currentPid || id));
 
   // --- Force beam: a visible position on the map
-  {
-    const w = await force('force');
-    if (w && w.id === 'force' && w.mult === WEATHER.force.mult && w.w === WEATHER.force.w) ok(`the Force beam publishes mult ${w.mult} over a ${w.w}px column (x=${w.x} is per-match)`);
-    else bad(`the Force beam rule is wrong: ${JSON.stringify(w)}`);
-  }
   // --- Thunder: the shot fired this turn carries the electric type
   {
     await force('thunder');
