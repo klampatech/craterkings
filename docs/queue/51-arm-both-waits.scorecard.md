@@ -39,4 +39,5 @@ await startB;
 ## Merge
 
 - PR: https://github.com/klampatech/craterkings/pull/63 — **merged**.
-- Merge sha: `PENDING` (written after the merge and read back — never before).
+- Merge sha: `e4556b813407c43f7240f8b0340c3b462ef274c9`
+- merged_at: 2026-12-25T11:28:04Z (read back from `gh pr view 63`)
