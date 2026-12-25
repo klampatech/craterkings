@@ -79,14 +79,19 @@ const cur = (c) => c.st.players.find(p => p.pid === c.id);
 // every action, and that is the state that carries ssLock/turnMoves/due.
 const ownTurn = async (c) => { for (let j = 0; j < 150; j++) { if (c.st?.currentPid === c.id) return true; await sleep(100); } return false; };
 const waitState = (c) => new Promise(res => { const n0 = c.n; const iv = setInterval(() => { if (c.n > n0) { clearInterval(iv); res(true); } }, 40); setTimeout(() => { clearInterval(iv); res(false); }, 8000); });
+// Wait for the NEXT state that opens MY turn — both `before` and `after` are
+// then turn-opening states, so they are distinct and the delta is the cost.
+// (Reading two arbitrary broadcasts is what made `delta` come out 0.)
+const waitOwnTurn = async (c) => { const n0 = c.n; for (let j = 0; j < 400; j++) { if (c.n > n0 && c.st?.currentPid === c.id) return true; await sleep(25); } return false; };
 const taxOf = (ids) => ids.reduce((s, id) => s + (ITEMS[id]?.carry ?? 0), 0);
 
 console.log('\n--- the item term: you pay for what you CARRY ---');
 {
   // turn 1: colonel (Armor) S1, loadout lobber+proxMine+glideCloth
+  await ownTurn(a);            // it must be OUR turn before we act
   const before = cur(a).due;
   a.send({ t: 'shot', shot: 's1', angle: 0.7, power: 40 });
-  await waitState(a);
+  await waitOwnTurn(a);
   const after = cur(a).due;
   const delta = after - before;
   const tax = taxOf(LOADOUT);
