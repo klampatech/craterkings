@@ -43,6 +43,13 @@ assigned **per match** at roll time (`WEATHER.force` publishes `w: 240` and no
 
 ## Result
 
-- Status: MID-FLIGHT, 5 reds. Bead 85 is written as the continuation: assert the
-  published `force` rule (`mult`, `w`) rather than a per-match `x`, drive only the
-  human's turns, then green and merge.
+- Status: MID-FLIGHT, 5 reds. **PR #65 is parked.** The applied effect is not
+  observable from the client: with a bot, the turn alternates and the server
+  notifies only the *acting* player, so the forced weather is consumed by the
+  bot's turn and our next turn rolls again; in a solo room `pass` does not
+  advance (one player), so the cycle stalls and `onMyTurn()` times out on the
+  stale `st`. Either way the client cannot read the effect.
+- **The only way to green it is a server-side unit test** — export `applyWeather()`
+  and test the rules over `shared/data.js` (bead 82's plan). That is a refactor
+  the lane should decide, not a test fix, so **PR #65 stays open** and the floor
+  (`playtest-matrix` 122/122) stays green underneath it.
