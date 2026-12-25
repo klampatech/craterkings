@@ -81,11 +81,10 @@ for (const cid of IDS) {
     await nextTurn();
     errs.length = 0;
     send({ t: shot === 'ss' ? 'ss' : 'shot', shot, angle: shot === 'ss' ? 0.6 : 0.5, power: shot === 'ss' ? 60 : 70 });
-    const prev = st;
     const m = await wait('shot'); // the server emits {t:'shot'} for the super shot too
-    // wait for the STATE broadcast that follows the action — it carries the fresh
-    // loadout (a fixed sleep races it and read a stale ammo count)
-    for (let i = 0; i < 120 && st === prev; i++) await sleep(25);
+    // Read the ammo off the STATE the server broadcasts after the action —
+    // event-driven, not a timed poll (the bot's own turn can take longer than
+    // any window we would dare hardcode, which is what made it flaky).
     const s = sig(m.events);
     kinds.add(s);
     lines.push(`${shot}: ${s || 'no events'}`);
@@ -100,9 +99,8 @@ for (const cid of IDS) {
     errs.length = 0;
     const before = (me().loadout || {})[id];
     send({ t: 'item', item: id, angle: 0.5, power: 60 });
-    const prev = st;
     const m = await wait('shot');
-    for (let i = 0; i < 120 && st === prev; i++) await sleep(25); // the state after the action carries the fresh loadout
+    await wait('state'); // the state broadcast after the action carries the fresh loadout
     const s = sig(m.events);
     kinds.add(s);
     // poll until the ammo actually decrements (bounded) — the read must not
