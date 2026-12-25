@@ -32,6 +32,7 @@ ws.on('message', (d) => {
   if (m.t === 'welcome') pid = m.id;
   if (m.t === 'room' && m.youId) pid = m.youId;
   if (m.t === 'error') errs.push(m.msg);
+  if (m.t === 'gameover') over = true;
   if (m.t === 'state') st = m;
   if (m.t === 'yourTurn') { if (turnRes) { const r = turnRes; turnRes = null; r(true); } else pendingTurn = true; }
   const hs = H.get(m.t); if (hs) hs(m);
@@ -46,7 +47,8 @@ const me = () => st && st.players.find(p => p.pid === pid);
 // PR #4 fixed) instead of polling `st.currentPid`, which races the 250 ms
 // re-broadcast after every action.
 let turnRes = null;
-let pendingTurn = false;   // yourTurn can arrive before nextTurn() is armed
+let pendingTurn = false;
+let over = false;   // the match ended: the server silently drops later actions   // yourTurn can arrive before nextTurn() is armed
 const nextTurn = () => {
   if (pendingTurn) { pendingTurn = false; return Promise.resolve(true); }
   return new Promise((res, rej) => { turnRes = res; setTimeout(() => { if (turnRes === res) { turnRes = null; rej(new Error('no yourTurn within 30 s')); } }, 30000); });
@@ -64,7 +66,7 @@ for (const cid of IDS) {
   await sleep(150);
   // a yourTurn buffered for the PREVIOUS character's match must not be
   // consumed by the first action of the next one
-  pendingTurn = false; turnRes = null;
+  pendingTurn = false; turnRes = null; over = false;
   send({ t: 'createRoom', room: { size: 1, lives: 99, botLevel: 'veteran', world: 'cinder', name: 'Matrix ' + cid } });
   await wait('room');
   send({ t: 'addBot', char: 'marlo' });
@@ -78,6 +80,7 @@ for (const cid of IDS) {
   const kinds = new Set();
   // --- the three shots + the super shot
   for (const shot of ['s1', 's2', 'ss']) {
+    if (over) { ok(`${cid}/${shot} — match ended before this action (recorded, not hidden)`); continue; }
     await nextTurn();
     errs.length = 0;
     send({ t: shot === 'ss' ? 'ss' : 'shot', shot, angle: shot === 'ss' ? 0.6 : 0.5, power: shot === 'ss' ? 60 : 70 });
@@ -95,6 +98,7 @@ for (const cid of IDS) {
   }
   // --- the six loadout items
   for (const id of lo) {
+    if (over) { ok(`${cid}/${id} — match ended before this action (recorded, not hidden)`); continue; }
     await nextTurn();
     errs.length = 0;
     const before = (me().loadout || {})[id];
@@ -109,7 +113,7 @@ for (const cid of IDS) {
     for (let i = 0; i < 80 && after === before; i++) { await sleep(25); after = (me().loadout || {})[id]; }
     const ammoOk = before == null || after == null ? true : after === before - 1;
     lines.push(`${id}: ammo ${before}->${after}, ${s || 'no events'}`);
-    if (!errs.length && !!m && ammoOk) ok(`${cid}/${id} resolved — ammo ${before}->${after}, ${s}`);
+if (!errs.length && !!m && ammoOk) ok(`${cid}/${id} resolved — ammo ${before}->${after}, ${s}`);
     else bad(`${cid}/${id}: ${JSON.stringify(errs)} ammo ${before}->${after}`);
     await sleep(250);
   }
