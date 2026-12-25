@@ -10,6 +10,7 @@
 
 Bead 14 is **still unmerged** (PR #63). Bead 15 is on its own branch off
 `origin/main` (`feat/ck-15-wind`) so the two PRs stay separate.
+**Bead 15 is merged: PR #64, sha `cbec0fa`.**
 
 - **`shared/data.js`**: `WIND_PROFILES` are integer forces on the original's
   0-25 scale — `steady 6-17`, `strong 11-25`, `gusty 3-22`, `updraft 3-11`,
