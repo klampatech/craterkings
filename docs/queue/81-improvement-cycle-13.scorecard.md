@@ -41,5 +41,5 @@ nothing to improve. That is the honest result: recorded, not pretended.
 
 ## Merge
 
-- PR: https://github.com/klampatech/craterkings/pull/— see below.
-- Merge sha: `PENDING` (written after the merge and read back).
+- PR: https://github.com/klampatech/craterkings/pull/76 — **merged**.
+- Merge sha: `9b14a11b83a63d76544157228885d856de79cfe7` (read back from `gh pr view 76`).
