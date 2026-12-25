@@ -1262,3 +1262,29 @@ components and is used by `stepProj()` and `previewTrajectory()` alike, so an
 updraft really lifts the shot. The gauge prints `Wind <force> @ <angle>°` and
 rotates the arrow along the vector. A bare number is still accepted as a
 horizontal wind, so every existing call site and test keeps working.
+
+## Bead 17 — the GunBound HUD: roster fidelity and a power meter you can read (this PR)
+
+Client-only (no server or sim change).
+
+- **Roster (`client/js/game.js` `updateHUD()`)**: your own row prints your
+  **absolute** delay and is marked `.me`; every other row prints the **signed
+  difference** from yours (`+250` = 250 later than me, `-120` = 120 earlier).
+  `signed(0)` prints `+0`, matching C's `%+5d`. The list now reads as "how much
+  earlier or later than me is this person" (`[BINARY]`, §4.3).
+- **Power meter**: **ramp and hold**. `CHARGE_SECONDS = 3` → `this.power =
+  Math.min(100, this.power + (100 / CHARGE_SECONDS) * dt)`; the `chargeDir`
+  ping-pong is gone, so the bar fills to 100 and **stays**, and the previous-power
+  slit (`#powerLast`) finally marks a value you can read and repeat. This
+  **supersedes the meter behaviour in `docs/specs/controls-and-aiming.md` §3.2**
+  (CK-008), which kept the moving meter at 62 units/s — §3.2a records the
+  decision, the reason, and the conflict.
+- **Dial**: `this.char` was never assigned, so `CHARACTERS[this.char]` was
+  undefined and the legal arc and true band **never drew** (and
+  `clampAimDeg()` got no character). It is now a derived getter off the player
+  record. The 25/50/75 notches and the zero-power floor are unchanged.
+
+`test/hud-fidelity.mjs` (new, browser): 13/13, 3/3 runs. On `origin/main` @
+`cbec0fa` it is **6/12** — the roster prints absolute for everyone (`16`, `741`),
+the meter oscillates (`18 → 36 → … → 92 → 74 → … → 16`), and the dial's arc and
+band never draw.
