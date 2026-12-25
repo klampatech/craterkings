@@ -20,7 +20,7 @@
   got no character). It is now a derived getter off the player record.
 - **Spec**: `docs/specs/controls-and-aiming.md` §3.2a records the new meter, the
   CK-008 conflict and the decision. Notches and the zero-power floor unchanged.
-- **`test/hud-fidelity.mjs`** (new, browser): ✅ **13/13**, 3/3 runs. On
+- **`test/hud-fidelity.mjs`** (new, browser): ✅ **13/13**, 3/3 runs. **Merged: PR #66, sha `54aeafe`.** On
   `origin/main` @ `cbec0fa` it is **6/12** — absolute roster (`16`, `741`),
   oscillating meter (`18 → 36 → … → 92 → 74 → … → 16`), no dial arc/band.
 
