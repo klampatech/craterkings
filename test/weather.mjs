@@ -44,9 +44,9 @@ console.log('\n--- A. the table, and Force / Thunder in the sim ---');
 // A dummy-target harness: one player at a known HP, one explosion.
 const mk = (hp, char, t) => { const sp = findSpawns(t, 1, 909)[0]; return { pid: 'p1', name: 'A', bot: false, char, team: 'red', hp, hpMax: hp, shield: 0, shieldMax: 0, shieldRegen: false, frost: 0, burn: 0, poison: 0, x: sp.x, y: sp.y, vx: 0, vy: 0, grounded: true, airborne: false, facing: 1, aimDir: 1, alive: true, loadout: {}, ssUsedTurns: 0, ssReady: false, ownTurns: 0, actedThisRound: false, due: 0, lives: 0, respawnIn: 0, dealt: 0, kills: 0, ringouts: 0 }; };
 const baseCtx = (pl, weather, t) => ({ t, players: [pl], world: { gravity: 1, wind: 'steady' }, wind: { force: 0, angle: 0 }, weather, rand: () => 0.5, events: [], craterLog: [], objects: [], nextObjId: () => 1 });
-// A shot launched with angle 0 / power 0 falls straight down and booms on the
-// ground under the muzzle — inside r=60 of the shooter, so it lands on them.
-const fire = (hp, char, weather) => { const t = genTerrain('sand', 909, 1); const pl = mk(hp, char, t); const c = baseCtx(pl, weather, t); runAction(c, pl, { kind: 'shot', shot: 's1', angle: 0, power: 0 }); return c; };
+// angle 0 travels horizontally and booms far away; angle 90 with power 0 goes
+// straight up and comes back down ON the shooter, so the boom lands on them.
+const fire = (hp, char, weather) => { const t = genTerrain('sand', 909, 1); const pl = mk(hp, char, t); const c = baseCtx(pl, weather, t); runAction(c, pl, { kind: 'shot', shot: 's1', angle: 90, power: 0 }); return c; };
 
 console.log('\n--- B. Force amplifies, Thunder electrifies (in-process, same code) ---');
 {
