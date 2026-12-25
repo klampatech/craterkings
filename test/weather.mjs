@@ -145,6 +145,7 @@ console.log('\n--- C. live: each event is broadcast, applied and rendered ---');
   {
     const before = (st && st.wind.angle);
     await force('windChange');
+    await postState();
     const after = st.wind.angle;
     if (after === (before + 45) % 360) ok(`the wind ANGLE changed by 45° (${before}° → ${after}°)`);
     else bad(`the wind angle went ${before}° → ${after}°, expected +45°`);
@@ -152,6 +153,7 @@ console.log('\n--- C. live: each event is broadcast, applied and rendered ---');
   // --- Hurricane: a large sustained force for the turn
   {
     await force('hurricane');
+    await postState();
     const f = st.wind.force;
     if (f === 25) ok(`Hurricane sets the wind force to 25 (a large, sustained blow)`);
     else bad(`Hurricane set the force to ${f}`);
