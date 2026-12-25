@@ -119,7 +119,7 @@ console.log('\n--- C. live: each event is broadcast, applied and rendered ---');
   const wait = (t, ms = 30000) => new Promise((res, rej) => { const to = setTimeout(() => rej(new Error(`timeout ${t}`)), ms); H.set(t, (m) => { clearTimeout(to); res(m); }); });
   await new Promise((res, rej) => { ws.on('open', res); ws.on('error', rej); });
   send({ t: 'setName', name: 'Weather' });
-  send({ t: 'practice', size: 1 });
+  send({ t: 'createRoom', name: 'wx', size: 1, lives: 99, botLevel: 'veteran', world: 'cinder' }); // solo: no bot, every turn is ours
   await wait('room');
   send({ t: 'select', char: 'marlo', loadout: ['lobber', 'proxMine', 'fuseStick', 'burrowFerrets', 'seekerRocket', 'woolWalker'] });
   await sleep(900);
