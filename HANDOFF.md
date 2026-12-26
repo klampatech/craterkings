@@ -5,7 +5,7 @@
 
 ---
 
-## Work done — beads 95–127 + 00a–013 merged; bead 102 LEFT OPEN (cosmetic)
+## Work done — beads 95–127 + 00a–014 merged; bead 102 LEFT OPEN (cosmetic)
 
 Merged (shas read back): #95 `230c3c1` … #127→#132 (docs re-asserts),
 **00a→#133 `d8541ef`** (gameplay flow: fall-on-destroyed-floor via exported
@@ -18,8 +18,9 @@ lock-in re-assert 3/3 ×3), **00e→#138 `37affbb`** (docs; settings-save
 re-assert 3/3 ×3), **00f→#139 `cda5869`** (docs; quick-size re-assert 3/3
 ×3), **010→#140 `d2825c2`** (docs; quick-mode re-assert 3/3 ×3), **011→#141
 `9a44177`** (docs; select lock-in re-assert 3/3 ×3), **012→#142 `4859725`**
-(docs; loadout re-assert 4/4 ×3), **013→#143** (docs; select lock-in re-assert
-3/3 ×3). `server.js` listen guarded by `CK_FLOW_TEST`.
+(docs; loadout re-assert 4/4 ×3), **013→#143 `5df1f11`** (docs; select
+lock-in re-assert 3/3 ×3), **014→#144** (docs; select lock-in re-assert 3/3
+×3). `server.js` listen guarded by `CK_FLOW_TEST`.
 
 **Bead 102 (results "Back to rooms" vs menu overlay)** LEFT OPEN: murky
 cosmetic interaction, not asserted (deterministic results-button proof 104
@@ -35,7 +36,7 @@ intermittent main-side flake — not chased.
 
 ## Next task
 
-- **Bead 014** (`~/.hermes/state/craterkings/queue/014-improvement-cycle.md`)
+- **Bead 015** (`~/.hermes/state/craterkings/queue/015-improvement-cycle.md`)
   — re-assert the fighter-select lock-in (select highlight).
 - **CK-033 stays filed** (terrain-luck coin flip; fixes rejected as scope
   creep/weakening).
