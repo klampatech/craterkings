@@ -14,12 +14,11 @@ Merged (shas read back): #95 `230c3c1` (results + play again), #96 `3edc2a7`
 bead 103).
 
 **Bead 102 (results "Back to rooms") is LEFT OPEN.** Reaching `#results`
-needs game-over, and in a practice room the only damage source is the bot's
-fire — its hit rate is random per run, so the bounded pass loop (120/200
-turns) sometimes never reaches game-over (runs came back 1/2, 2/3, 1/2).
-Per the lane rule ("merge on green") it was NOT merged; its flaky test was
-deleted. A deterministic replacement (forced game-over hook or non-bot
-damage) is the right next step.
+needs game-over; in a practice room the only damage source is the bot's
+fire (random hit rate), so the bounded pass loop never reliably reaches
+game-over (runs 1/2, 2/3, 1/2). Not merged per the lane rule; flaky test
+deleted. Bead 104 makes it deterministic with a test-only `forceGameover`
+hook.
 
 Gate on `:3811` (`CK_WEATHER_TEST=1`): fuzz 5184 ✅ · gameplay 64 ✅ ·
 interactions 105 ✅ · razor ✅ · tells-dedupe 34 ✅ · abilities 19/19 ✅ ·
@@ -29,8 +28,8 @@ main-side flake — not chased.
 
 ## Next task
 
-- **Bead 104** — deterministic replacement for the results-button proof (a
-  forced game-over hook or non-bot damage source), or accept 102 closed as
-  "rendered, bot-dependent" and move on.
+- **Bead 104** (`~/.hermes/state/craterkings/queue/104-improvement-cycle-32.md`)
+  — deterministic results-button proof via a test-only `forceGameover` hook
+  (closes bead 102's open question).
 - **CK-033 stays filed** (terrain-luck coin flip; fixes rejected as
   scope creep/weakening).
