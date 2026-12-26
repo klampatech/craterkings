@@ -5,41 +5,36 @@
 
 ---
 
-## Work done — beads 84 → 86: weather reads green on the actor's own turn; PR #65 merged; CK-035 resolved
+## Work done — bead 87: the weather HUD renders in the browser; PR #79 merged
 
-**Bead 84 — PR #65 MERGED** (sha `912af35efb2ab23588e07a69bbf2f411e02c3d95`,
-merged_at 2026-12-26T02:54:42Z; `origin/main` headed at it). `test/weather.mjs`
-is **33/33 on 3/3 runs**: each event is read on the actor's own `yourTurn` in
-a solo **BEACON** room (`beginTurn()` rolls weather before
-`broadcastState()`; the beacon `checkWin()` can never finish it — a solo SCORE
-room ended on the first `endRound`, which is what killed the old reads). The
-8 %-of-max magnitude and the max cap are asserted on the pure
-`applyWeather()`; Item Lock refuses the item on the actor's turn; Wind Change
-+45°; Hurricane force 25; Thunder/Force broadcast their fields. Related fixes:
-the practice **bot respects Item Lock** (`server/ai.js`), and the Item Lock
-refusal joined `EXPECTED` in `playthrough-ws.js` (it is a designed response;
-the harness fires blind).
+**The browser render was broken**: `client/js/game.js` has `case 'weather'`,
+but `'weather'` was missing from `MATCH_MSGS` in `main.js` — `game.handle()`
+never saw the message, so `#weatherLabel` never updated and Item Lock never
+greyed the bar client-side. The wire rules were asserted (`weather.mjs`), the
+render was not. **One-word routing fix** (`'weather'` joins `MATCH_MSGS`) +
+**`test/weather-hud.mjs`**: solo BEACON room over the client's own socket
+(WebSocket captured via `evaluateOnNewDocument`), each event forced with the
+`forceWeather` hook and read on the actor's own turn.
 
-**Bead 85** closed on bead 84's evidence (its "human turns only" premise is
-subsumed by the solo harness; PR #65 merged).
+**Proof, 15/15 ×3 runs**: label per id (`🌕 Moon`, `🌀 Wind Change`,
+`🌪 Hurricane`, `⚡ Thunder`, `☀ Force Beam`, `🔒 Item Lock`) + `.on`;
+no-weather → `No weather`, `.on` off, items enabled; **Item Lock → all 3 item
+buttons DISABLED while shots stay enabled** (the lock, not a lost turn).
+Screenshots looked at with own vision (`test/screenshots/v87/`).
 
-**Bead 86 — PR #77 MERGED** (sha `6468e3e50e1f7569f94f32aa4f5bb2bb8ced0325`,
-merged_at 2026-12-26T03:18:07Z). **CK-035 resolved as correct-as-designed**:
-the Uplink pings the last ENEMY hit (`team !== me.team` filter); a true solo
-room has no enemy — the no-op is by design. The balance-altering variants
-were rejected. No gameplay change.
-
-Gate on this tree (`:3811`, `CK_WEATHER_TEST=1`): fuzz 5184 ✅ · gameplay 64 ✅ ·
+Gate on `:3811` (`CK_WEATHER_TEST=1`): fuzz 5184 ✅ · gameplay 64 ✅ ·
 interactions 105 ✅ · razor ✅ · tells-dedupe 34 ✅ · abilities 19/19 ✅ ·
 weapon-contract 251/251 ✅ · perfect-shot 24/24 ✅ · smoke ✅ ·
-playthrough-ws CLEAN ✅ · matrix 122/122 ✅ · weather 33/33 ✅. `playtest.js`
-shows the documented main-side flake (`replay ends cleanly` / ammo checks) —
-2/3 passes in the batch run; not chased as a regression (AGENTS.md §5).
+playthrough-ws CLEAN ✅ · matrix 122/122 ✅ · weather 33/33 ✅ · hud 15/15 ×3 ✅.
+`playtest.js` flake (documented main-side) — not chased.
+
+Earlier in the session: beads 84–86 merged (#65 `912af35`, #77 `6468e3e`,
+#78 `f57365e`); CK-035 resolved as correct-as-designed.
 
 ## Next task
 
-- **Bead 87** (`~/.hermes/state/craterkings/queue/87-improvement-cycle-15.md`)
-  — browser proof of the weather HUD: `#weatherLabel` text per weather id and
-  the Item Lock greyed bar, screenshotted and looked at; green; PR; merge.
-- **CK-033 stays filed** (terrain-luck coin flip in `facing.mjs`/`e2e.js`;
-  fixes were rejected as scope creep/weakening).
+- **Bead 88** (`~/.hermes/state/craterkings/queue/88-improvement-cycle-16.md`)
+  — browser proof of the wind gauge: `Wind <f> @ <a>°` readout, arrow
+  rotation to the vector, per-turn `WIND_DRIFT` step; screenshot + eyes.
+- **CK-033 stays filed** (terrain-luck coin flip; fixes rejected as
+  scope creep/weakening).
