@@ -1303,7 +1303,7 @@ tell kind and keyframe exists exactly once (34 checks).
 restarts only when the queue is empty. The next open beads are 14 (PR #63), 16
 (PR #65) and CK-033.
 
-## CK-035 — Ori's Uplink has no one to mark in a 1v1 / practice match (filed, not fixed)
+## CK-035 — Ori's Uplink has no one to mark in a solo match (RESOLVED — by design)
 
 Found by the bead-24 playtest matrix (`docs/playtest-report.md`). Orbit-7's
 identity is *information for a team* — the satellite marks targets — and in a
@@ -1311,12 +1311,18 @@ solo/practice match there is no team to point at, so his hand plays like a
 generic 900 HP character with a beam. His super shot (Kill-Sat Beam) resolves
 correctly; the problem is that his **passive has no audience**.
 
-Not fixed here: giving Ori a solo-relevant identity is a design decision the
-lane should make (e.g. the mark persists across turns and reveals the target's
-next delay, or the uplink marks the *nearest* enemy and grants +damage), not a
-bug fix. Filed with the evidence so it is not lost.
+**Decision (bead 86, 2026-12-26): correct as designed — no gameplay change.**
+The Uplink is *team-targeted by design*: it pings the last ENEMY hit this turn
+(`server/server.js` filters `team !== me.team`). In any room with an enemy
+(1v1, or practice vs a bot) the passive works; in a true solo room (one
+player, no bots) there is no one to mark — the ping is a no-op **by design**,
+not a bug. The balance-altering variants (persist the mark across turns;
+mark the nearest enemy + grant +damage) are rejected: they change 1v1
+economy for a mode that is not the game. The passive has an audience in
+every mode where a match is played against someone.
 
-## Bead 16/84 — GunBound weather (this PR; **gate green — merging**)
+## Bead 16/84 — GunBound weather (PR #65 **MERGED**, sha `912af35`)
+
 
 `shared/data.js` += a data-driven `WEATHER` table (moon 3 / force 2 / thunder 2 /
 itemLock 2 / windChange 2 / hurricane 1) rolled **once per turn** in
