@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { CHARACTERS, ITEMS, SHOTS, WORLDS, WORLD_IDS, WIND_PROFILES, WIND_DRIFT, WEATHER, WEATHER_IDS, WEATHER_CHANCE, MAP_SIZES, TURN_TIME, PREP_TIME, CELL, CRATE_POOL } from '../shared/data.js';
-import { genTerrain, findSpawns, mulberry32, runAction, roundTick, surfaceY, previewTrajectory, applyWeather } from '../shared/sim.js';
+import { genTerrain, findSpawns, mulberry32, runAction, roundTick, surfaceY, previewTrajectory, applyWeather, applySupport } from '../shared/sim.js';
 import { Bot, BOT_LEVELS } from './ai.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -128,7 +128,7 @@ function leaveRoom(ws) {
 function slotKey(room, slot) { for (const [k, v] of room.slots) if (v === slot) return k; return null; }
 
 // ================================================================ MATCH
-class Match {
+export class Match {
   constructor(room, players, botsMap = new Map()) {
     this.room = room;
     this.bots = botsMap;
@@ -258,7 +258,7 @@ class Match {
     const alive = this.players.filter(p => p.alive);
     if (alive.length === 0) return this.finish();
     // safety: only bots left alive (and no human who can respawn) → end, don't let bots loop forever
-    if (alive.every(p => p.bot) && !this.players.some(p => !p.bot && (p.alive || p.lives > 0 || p.respawnIn > 0))) return this.finish();
+    if (alive.every(p => p.bot) && !this.players.some(p => !p.bot && this.inGame(p))) return this.finish();
     // round bookkeeping
     if (alive.every(p => p.actedThisRound)) {
       this.endRound();
@@ -336,7 +336,10 @@ class Match {
     for (const p of this.players) p.actedThisRound = false;
     // statuses
     const ctx = this.ctx();
+    applySupport(ctx);
     roundTick(ctx, this.roundNum);
+    this.scheduleRespawns();
+    this.creditRingouts(ctx);
     this.flushEvents(ctx.events, /*noFire*/ true);
     this.broadcast({ t: 'events', events: ctx.events, replayOnly: true });
     this.syncCraters();
@@ -362,6 +365,27 @@ class Match {
     this.crateDrops = (this.crateDrops || 0) + 1;
     this.broadcast({ t: 'crate', pid: p.pid, item });
   }
+  // Bead 00a: ONE definition of "still in the game", shared by the win check
+  // and the respawn bookkeeping so a player can never be alive-for-the-win
+  // and dead-for-the-respawn. A player who explicitly left is out.
+  inGame(p) { return !p.left && (p.alive || p.lives > 0 || p.respawnIn > 0); }
+  // Bead 00a: score-mode respawn is scheduled for ANY death (dot included),
+  // not only when an action ends, so a burn/poison death still respawns.
+  scheduleRespawns() {
+    if (this.mode !== 'score') return;
+    for (const p of this.players) {
+      if (!p.alive && p.respawnIn === 0 && (p.lives > 0)) p.respawnIn = 4;
+    }
+  }
+  // Bead 00a: credit ring-outs (the game-over "N ROs" was always 0).
+  creditRingouts(ctx) {
+    for (const e of ctx.events) {
+      if (e.k === 'die' && e.cause === 'ringout') {
+        const p = this.players.find(q => q.pid === e.pid);
+        if (p) p.ringouts++;
+      }
+    }
+  }
   checkWin() {
     const teams = { red: 0, blue: 0 };
     for (const p of this.players) if (p.alive) teams[p.team]++;
@@ -371,16 +395,16 @@ class Match {
       }
       return;
     }
-    const aliveRed = this.players.some(p => p.team === 'red' && (p.alive || p.lives > 0 || p.respawnIn > 0));
-    const aliveBlue = this.players.some(p => p.team === 'blue' && (p.alive || p.lives > 0 || p.respawnIn > 0));
+    const aliveRed = this.players.some(p => p.team === 'red' && this.inGame(p));
+    const aliveBlue = this.players.some(p => p.team === 'blue' && this.inGame(p));
     // 02a: if BOTH teams are out, it is a DRAW — never a win by default.
     if (!aliveRed && !aliveBlue) return this.finish(null, 'draw');
     if (!aliveRed || !aliveBlue) {
       const winner = aliveRed ? 'red' : 'blue';
       if (this.mode === 'score') {
         // also check lives exhaustion
-        const livesRed = this.players.filter(p => p.team === 'red').reduce((a, p) => a + (p.lives > 0 || p.alive ? 1 : 0), 0);
-        const livesBlue = this.players.filter(p => p.team === 'blue').reduce((a, p) => a + (p.lives > 0 || p.alive ? 1 : 0), 0);
+        const livesRed = this.players.filter(p => p.team === 'red').reduce((a, p) => a + (this.inGame(p) ? 1 : 0), 0);
+        const livesBlue = this.players.filter(p => p.team === 'blue').reduce((a, p) => a + (this.inGame(p) ? 1 : 0), 0);
         if (livesRed === 0 || livesBlue === 0) return this.finish(livesRed > 0 ? 'red' : 'blue');
       }
       return this.finish(winner);
@@ -580,13 +604,11 @@ class Match {
   }
 
   finishAction(me, ctx, res, timeSpent, action) {
-    // score-mode respawn bookkeeping
-    for (const p of this.players) {
-      if (!p.alive && p.respawnIn === 0 && this.mode === 'score') {
-        const teamLives = this.players.filter(q => q.team === p.team).reduce((a, q) => a + q.lives, 0);
-        if (p.lives > 0 || teamLives > 0) p.respawnIn = 4;
-      }
-    }
+    // Bead 00a: terrain may have changed under a standing player; start the fall.
+    applySupport(ctx);
+    // score-mode respawn bookkeeping (any death, dot included)
+    this.scheduleRespawns();
+    this.creditRingouts(ctx);
     me.ownTurns++;
     const delayTotal = (res.delay || 0) + (me.turnDelay || 0) + Math.round(10 * timeSpent);
     // GunBound-style delay accumulation: actor's next turn = this due + total delay cost
@@ -619,6 +641,7 @@ class Match {
     const p = this.players.find(q => q.pid === pid);
     if (!p) return;
     p.alive = false;
+    p.left = true; // Bead 00a: a leaver is eliminated, not a ghost with lives
     this.checkWin();
     if (!this.over) setTimeout(() => this.beginTurn(), 200);
   }
@@ -951,6 +974,6 @@ function startFromRoom(room) {
 }
 
 // ================================================================ GO
-server.listen(PORT, '0.0.0.0', () => {
+if (!process.env.CK_FLOW_TEST) server.listen(PORT, '0.0.0.0', () => {
   console.log(`Crater Kings server listening on http://0.0.0.0:${PORT}`);
 });
