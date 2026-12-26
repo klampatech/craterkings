@@ -543,7 +543,10 @@ export function runAction(ctx, pl, action) {
       else pl.y = sy;
     }
     events.push({ k: 'move', pid: pl.pid, x: pl.x, y: pl.y });
-    delay = 30 * steps + ch.baseDelay;
+    // Bead 14 (§4.5, [BINARY]): movement has NO per-step delay term. You move
+    // AND fire inside one turn; the only channels are stamina and the
+    // time-spent term (standing around costs 10 delay/second).
+    delay = ch.baseDelay;
     return { delay, timeSpent: 1 };
   }
 
@@ -591,11 +594,13 @@ export function runAction(ctx, pl, action) {
       action.angle = D2R(deg);
       const p = doShot({ ...spec, dmg: Math.round(spec.dmg * mult) }, { power: action.power, angle: action.angle, forceMax: ch.forceMax });
       projs.push(p);
-      delay = spec.delay + ch.baseDelay;
+      // Bead 14: per-mobile shot cost (SHOT_COST_TABLE) instead of the shared
+      // spec delay — base + shot cost are the original's four terms.
+      delay = (ch.shotCost ? ch.shotCost[shotKey] : spec.delay) + ch.baseDelay;
       break;
     }
     case 'ss': {
-      delay = 600 + ch.baseDelay;
+      delay = (ch.shotCost ? ch.shotCost.ss : 600) + ch.baseDelay;
       runSS(ctx, pl, action, { launch, doShot, originX, originY });
       break;
     }

@@ -226,18 +226,20 @@ console.log('Testing damage type coverage...');
 console.log('Testing character stats...');
 
 const expectedStats = {
-  colonel: { hp: 1150, shield: 0, armor: 'Mech', stamina: 4, aimDir: 1, baseDelay: 720 },
-  mirelle: { hp: 760, shield: 220, armor: 'Shield', stamina: 5, aimDir: 1, baseDelay: 700, regenShield: 20 },
-  skitter: { hp: 900, shield: 0, armor: 'Bio', stamina: 5, aimDir: -1, baseDelay: 710 },
-  trix: { hp: 1300, shield: 0, armor: 'Bio', stamina: 3, aimDir: 1, baseDelay: 690, knockbackResist: 50 },
-  timber: { hp: 1100, shield: 0, armor: 'Mech', stamina: 4, aimDir: 1, baseDelay: 720 },
-  kestrel: { hp: 810, shield: 0, armor: 'Bio', stamina: 6, aimDir: 1, baseDelay: 680 },
-  marlo: { hp: 1000, shield: 0, armor: 'Mech', stamina: 4, aimDir: 1, baseDelay: 700 },
-  voltaire: { hp: 800, shield: 300, armor: 'Shield', stamina: 4, aimDir: 1, baseDelay: 700 },
-  juno: { hp: 1000, shield: 0, armor: 'Mech', stamina: 5, aimDir: 1, baseDelay: 690 },
-  ori: { hp: 900, shield: 0, armor: 'Mech', stamina: 5, aimDir: 1, baseDelay: 680 },
-  mo: { hp: 1250, shield: 0, armor: 'Bio', stamina: 3, aimDir: 1, baseDelay: 690 },
-  arachne: { hp: 950, shield: 0, armor: 'Mech', stamina: 5, aimDir: -1, baseDelay: 710 },
+  // Bead 14: baseDelay is the §5.3 per-mobile BASE (the shot cost is a separate
+  // term now), so the snapshot is the BASE_DELAY_TABLE value.
+  colonel: { hp: 1150, shield: 0, armor: 'Mech', stamina: 4, aimDir: 1, baseDelay: 520 },
+  mirelle: { hp: 760, shield: 220, armor: 'Shield', stamina: 5, aimDir: 1, baseDelay: 500, regenShield: 20 },
+  skitter: { hp: 900, shield: 0, armor: 'Bio', stamina: 5, aimDir: -1, baseDelay: 520 },
+  trix: { hp: 1300, shield: 0, armor: 'Bio', stamina: 3, aimDir: 1, baseDelay: 490, knockbackResist: 50 },
+  timber: { hp: 1100, shield: 0, armor: 'Mech', stamina: 4, aimDir: 1, baseDelay: 520 },
+  kestrel: { hp: 810, shield: 0, armor: 'Bio', stamina: 6, aimDir: 1, baseDelay: 480 },
+  marlo: { hp: 1000, shield: 0, armor: 'Mech', stamina: 4, aimDir: 1, baseDelay: 500 },
+  voltaire: { hp: 800, shield: 300, armor: 'Shield', stamina: 4, aimDir: 1, baseDelay: 500 },
+  juno: { hp: 1000, shield: 0, armor: 'Mech', stamina: 5, aimDir: 1, baseDelay: 490 },
+  ori: { hp: 900, shield: 0, armor: 'Mech', stamina: 5, aimDir: 1, baseDelay: 480 },
+  mo: { hp: 1250, shield: 0, armor: 'Bio', stamina: 3, aimDir: 1, baseDelay: 490 },
+  arachne: { hp: 950, shield: 0, armor: 'Mech', stamina: 5, aimDir: -1, baseDelay: 510 },
 };
 
 for (const [charId, expected] of Object.entries(expectedStats)) {

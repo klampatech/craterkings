@@ -1263,18 +1263,71 @@ updraft really lifts the shot. The gauge prints `Wind <force> @ <angle>°` and
 rotates the arrow along the vector. A bare number is still accepted as a
 horizontal wind, so every existing call site and test keeps working.
 
-## Bead 16 — GunBound weather (this PR, **open and unmerged**)
+## Bead 17 — the GunBound HUD: roster fidelity and a power meter you can read (this PR)
+
+Client-only (no server or sim change).
+
+- **Roster (`client/js/game.js` `updateHUD()`)**: your own row prints your
+  **absolute** delay and is marked `.me`; every other row prints the **signed
+  difference** from yours (`+250` = 250 later than me, `-120` = 120 earlier).
+  `signed(0)` prints `+0`, matching C's `%+5d`. The list now reads as "how much
+  earlier or later than me is this person" (`[BINARY]`, §4.3).
+- **Power meter**: **ramp and hold**. `CHARGE_SECONDS = 3` → `this.power =
+  Math.min(100, this.power + (100 / CHARGE_SECONDS) * dt)`; the `chargeDir`
+  ping-pong is gone, so the bar fills to 100 and **stays**, and the previous-power
+  slit (`#powerLast`) finally marks a value you can read and repeat. This
+  **supersedes the meter behaviour in `docs/specs/controls-and-aiming.md` §3.2**
+  (CK-008), which kept the moving meter at 62 units/s — §3.2a records the
+  decision, the reason, and the conflict.
+- **Dial**: `this.char` was never assigned, so `CHARACTERS[this.char]` was
+  undefined and the legal arc and true band **never drew** (and
+  `clampAimDeg()` got no character). It is now a derived getter off the player
+  record. The 25/50/75 notches and the zero-power floor are unchanged.
+
+`test/hud-fidelity.mjs` (new, browser): 13/13, 3/3 runs. On `origin/main` @
+`cbec0fa` it is **6/12** — the roster prints absolute for everyone (`16`, `741`),
+the meter oscillates (`18 → 36 → … → 92 → 74 → … → 16`), and the dial's arc and
+band never draw.
+
+## Bead 21 — the improvement-cycle chain is CLOSED (documentation-only, this PR)
+
+Cycles 6–11 each appended a byte-identical copy of the same five HUD tells
+instead of implementing a new one — six copies of the ssburst assignment, of the
+yourturn / ssburst / chargeflash / shield-shimmer draw blocks, and of `.low` +
+`@keyframes ckLow`. Every suite stayed green, so it shipped, and the game drew
+each tell six times per frame. **PR #57** (sha `321d054b2c7b7cc8d2fe41d26a5ef122f9a26166`)
+removed the duplicates and added `test/tells-dedupe.mjs`, which asserts every
+tell kind and keyframe exists exactly once (34 checks).
+
+**This bead adds no new tell and no new code.** The chain is closed here; it
+restarts only when the queue is empty. The next open beads are 14 (PR #63), 16
+(PR #65) and CK-033.
+
+## CK-035 — Ori's Uplink has no one to mark in a 1v1 / practice match (filed, not fixed)
+
+Found by the bead-24 playtest matrix (`docs/playtest-report.md`). Orbit-7's
+identity is *information for a team* — the satellite marks targets — and in a
+solo/practice match there is no team to point at, so his hand plays like a
+generic 900 HP character with a beam. His super shot (Kill-Sat Beam) resolves
+correctly; the problem is that his **passive has no audience**.
+
+Not fixed here: giving Ori a solo-relevant identity is a design decision the
+lane should make (e.g. the mark persists across turns and reveals the target's
+next delay, or the uplink marks the *nearest* enemy and grants +damage), not a
+bug fix. Filed with the evidence so it is not lost.
+
+## Bead 16/84 — GunBound weather (this PR, **open, unmerged until the gate is green**)
 
 `shared/data.js` += a data-driven `WEATHER` table (moon 3 / force 2 / thunder 2 /
 itemLock 2 / windChange 2 / hurricane 1) rolled **once per turn** in
 `beginTurn()` at 1-in-8 (`WEATHER_CHANCE`). Moon heals 8% of max HP to every
 player `[BINARY]`; Force is a beam column that multiplies damage ×1.5 on top of
-`armorMult()`; Thunder gives the turn's projectiles the `electric` property
-(Mech ×1.25); Item Lock greys the item bar **and** the server refuses the
-`item` action; Wind Change shifts the wind angle 45°; Hurricane sets force 25.
-The client renders `<icon> <name>` next to the wind gauge. **Sudden Death / gold
-is deliberately not implemented** (§9.5 — the rules were never traced).
+`armorMult()`; Thunder gives the turn's projectiles the `electric` property;
+Item Lock greys the item bar **and** the server refuses the `item` action;
+Wind Change shifts the wind angle 45°; Hurricane sets force 25. The client
+renders `<icon> <name>` next to the wind gauge. **Sudden Death / gold is
+deliberately not implemented** (§9.5 — the rules were never traced).
 
-`test/weather.mjs` is **14/18** — four reds are harness defects (the in-process
-dummy is not at the boom, Moon reads HP across a bot turn, Item Lock sends on a
-non-actor turn). The remaining suites have not been re-run on this branch.
+`shared/sim.js` exports the pure `applyWeather()`; the rules are unit-tested
+there (deterministic) and the wire reads run on the actor's own turn
+(`forceWeather` test hook, `CK_WEATHER_TEST=1`).

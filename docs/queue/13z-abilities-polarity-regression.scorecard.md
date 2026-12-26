@@ -122,8 +122,8 @@ Own server `:3811`; live `:3702` and the preview `:3703` were left alone.
 ## Merge
 
 - PR: https://github.com/klampatech/craterkings/pull/62
-- Merged: yes — `merged=true`, `merged_at=2026-12-24`
-- Merge sha: `MERGE_SHA`
+- Merged: yes — `merged=true`, `merged_at=2026-12-24T22:56:03Z`
+- Merge sha: `43dc91ea736ec63771750895b71cba79c656e5c8`
 - Commit author: `evo-bot-app[bot]` (verified `git log -1 --format='%an <%ae>'`)
 
 ## Result

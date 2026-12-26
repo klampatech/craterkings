@@ -222,6 +222,44 @@ for (const [id, a] of Object.entries(AIM_TABLE)) {
   const c = CHARACTERS[id];
   if (c) { c.aim = { s1: a.s1, s2: a.s2, ss: a.ss }; c.forceMax = a.fm; }
 }
+// Bead 14 — the delay economy, split the way the original splits it (§5.3):
+// a per-mobile BASE plus a per-SHOT cost, instead of one folded number.
+// The displayed totals barely move (CK's S1 turn was baseDelay 680-720 + 50 =
+// 730-770; the original's is base 480-550 + 250 = 730-800) — what changes is
+// that the shot cost is a cost, and there is an item term at all.
+// CAVEAT (§5.3): the per-mobile bases are DERIVED, not read out of the binary.
+// The doc confirms only the Grub row from raw data and Boomer S1 = 730 from the
+// period FAQ; the rest follows the same derivation.
+// `perSecond` is 10 for every mobile (the Turtle's 12 is a trait CK has no
+// archetype for — deliberately not invented here).
+export const BASE_DELAY_TABLE = {
+  mirelle: 500, timber: 520, skitter: 520, colonel: 520, trix: 490,
+  kestrel: 480, marlo: 500, voltaire: 500, juno: 490, ori: 480,
+  mo: 490, arachne: 510,
+};
+// per-shot cost: S1 is a flat 250 for every mobile, SS a flat 800; only S2
+// varies by archetype (300-440).
+export const SHOT_COST_TABLE = {
+  mirelle: [250, 400, 800], timber: [250, 400, 800], skitter: [250, 400, 800],
+  colonel: [250, 440, 800], trix: [250, 400, 800], kestrel: [250, 400, 800],
+  marlo: [250, 400, 800], voltaire: [250, 300, 800], juno: [250, 340, 800],
+  ori: [250, 400, 800], mo: [250, 400, 800], arachne: [250, 400, 800],
+};
+for (const [id, c] of Object.entries(BASE_DELAY_TABLE)) { const ch = CHARACTERS[id]; if (ch) ch.baseDelay = c; }
+for (const [id, c] of Object.entries(SHOT_COST_TABLE)) { const ch = CHARACTERS[id]; if (ch) ch.shotCost = { s1: c[0], s2: c[1], ss: c[2] }; }
+
+// Bead 14 — the ITEM TERM: you pay for what you CARRY, every turn, whether you
+// use it or not (§5.4, [BINARY]). The original's per-item carry values assume
+// GunBound's cheap loadout; CK's catalogue has items that cost 450-500 to USE,
+// so transplanted verbatim a six-item loadout would tax 1500+ delay per turn
+// (~150 s of turn) and the game would be unplayable. Design call (recorded in
+// the bead 14 scorecard): scale the carry tax to the item's own use cost —
+// carry = clamp(round(delay / 4), 10, 60). The combination rule is a
+// simplification: the audit saw `quantity - 3 x attribute` and never isolated
+// it (§5.4, §9.2).
+for (const it of Object.values(ITEMS)) {
+  if (it.carry === undefined) it.carry = Math.max(10, Math.min(60, Math.round((it.delay || 0) / 4)));
+}
 
 export const SHOTS = {
   s1: { id:'s1', name:'Shot 1', delay:50,  dmg:100, type:'explosive', radius:60, ammo:Infinity },
@@ -329,7 +367,7 @@ export const WEATHER_IDS = Object.keys(WEATHER);
 export const WIND_DRIFT = [-1, 0, 1, 0, 1, 0, -1, 0];
 
 export const MAP_SIZES = { 1: [1920, 960], 2: [2560, 1080], 3: [3200, 1200], 4: [3200, 1200] };
-export const TURN_TIME = 30;      // seconds
+export const TURN_TIME = 20;      // seconds — bead 14, docs/gunbound-original-mechanics.md §4.2 (400 ticks @ 50ms)
 export const PREP_TIME = 40;      // seconds
 export const CELL = 6;            // terrain cell px
 // --- fighter-select dossier -------------------------------------------------
