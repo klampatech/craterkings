@@ -270,17 +270,24 @@ function explode(ctx, x, y, o) {
   // o: {dmg, type, radius, kb, force, isSS, srcPid, noTerrain}
   const { t, players, events, craterLog } = ctx;
   const r = o.radius || 60;
+  // Bead 16 (§5.5): weather applies to EVERY projectile fired on its turn —
+  // Thunder gives it the electric property (so armorMult() and Voltaire's
+  // Capacitor see it), and a Force beam amplifies a shot passing through it.
+  // Both are multipliers ON TOP of armorMult(), never a replacement for it.
+  const w = ctx.weather || null;
+  const type = (w && w.id === 'thunder') ? 'electric' : (o.type || 'explosive');
+  const beam = (w && w.id === 'force' && x >= w.x && x <= w.x + w.w) ? w.mult : 1;
   // Bead 13z (CK-031): the ledge test must read the ground the shot LANDED on.
   // It used to be evaluated after carveCircle, so the boom's own column was
   // always a step (>40 px) — Polarity was permanently on for EVERY boom, and
   // the test could not tell a ledge shot from a flat-ground one.
   const edge = Math.abs(surfaceY(t, x + 120) - surfaceY(t, x)) > 40 || Math.abs(surfaceY(t, x - 120) - surfaceY(t, x)) > 40;
   if (!o.noTerrain) {
-    const ops = carveCircle(t, x, y, r * 0.62, { force: o.penetrate || o.type === 'impact', ellipse: o.column ? 1.2 : 0 });
+    const ops = carveCircle(t, x, y, r * 0.62, { force: o.penetrate || type === 'impact', ellipse: o.column ? 1.2 : 0 });
     for (const c of ops) craterLog.push(c);
     if (ops.length) events.push({ k: 'terr', ops, x, y, r });
   }
-  events.push({ k: 'boom', x, y, r, type: o.type || 'explosive' });
+  events.push({ k: 'boom', x, y, r, type });
   for (const p of players) {
     if (!p.alive) continue;
     if (o.srcPid === p.pid && !o.selfHurt) continue;
@@ -291,7 +298,7 @@ function explode(ctx, x, y, o) {
     let dmg = (o.dmg || 0) * falloff;
     if (o.outerHeavy) dmg *= d > r * 0.6 ? 1.3 : 0.7;
     if (dmg > 0.5) {
-      const res = applyDamageChar(p, dmg, o.type || 'explosive', { isSS: o.isSS });
+      const res = applyDamageChar(p, dmg * beam, type, { isSS: o.isSS });
       if (res.total > 0) {
         events.push({ k: 'dmg', pid: p.pid, amount: Math.round(res.total), shield: res.shieldLost > 0 });
         if (o.frost) { p.frost = (p.frost || 0) + o.frost; events.push({ k: 'status', pid: p.pid, status: 'frost', v: p.frost }); }
@@ -1117,4 +1124,32 @@ export function roundTick(ctx, roundNum) {
   }
   for (let s = 0; s < 60; s++) integratePlayers(ctx, DT, 1);
   checkDeaths(ctx);
+}
+// Bead 16 (§5.5) / bead 84: the weather rules, applied. Pure — the server's
+// `applyWeather()` runs it and the suite tests it directly, so the rules are
+// observable without racing a turn cycle (the effect lands on the alternating
+// actor, which the client cannot see).
+export function applyWeather(players, wind, w, opts = {}) {
+  if (!w) return { weather: null, wind, heals: [] };
+  const W = Object.assign({}, w);
+  const heals = [];
+  if (W.id === 'moon') {
+    // [BINARY]: heals 8% of MAX HP to every player, living or not
+    for (const p of players) {
+      const max = p.hpMax;
+      if (!max) continue;
+      const heal = Math.round(max * (W.healPct || 0));
+      const before = p.hp;
+      p.hp = Math.min(max, p.hp + heal);
+      heals.push({ pid: p.pid, amount: p.hp - before });
+    }
+  } else if (W.id === 'force') {
+    // a beam column somewhere on the map — the client draws it
+    W.x = Math.round((opts.terrainW || 1920) * (0.2 + (opts.rnd ? opts.rnd() : 0.5) * 0.6));
+  } else if (W.id === 'windChange') {
+    wind = { force: wind.force, angle: (wind.angle + (W.angleDelta || 0)) % 360 };
+  } else if (W.id === 'hurricane') {
+    wind = { force: W.force, angle: wind.angle };
+  }
+  return { weather: W, wind, heals };
 }

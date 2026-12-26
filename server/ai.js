@@ -93,7 +93,7 @@ export class Bot {
       // miss and the ladder stops measuring skill.
       const ssSpread = (rng() - 0.5) * 150;
       action = { kind: 'ss', angle: ssAngle, power: shot.power, targetX: target.x + ssSpread };
-    } else if (!forceWeak && myItems.length && rng() < L.itemChance) {
+    } else if (!forceWeak && myItems.length && !match.weather?.lockItems && rng() < L.itemChance) {
       // kit usage: pick an item the character actually carries. Ace plays to
       // the character's strengths — prefer a pointed/aimed item at range.
       const itemId = myItems[Math.floor(rng() * myItems.length)];

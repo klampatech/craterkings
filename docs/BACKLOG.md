@@ -1315,3 +1315,19 @@ Not fixed here: giving Ori a solo-relevant identity is a design decision the
 lane should make (e.g. the mark persists across turns and reveals the target's
 next delay, or the uplink marks the *nearest* enemy and grants +damage), not a
 bug fix. Filed with the evidence so it is not lost.
+
+## Bead 16/84 — GunBound weather (this PR; **gate green — merging**)
+
+`shared/data.js` += a data-driven `WEATHER` table (moon 3 / force 2 / thunder 2 /
+itemLock 2 / windChange 2 / hurricane 1) rolled **once per turn** in
+`beginTurn()` at 1-in-8 (`WEATHER_CHANCE`). Moon heals 8% of max HP to every
+player `[BINARY]`; Force is a beam column that multiplies damage ×1.5 on top of
+`armorMult()`; Thunder gives the turn's projectiles the `electric` property;
+Item Lock greys the item bar **and** the server refuses the `item` action;
+Wind Change shifts the wind angle 45°; Hurricane sets force 25. The client
+renders `<icon> <name>` next to the wind gauge. **Sudden Death / gold is
+deliberately not implemented** (§9.5 — the rules were never traced).
+
+`shared/sim.js` exports the pure `applyWeather()`; the rules are unit-tested
+there (deterministic) and the wire reads run on the actor's own turn
+(`forceWeather` test hook, `CK_WEATHER_TEST=1`).

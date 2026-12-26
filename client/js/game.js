@@ -62,6 +62,7 @@ export class Game {
     this.objects = [];
     this.drones = null;
     this.wind = matchInfo.wind || 0;
+    this.weather = matchInfo.weather || null;
     this.roundNum = 1;
     this.currentPid = null;
     this.timer = 20; // fallback only — the server sends turnTime (TURN_TIME = 20, bead 14)
@@ -102,6 +103,8 @@ export class Game {
       case 'events': this.replayQ.push({ kind: 'events', m }); this.pumpReplay(); break;
       case 'yourTurn': this.onYourTurn(m); audio.turn(); break;
       case 'wind': this.wind = m.wind; this.drawWindArrow(); { const svg = document.getElementById('windArrowSvg'); if (svg) { svg.classList.add('gust'); setTimeout(() => svg.classList.remove('gust'), 1500); } } break;
+      // Bead 16 (§5.5): the active weather, rendered next to the wind gauge.
+      case 'weather': this.weather = m.weather; this.drawWeather(); if (this.weather && this.weather.lockItems) this.updateWeaponBar(); break;
       case 'crate': {
         const cp = this.players.find(q => q.pid === m.pid);
         if (cp) { cp.loadout = cp.loadout || {}; cp.loadout[m.item] = (cp.loadout[m.item] || 0) + 1; }
@@ -825,6 +828,15 @@ export class Game {
     this.pointTarget = null;
     this.updateWeaponBar();
   }
+  // Bead 16: show the active weather (icon + name) and grey the item bar on a
+  // locked turn, so the player can see WHY the items cannot be fired.
+  drawWeather() {
+    const el = document.getElementById('weatherLabel');
+    if (!el) return;
+    const w = this.weather;
+    el.textContent = w ? `${w.icon} ${w.name}` : 'No weather';
+    el.classList.toggle('on', !!w);
+  }
   updateWeaponBar() {
     const bar = document.getElementById('weaponBar');
     bar.innerHTML = '';
@@ -849,6 +861,7 @@ export class Game {
       if (!it) continue;
       const b = mk('i:' + id, it.name, `×${ammo} +${it.delay}`, ASSET.item(id), (it.ultimate ? 'ult' : '') + (ammo === 0 ? ' out' : ''));
       if (ammo === 0) b.disabled = true;
+      if (this.weather && this.weather.lockItems) b.disabled = true; // Bead 16: Item Lock
     }
     const hint = document.getElementById('aimHint');
     const it = this.selectedItem();
