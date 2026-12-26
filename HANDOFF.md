@@ -31,7 +31,26 @@ weapon-contract 251/251 ✅ · perfect-shot 24/24 ✅ · smoke ✅ · chat-hud 4
 
 ## Next task
 
-- **Bead 126** (`~/.hermes/state/craterkings/queue/126-improvement-cycle-54.md`)
-  — re-assert the quick-size selector change (select 3 → value 3).
-- **CK-033 stays filed** (terrain-luck coin flip; fixes rejected as
-  scope creep/weakening).
+- **Bead 00a FIRST — the gameplay flow (Kyle's bug).** Kyle, 2026-12-26:
+  "I destroyed the floor below an enemy, it fell, counted as a ring out, and
+  the game got stuck with me as the only player." The match must be able to
+  END. Measured defects are in the bead: a standing player does not fall when
+  the ground under them is destroyed; a crater pit catches you instead of
+  ringing you out; the win check and the respawn bookkeeping use two
+  different definitions of "still in the game"; `ringouts` is never
+  incremented; burn/poison kills leave `alive: true`.
+- **The flow was never tested.** `test/e2e.js` builds its terrain once and
+  never applies the crater ops, so every shot misses and nobody dies — its
+  "match did not finish" failure is the BLIND HARNESS, not the game. The
+  evidence harness is committed: `test/repro/flow-harness.mjs` (terrain-syncing
+  WS match — it ends correctly) and `test/repro/fall-check.mjs` (the sim-level
+  fall measurement). Build `test/flow.mjs` on top of them.
+- **Then 00b (item icons) and 00c (character models)** — Kyle's art asks.
+- **Bead 14** (PR #63, turn economy) and **bead 16** (PR #65, weather) are both
+  open and unmerged, recorded as mid-flight — finish their harnesses.
+- **CK-033 open**: `facing.mjs` and `e2e.js` TEST 2 are random-terrain coin
+  flips that reproduce on `main`.
+- **Do NOT create another improvement-cycle bead.** The chain was closed at
+  bead 21 and REOPENED: beads 81 and 86-126 are cycles 13-48, merged as docs
+  and screenshot churn. A cycle bead is only legal when the queue is empty,
+  and 00a/00b/00c are in the queue.
