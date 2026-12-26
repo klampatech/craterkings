@@ -5,7 +5,7 @@
 
 ---
 
-## Work done — beads 95–127 + 00a–00f merged; bead 102 LEFT OPEN (cosmetic)
+## Work done — beads 95–127 + 00a–010 merged; bead 102 LEFT OPEN (cosmetic)
 
 Merged (shas read back): #95 `230c3c1` … #127→#132 (docs re-asserts),
 **00a→#133 `d8541ef`** (gameplay flow: fall-on-destroyed-floor via exported
@@ -15,8 +15,9 @@ eliminated, dot-death respawns, `ringouts` credited; `Match` exported;
 remains the documented known-flaky suite — not chased), **00c→#136 `2d55dd9`**
 (docs; loadout re-assert 4/4 ×3), **00d→#137 `a9a12da`** (docs; select
 lock-in re-assert 3/3 ×3), **00e→#138 `37affbb`** (docs; settings-save
-re-assert 3/3 ×3), **00f→#139** (docs; quick-size re-assert 3/3 ×3).
-`server.js` listen guarded by `CK_FLOW_TEST`.
+re-assert 3/3 ×3), **00f→#139 `cda5869`** (docs; quick-size re-assert 3/3
+×3), **010→#140** (docs; quick-mode re-assert 3/3 ×3). `server.js` listen
+guarded by `CK_FLOW_TEST`.
 
 **Bead 102 (results "Back to rooms" vs menu overlay)** LEFT OPEN: murky
 cosmetic interaction, not asserted (deterministic results-button proof 104
@@ -26,13 +27,13 @@ Gate on `:3811` (`CK_WEATHER_TEST=1`): fuzz 5184 ✅ · gameplay 64 ✅ ·
 interactions 105 ✅ · razor ✅ · tells-dedupe 34 ✅ · abilities 19/19 ✅ ·
 weapon-contract 251/251 ✅ · perfect-shot 24/24 ✅ · smoke ✅ · chat-hud 4/4
 ✅ · playthrough-ws CLEAN ✅ · matrix 122/122 ✅ · flow 5/5 ×3 ✅ ·
-quick-size 3/3 ×3 ✅ · settings-save 3/3 ×3 ✅ · select-highlight 3/3 ×3 ✅ ·
-loadout-ui 4/4 ×3 ✅. `playtest.js` + `e2e.js` intermittent main-side flake —
-not chased.
+quick-mode 3/3 ×3 ✅ · quick-size 3/3 ×3 ✅ · settings-save 3/3 ×3 ✅ ·
+select-highlight 3/3 ×3 ✅ · loadout-ui 4/4 ×3 ✅. `playtest.js` + `e2e.js`
+intermittent main-side flake — not chased.
 
 ## Next task
 
-- **Bead 010** (`~/.hermes/state/craterkings/queue/010-improvement-cycle.md`)
-  — re-assert the quick-mode selector change (select changes value).
+- **Bead 011** (`~/.hermes/state/craterkings/queue/011-improvement-cycle.md`)
+  — re-assert the fighter-select lock-in (select highlight).
 - **CK-033 stays filed** (terrain-luck coin flip; fixes rejected as scope
   creep/weakening).
