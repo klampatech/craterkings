@@ -46,8 +46,11 @@ weapon-contract 251/251 ✅ · perfect-shot 24/24 ✅ · smoke ✅ · chat-hud 4
   WS match — it ends correctly) and `test/repro/fall-check.mjs` (the sim-level
   fall measurement). Build `test/flow.mjs` on top of them.
 - **Then 00b (item icons) and 00c (character models)** — Kyle's art asks.
-- **Bead 14** (PR #63, turn economy) and **bead 16** (PR #65, weather) are both
-  open and unmerged, recorded as mid-flight — finish their harnesses.
+- **Beads 14 and 16 ARE MERGED** — PR #63 (turn economy) and PR #65 (weather)
+  are both `merged=true` and on `main` (verified 2026-12-26: the open-PR list
+  is empty and `main` contains the merge commit `912af35`). An earlier reading
+  of this file said they were unmerged; that was stale. **Do not redo them.**
+  The remaining real gaps are bead 00a (the flow) and 00b/00c (the art).
 - **CK-033 open**: `facing.mjs` and `e2e.js` TEST 2 are random-terrain coin
   flips that reproduce on `main`.
 - **Do NOT create another improvement-cycle bead.** The chain was closed at
