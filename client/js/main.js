@@ -670,7 +670,10 @@ onRoom = function (m) {
 };
 
 // when the match starts, enter the game screen
-const MATCH_MSGS = new Set(['state', 'shot', 'events', 'yourTurn', 'wind', 'gameover', 'crate', 'droneDown', 'respawn', 'taunt']);
+// 'weather' rides here so game.handle() sees it (bead 87: it was missing, so
+// #weatherLabel never updated in the browser and Item Lock never greyed the
+// bar client-side — the wire rules were asserted, the render was not).
+const MATCH_MSGS = new Set(['state', 'shot', 'events', 'yourTurn', 'wind', 'weather', 'gameover', 'crate', 'droneDown', 'respawn', 'taunt']);
 const origHandle = handle;
 handle = function (m) {
   if (m.t === 'matchStart') {
