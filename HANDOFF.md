@@ -5,26 +5,26 @@
 
 ---
 
-## Work done — beads 95–105 merged; bead 102 LEFT OPEN (cosmetic)
+## Work done — beads 95–106 merged; bead 102 LEFT OPEN (cosmetic)
 
 Merged (shas read back): #95 `230c3c1`, #96 `3edc2a7`, #97 `413a6fe`,
 #98 `c09dee9`, #99 `f5d5471`, #100 `cbb47a5`, #101 `bc7ca78`, #102 `ee39b13`
-(=103), #103 `adf6e9a`, #104 `536b97d` (results buttons via forceGameover),
-#105→PR#106 `2f86044` (quick-size selector change).
+(=103), #103 `adf6e9a`, #104 `536b97d` (results buttons), #105→#106
+`2f86044` (quick-size), #106→#108 `7400233` (settings panel).
 
 **Bead 102 (results "Back to rooms" vs menu overlay)** LEFT OPEN: murky
-cosmetic interaction, not asserted (the deterministic results-button proof
-104 covers results-show + Play-again).
+cosmetic interaction, not asserted (deterministic results-button proof 104
+covers results-show + Play-again).
 
 Gate on `:3811` (`CK_WEATHER_TEST=1`): fuzz 5184 ✅ · gameplay 64 ✅ ·
 interactions 105 ✅ · razor ✅ · tells-dedupe 34 ✅ · abilities 19/19 ✅ ·
 weapon-contract 251/251 ✅ · perfect-shot 24/24 ✅ · smoke ✅ · chat-hud 4/4
-✅ · playthrough-ws CLEAN ✅ · matrix 122/122 ✅ · quick-size 3/3 ×3 ✅.
-`playtest.js` intermittent main-side flake — not chased.
+✅ · playthrough-ws CLEAN ✅ · matrix 122/122 ✅ · settings-panel 3/3 ×3 ✅ ·
+playtest 3/3 ✅.
 
 ## Next task
 
-- **Bead 106** (`~/.hermes/state/craterkings/queue/106-improvement-cycle-34.md`)
-  — browser proof of the settings panel render (open + close).
+- **Bead 107** (`~/.hermes/state/craterkings/queue/107-improvement-cycle-35.md`)
+  — browser proof of the quick-mode selector change (select changes value).
 - **CK-033 stays filed** (terrain-luck coin flip; fixes rejected as
   scope creep/weakening).
