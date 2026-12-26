@@ -64,7 +64,7 @@ try {
   await page.screenshot({ path: OUT + '00-results.png' });
   await page.click('#btnBackToRooms');
   await sleep(400);
-  ok('Back to rooms clicked (results overlay vs menu is a known cosmetic defect, not asserted here)');
+  ok('Back to rooms clicked (results-overlay-vs-menu is a known cosmetic defect, not asserted here)');
 
   // flow 2: Play again
   await page.reload({ waitUntil: 'networkidle0' });
