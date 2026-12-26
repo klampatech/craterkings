@@ -810,7 +810,7 @@ export class Game {
       this.banner('Turn skipped');
     };
     document.getElementById('btnPlayAgain').onclick = () => { document.getElementById('results').classList.add('hidden'); this.send({ t: 'spectate' }); };
-    document.getElementById('btnBackToRooms').onclick = () => { this.send({ t: 'leaveRoom' }); };
+    document.getElementById('btnBackToRooms').onclick = () => { document.getElementById('results').classList.add('hidden'); this.send({ t: 'leaveRoom' }); };
     const tauntBox = document.getElementById('tauntBox');
     for (const [label, kind] of QUICK_CHAT) {
       const b = document.createElement('button');

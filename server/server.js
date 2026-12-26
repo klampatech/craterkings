@@ -885,6 +885,14 @@ function handle(ws, m) {
       if (room && room.match) room.match.forceWeather(ws, m.id);
       break;
     }
+    case 'forceGameover': {
+      // Bead 104: test-only hook (CK_WEATHER_TEST=1) — end the live match so the
+      // results screen (and its buttons) are provable deterministically.
+      if (!process.env.CK_WEATHER_TEST) return send(ws, { t: 'error', msg: 'forceGameover requires CK_WEATHER_TEST' });
+      const room = ws.ck.room;
+      if (room && room.match) room.match.finish('red', 'test-hook');
+      break;
+    }
     case 'spectate': {
       // request latest state (for reloads) — simplified: re-send room
       const room = ws.ck.room;
