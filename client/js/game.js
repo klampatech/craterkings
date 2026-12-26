@@ -158,6 +158,10 @@ export class Game {
     this.timer = m.turnTime;
     this.pointTarget = null;
     this.moveUsed = 0;
+    // bead 89: the stamina bar and timer must reflect the NEW turn — the state
+    // echo that carries them is broadcast BEFORE yourTurn, so without a redraw
+    // here the bar keeps the previous turn's spend until the next state.
+    this.updateHUD();
     if (this.myTurn) {
       if (!this.playing) this.banner(`YOUR TURN — ${Math.round(this.timer)}s`);
       this.weapon = this.ssAvailable() ? 'ss' : 's1';
