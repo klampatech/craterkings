@@ -167,6 +167,11 @@ async function testTwoPlayers() {
   let aT = null, bT = null;
   a.on('matchStart', m => { aT = genTerrain(m.match.worldId, m.match.seed, m.match.size); aWorld = m.match.worldId; });
   b.on('matchStart', m => { bT = genTerrain(m.match.worldId, m.match.seed, m.match.size); bWorld = m.match.worldId; });
+  // Bead 00b: keep terrain in sync with the crater ops (the client applies
+  // ev.ops; mirror it) so the aim preview solves against live terrain.
+  const applyOps = (T, evs) => { if (!T || !evs) return; for (const ev of evs) { if (ev.ops) for (const op of ev.ops) { const cx = Math.floor(op.x / 4), cy = Math.floor(op.y / 4); if (T.grid && cx >= 0 && cy >= 0 && cx < T.cols && cy < T.rows) T.grid[cy * T.cols + cx] = 0; } } };
+  a.on('events', m => applyOps(aT, m.events));
+  b.on('events', m => applyOps(bT, m.events));
   let aWorld = 'verdant', bWorld = 'verdant';
   // track latest state per client; on yourTurn fire with ballistic aim
   const st = { a: null, b: null };
