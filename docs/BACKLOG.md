@@ -1316,7 +1316,7 @@ lane should make (e.g. the mark persists across turns and reveals the target's
 next delay, or the uplink marks the *nearest* enemy and grants +damage), not a
 bug fix. Filed with the evidence so it is not lost.
 
-## Bead 16/84 — GunBound weather (this PR, **open, unmerged until the gate is green**)
+## Bead 16/84 — GunBound weather (this PR; **gate green — merging**)
 
 `shared/data.js` += a data-driven `WEATHER` table (moon 3 / force 2 / thunder 2 /
 itemLock 2 / windChange 2 / hurricane 1) rolled **once per turn** in

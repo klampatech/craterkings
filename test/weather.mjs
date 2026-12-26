@@ -97,60 +97,134 @@ console.log('\n--- B. Force amplifies, Thunder electrifies (in-process, same cod
   const a = dmgOf(thM), b = dmgOf(plainM);
   if (a > b) ok(`the electric type lands harder on a Mech (${a} vs ${b}) — armorMult applies`);
   else bad(`the electric multiplier did not apply: ${a} vs ${b}`);
+  // Moon magnitude on the PURE applyWeather(): heals round(max*0.08), capped at max
+  const dp = { pid: 'd', hp: 500, hpMax: 800 };
+  const rm = applyWeather([dp], { force: 0, angle: 0 }, WEATHER.moon);
+  if (dp.hp === 500 + Math.round(800 * 0.08) && rm.heals[0].amount === 64)
+    ok(`applyWeather(moon) heals exactly 8% of max HP (500 → ${dp.hp}, heal ${rm.heals[0].amount})`);
+  else bad(`applyWeather(moon) healed ${dp.hp - 500}, expected 64`);
+  const dp2 = { pid: 'd', hp: 780, hpMax: 800 };
+  applyWeather([dp2], { force: 0, angle: 0 }, WEATHER.moon);
+  if (dp2.hp === 800) ok(`applyWeather(moon) caps the heal at max HP (780 → ${dp2.hp})`);
+  else bad(`applyWeather(moon) overshot max: ${dp2.hp}`);
 }
 
 // ---------------------------------------------------------------- live server
-console.log('\n--- C. live: each event is broadcast, applied and rendered ---');
+// Solo room (size 1, no bots): every beginTurn() is the CLIENT's own turn, and
+// beginTurn() rolls the weather BEFORE it serialises state — so the state that
+// accompanies the actor's own `yourTurn` already carries the effect. Force the
+// weather, pass, wait for the actor's own yourTurn, read.
+console.log('\n--- C. live: each event is broadcast and applied on the actor\'s own turn ---');
 {
   const { default: WebSocket } = await import('ws');
-  const H = new Map();
-  let id = null; const wx = []; const errs = []; let st = null; let stN = 0; let turnCb = null; let myTurnCb = null; const states = []; let wxLast = null; let forceWant = null; let forceGot = null; const healEvts = [];
+  let id = null; const errs = []; let st = null; let myTurnCb = null; let forceWant = null; let forceGot = null; const healEvts = [];
   const ws = new WebSocket(WS_URL);
   ws.on('message', (d) => {
     const m = JSON.parse(d);
     if (m.t === 'welcome') id = m.id;
     if (m.t === 'room' && m.youId) id = m.youId;
-    if (m.t === 'weather') { wx.push(m.weather); if (m.weather) wxLast = m.weather; if (m.weather && m.weather.id === (forceWant)) forceGot = m.weather; }
-    if (m.t === 'events') { for (const e of (m.events||[])) if (e.k === 'heal') healEvts.push(e); }
-    if (m.t === 'state') { stN++; st = m; states.push(m); }
+    if (m.t === 'weather' && m.weather && m.weather.id === forceWant) forceGot = m.weather;
+    if (m.t === 'events') { for (const e of (m.events || [])) if (e.k === 'heal') healEvts.push(e); }
+    if (m.t === 'state') st = m;
     if (m.t === 'error') errs.push(m.msg);
     if (m.t === 'yourTurn') { myTurnCb && myTurnCb(m); }
-    const hs = H.get(m.t); if (hs) hs(m);
   });
   const send = (m) => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); };
-  const wait = (t, ms = 30000) => new Promise((res, rej) => { const to = setTimeout(() => rej(new Error(`timeout ${t}`)), ms); H.set(t, (m) => { clearTimeout(to); res(m); }); });
+  // filtering listener: stays attached until a message of type t arrives
+  // (ws.once would fire on the FIRST message of any type).
+  const wait = (t, ms = 30000) => new Promise((res, rej) => {
+    const h = (d) => { const mm = JSON.parse(d); if (mm.t === t) { clearTimeout(to); ws.off('message', h); res(mm); } };
+    const to = setTimeout(() => { ws.off('message', h); rej(new Error(`timeout ${t}`)); }, ms);
+    ws.on('message', h);
+  });
   await new Promise((res, rej) => { ws.on('open', res); ws.on('error', rej); });
   send({ t: 'setName', name: 'Weather' });
-  send({ t: 'createRoom', name: 'wx', size: 1, lives: 99, botLevel: 'veteran', world: 'cinder' }); // solo: the client sees every turn
+  // Solo BEACON room: every beginTurn() is ours (no bot), and checkWin()'s
+  // beacon branch can never finish without a beacon score — a solo SCORE
+  // room ends on the first endRound (single team), which is what killed the
+  // turn cycle mid-suite. Weather rolls once per turn in every mode.
+  send({ t: 'createRoom', room: { name: 'wx', mode: 'beacon', size: 1, lives: 99, botLevel: 'veteran', world: 'cinder' } });
   await wait('room');
-  send({ t: 'select', char: 'marlo', loadout: ['lobber', 'proxMine', 'fuseStick', 'burrowFerrets', 'seekerRocket', 'woolWalker'] });
+  send({ t: 'select', char: 'marlo', loadout: ['lobber', 'proxMine', 'fuseStick'] }); // beacon: max 3, all in marlo's pool
   await sleep(900);
   send({ t: 'startMatch' });
   await wait('matchStart');
   await sleep(700);
-  // force the next turn's weather, then wait for the BROADCAST and the STATE that
-  // follow it — reading `st` immediately after the `weather` message reads the
-  // pre-roll state, which is why Moon/windChange/Hurricane read 0.
-  const force = async (id) => { const n = wx.length; forceWant = id; forceGot = null; send({ t: 'forceWeather', id }); for (let i = 0; i < 200 && !forceGot; i++) await sleep(50); forceWant = null; return forceGot; };
-  const postState = async () => { const n0 = stN; for (let i = 0; i < 200; i++) { if (stN > n0) return; await sleep(25); } };
-  // hold the turn: force a weather and read the state its own beginTurn() sent
+  // wait for the ACTOR's own turn notification — registered BEFORE the pass is
+  // sent, so no yourTurn can slip past it. In a solo room the actor is always
+  // us, and the state broadcast in the same beginTurn() already carries the
+  // rolled weather's effect (rollWeather runs before broadcastState).
+  const onMyTurn = () => new Promise((res) => { const t = setTimeout(res, 8000); myTurnCb = (m) => { clearTimeout(t); myTurnCb = null; res(m); }; });
+  // arm the forced weather for the NEXT turn, pass, and wait for that turn's
+  // own weather broadcast + yourTurn — both arrive in one beginTurn().
   const forceTurn = async (id) => {
-    const n0 = stN;
-    send({ t: 'forceWeather', id });   // arms the next turn's weather
-    send({ t: 'pass' });             // advance: that turn's beginTurn() applies it
-    for (let i = 0; i < 300; i++) { if (stN > n0) break; await sleep(25); }
-    await sleep(150);               // the applying turn's own state, with the effect
+    forceWant = id; forceGot = null;
+    const turnP = onMyTurn();
+    send({ t: 'forceWeather', id });
+    send({ t: 'pass' });
+    for (let i = 0; i < 200 && !forceGot; i++) await sleep(25);
+    await turnP;
+    forceWant = null;
+    return forceGot;
   };
-  // the state the applying turn serialised, for the actor it applied to
-  const applied = () => states.length ? states[states.length - 1] : st;
-  // wait for the actor's own turn — the state sent with it carries the effect
-  const onMyTurn = async () => { await new Promise((res) => { const t = setTimeout(res, 8000); myTurnCb = (m) => { clearTimeout(t); myTurnCb = null; res(m); }; }); };
   const cur = () => st && st.players.find(p => p.pid === (st.currentPid || id));
 
-  // --- Force beam: a visible position on the map
-  // --- Thunder: the shot fired this turn carries the electric type
-
-  try { ws.close(); } catch {}
+  try {
+    // --- Moon: a heal event is emitted for the actor; hp never exceeds max
+    {
+      const before = cur();
+      const w = await forceTurn('moon');
+      await sleep(100);
+      const got = healEvts.find(e => e.pid === (st.currentPid || id));
+      const after = cur();
+      if (w && w.id === 'moon' && got && after.hp <= after.hpMax)
+        ok(`the Moon turn emits a heal event for the actor (amount ${got.amount}; hp ${after.hp}/${after.hpMax})`);
+      else bad(`the Moon turn did not emit a heal for the actor: weather=${w && w.id} heal=${JSON.stringify(got)} hp=${after && after.hp}`);
+      healEvts.length = 0;
+    }
+    // --- Item Lock: the server REFUSES the item on the actor's own turn
+    {
+      const w = await forceTurn('itemLock');
+      errs.length = 0;
+      send({ t: 'item', item: 'lobber' });
+      await sleep(600);
+      const refused = errs.find(m => /Item Lock/i.test(m));
+      if (w && w.id === 'itemLock' && refused)
+        ok(`the server REFUSES an item during Item Lock ("${refused}")`);
+      else bad(`the item action was not refused under Item Lock: ${JSON.stringify(errs)}`);
+    }
+    // --- Wind Change: the angle shifts by 45° on the actor's state
+    {
+      const before = st.wind.angle;
+      const w = await forceTurn('windChange');
+      await sleep(100);
+      const after = st.wind.angle;
+      if (w && w.id === 'windChange' && after === (before + 45) % 360)
+        ok(`the wind ANGLE changed by 45° (${before}° → ${after}°)`);
+      else bad(`Wind Change: ${before}° → ${after}° (expected +45)`);
+    }
+    // --- Hurricane: force is set to 25 on the actor's state
+    {
+      const w = await forceTurn('hurricane');
+      await sleep(100);
+      const f = st.wind.force;
+      if (w && w.id === 'hurricane' && f === 25)
+        ok(`Hurricane set the wind force to 25`);
+      else bad(`Hurricane set the force to ${f}`);
+    }
+    // --- Thunder / Force: broadcast with their published fields
+    {
+      const w = await forceTurn('thunder');
+      if (w && w.id === 'thunder' && w.type === 'electric') ok(`the Thunder turn broadcasts type=electric`);
+      else bad(`the Thunder broadcast is ${JSON.stringify(w)}`);
+    }
+    {
+      const w = await forceTurn('force');
+      if (w && w.id === 'force' && w.mult > 1 && Number.isFinite(w.x) && w.w > 0)
+        ok(`the Force turn broadcasts a beam column (×${w.mult}, x=${w.x}, w=${w.w}px)`);
+      else bad(`the Force broadcast is ${JSON.stringify(w)}`);
+    }
+  } finally { try { ws.close(); } catch {} }
 }
 
 console.log(fails ? `\n❌ WEATHER: ${checks - fails}/${checks} checks passed` : `\n✅ WEATHER: ${checks}/${checks} checks passed`);

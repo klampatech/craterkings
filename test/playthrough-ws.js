@@ -9,7 +9,10 @@ import { CHARACTERS, ITEMS, TURN_TIME, PREP_TIME } from '../shared/data.js';
 
 const URL = process.env.CK_URL || 'ws://localhost:3702';
 const CHAR_IDS = process.env.PT_CHAR ? [process.env.PT_CHAR] : Object.keys(CHARACTERS);
-const EXPECTED = /not your turn|super shot not ready|no ammo|no stamina|unknown item|loadout is full|max 1 ultimate|pick exactly/i;
+// Item Lock refusal is a DESIGNED response (weather.mjs asserts it): the
+// harness fires its loadout blind, without tracking the weather roll, so the
+// refusal under an active Item Lock turn is expected, not a bug.
+const EXPECTED = /not your turn|super shot not ready|no ammo|no stamina|unknown item|loadout is full|max 1 ultimate|pick exactly|item lock/i;
 
 // The wedge guard below must never be SHORTER than the server's own turn timer:
 // the server auto-fires a weak shot when a turn's timer expires, so any

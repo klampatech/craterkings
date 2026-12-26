@@ -5,82 +5,65 @@
 
 ---
 
+## Work done — bead 84: the weather effect is read on the actor's own turn; the gate is green
 
-## Work done — bead 31: the server no longer drops actions silently
+**`test/weather.mjs` → 33/33 on 3/3 consecutive runs**, identical output. No
+assertion weakened.
 
-`server/server.js` `handleAction()` now **reports** a dropped action instead of
-`break`ing into silence:
+The old wire reads raced because the room was a SCORE match: with one player
+and no bots, the first `endRound()` → `checkWin()` sees no blue team and
+finishes the match (`gameover`), so every turn after the first `pass` was
+stale. The harness now runs a **solo BEACON room** (`createRoom` with
+`room: {mode:'beacon', …}` — the server reads `m.room`, the old top-level
+fields were silently ignored): every `beginTurn()` is the client's own turn,
+`rollWeather()` runs before `broadcastState()`, and the beacon `checkWin()`
+branch can never finish without a beacon score. Each event is forced with the
+`forceWeather` test hook (`CK_WEATHER_TEST=1`), the turn is advanced with
+`pass`, and the read is taken on the actor's own `yourTurn` — the state sent
+with it already carries the effect.
 
-```js
-if (!room?.match) return send(ws, { t: 'stale', msg: 'No live match — action not applied', action: m.t });
-if (room.match.over) return send(ws, { t: 'stale', msg: 'Match over — action not applied', action: m.t });
-```
+- **Moon**: a `heal` event is emitted for the actor; hp never exceeds max.
+  The 8 %-of-max magnitude and the max cap are asserted on the **pure**
+  `applyWeather()` (500 → 564, heal 64; 780 → 800 cap).
+- **Item Lock**: the server refuses the item on the actor's own turn
+  ("Item Lock: items are disabled this turn").
+- **Wind Change**: the angle shifts +45° on the actor's state (90° → 135°).
+- **Hurricane**: force 25 on the actor's state.
+- **Thunder / Force**: broadcast with `type=electric` / beam column
+  (`×1.5, x, w`); the amplification and the electric boom are asserted in
+  the pure in-process section B.
 
-`Match.over` is the flag `finish()` already sets — no new state, no second
-source of truth. `test/playtest-matrix.mjs` records `gameover` and asserts the
-server **reports** it; the ammo assertion is not weakened.
+Two related fixes, both keeping the game consistent:
 
-- `node test/playtest-matrix.mjs` → **120/120 on 3/3 runs**.
-- Gates: fuzz ✅ 5184 · gameplay ✅ 64 · interactions ✅ 105 · razor ✅ ·
-  tells-dedupe ✅ 34 · weapon-contract ✅ 251 · perfect-shot ✅ 24/24 ·
-  abilities ✅ 19/19 · smoke ✅ · playthrough-ws ✅ CLEAN.
-- ⚠️ `test/playtest.js` → `PASSED / 2 FAILED / 1 FAILED` over 3 runs — the
-  documented flake, not caused by this change (the `stale` message only fires
-  for actions with no live match, which `playtest.js` does not exercise).
+- **`server/ai.js`**: the practice bot no longer fires an item on an Item
+  Lock turn (`!match.weather?.lockItems` in the item branch) — a human
+  client's bar is greyed on that turn; the bot must respect the same rule.
+- **`test/playthrough-ws.js`**: the Item Lock refusal is a DESIGNED server
+  response (asserted by `weather.mjs`), so it joins the `EXPECTED` list of
+  legitimate refusals alongside "not your turn" / "no ammo". The harness
+  fires its loadout blind (no weather tracking); the refusal under an active
+  Item Lock turn is not a bug. No assertion removed.
 
-**PR #70 merged**: sha `c8f5e62d1c433c3e7d79bd9d5b28fcdf6cfca021`,
-merged_at 2026-12-25T06:23:51Z (read back from `gh pr view 70`).
+**Gate — every suite green (run 2026-12-25 on `:3811`, `CK_WEATHER_TEST=1`):**
+weather 33/33 ×3 · fuzz 5184 ✅ · gameplay 64 ✅ · interactions 105 ✅ ·
+razor-blast ✅ · tells-dedupe 34 ✅ · abilities 19/19 ✅ · weapon-contract
+251/251 ✅ · perfect-shot 24/24 ✅ · smoke ✅ · playthrough-ws CLEAN ×3 ✅ ·
+playtest-matrix 122/122 ✅ · playtest ✅ (the flaky `replay ends cleanly`
+check passed 3 consecutive runs; it is the documented main-side flake).
+
+The branch also carries the merge of `origin/main` (HANDOFF + BACKLOG
+conflicts resolved) so PR #65 merges cleanly.
 
 ## Next task
 
-- **Bead 32** (`~/.hermes/state/craterkings/queue/32-stale-feedback-client.md`)
-  — show the `stale` feedback in the client (same notice channel), and prove it.
-- **Still open and unmerged**: PR #63 (bead 14, turn economy, suite 9/17),
-  PR #65 (bead 16, weather, suite 14/18). **Do not describe either as done.**
+- **PR #65** (`feat: 16 — GunBound weather`) is the weather PR; its head is
+  being fast-forwarded to `feat/ck-84-weather-own-turn` and merged on the
+  green gate above. **Merge sha**: recorded in
+  `~/.hermes/state/craterkings/queue/84-weather-own-turn-read.scorecard.md`
+  after the merge lands — read it back from the PR before claiming it.
+- **Bead 85** (`~/.hermes/state/craterkings/queue/85-weather-human-turns-only.md`)
+  is next in the queue. Its brief is STALE: it assumes an alternating
+  human/bot turn cycle; bead 84's solo-beacon harness already drives only
+  the human's turns and is green. Close 85 against that evidence, then
+  write bead 86.
 - **CK-035 filed**; **CK-033 open**.
-
-## Work done — bead 14 (MID-FLIGHT): the GunBound turn economy
-
-**NOT merged.** The five rules are implemented; `test/turn-economy.mjs` is 9/17 —
-five of the nine reds are harness races in the new suite, not game defects. The
-merge guard forbids merging a red suite, so PR is left open. Scorecard:
-`docs/queue/14-gunbound-turn-economy.scorecard.md`.
-
-- **`shared/data.js`**: `TURN_TIME` 30 → **20** (§4.2); `BASE_DELAY_TABLE`
-  (§5.3 per-mobile base) and `SHOT_COST_TABLE` (`{s1:250, s2, ss:800}`) applied to
-  `CHARACTERS[*]`; `ITEMS[*].carry` = `clamp(round(delay/4), 10, 60)` — the carry
-  tax for what you *hold*, charged every turn.
-- **`shared/sim.js`**: shot cost = `ch.shotCost[shot]`, SS = `ch.shotCost.ss`,
-  move = `ch.baseDelay` only (**no per-step term**, §4.5).
-- **`server/server.js`**: `carryTax()` charged on the shot, item and pass paths;
-  `beginTurn()` sets `ssReady` from the lock and counts `ssLock` down once per own
-  turn (5 → 0 = ready on the fifth); the SS-ready gate now tests
-  `action.kind === 'ss' || (action.kind === 'shot' && action.shot === 'ss')` —
-  it was **dead** on `{t:'ss'}`, so every Super Shot was accepted, ready or not;
-  `startTimer()`'s human timeout is now a **pass costing 200**, not a free weak
-  shot; the move handler no longer adds `30 * steps`.
-- **`client/js/game.js`**: fallback timer 30 → 20.
-- **`test/turn-economy.mjs`** (new, 17 checks) covers all six items.
-- **Snapshots updated, not weakened**: `gameplay-tests.js` (64 ✓) and
-  `weapon-contract.mjs` (251 ✓) now assert the §5.3 table instead of the old
-  `baseDelay` 680–720 / `600+base`.
-
-### Suites (`PORT=3811`, never `:3702`)
-
-fuzz ✅ 5184 · gameplay ✅ 64 · interactions ✅ 105 · razor ✅ · tells-dedupe ✅ ·
-weapon-contract ✅ 251 · perfect-shot ✅ 24/24 · smoke ✅ ·
-playthrough-ws ✅ CLEAN (213 actions, 0 err, 0 stall) ·
-**turn-economy ❌ 9/17** · facing ⚠️ 2/3 (CK-033 coin flip) ·
-playtest ⚠️ flake (`3/2/0` failures over 3 runs).
-
-## Next task
-
-- **Finish bead 14** (`~/.hermes/state/craterkings/queue/14-gunbound-turn-economy.md`):
-  fix the `turn-economy.mjs` harness so every assertion reads the `state`
-  broadcast that follows the action (not a fixed sleep) and uses the same
-  snapshot the server used; make the SS-lock sequence collect the shooter's own
-  turns deterministically. Target 17/17, re-run the gate, then merge. Do not
-  weaken the checks.
-- **CK-033 open** (`facing.mjs` / `e2e.js` terrain luck) from bead 13z.
-- Bead 13z merged `43dc91e` (PR #62): CK-031 polarity ledge test, CK-032 walker
-  gravity, aim solvers on the new physics.
