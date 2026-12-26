@@ -343,6 +343,18 @@ function checkDeaths(ctx) {
 }
 
 // integrate free-flying players (knockback flight, walking falls)
+// Bead 00a: after any terrain change, a standing player whose ground no
+// longer exists must start falling. Called by the server before each tick /
+// action settle so the fall is resolved on the next integration step.
+export function applySupport(ctx) {
+  const { t, players } = ctx;
+  for (const p of players) {
+    if (!p.alive || p.airborne) continue;
+    if (!solidAt(t, p.x, p.y + 2)) { p.airborne = true; p.grounded = false; p.vx = 0; }
+  }
+}
+
+// integrate free-flying players (knockback flight, walking falls)
 function integratePlayers(ctx, dt, steps) {
   const { t, players, events } = ctx;
   for (const p of players) {

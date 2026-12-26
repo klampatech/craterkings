@@ -1337,3 +1337,31 @@ deliberately not implemented** (§9.5 — the rules were never traced).
 `shared/sim.js` exports the pure `applyWeather()`; the rules are unit-tested
 there (deterministic) and the wire reads run on the actor's own turn
 (`forceWeather` test hook, `CK_WEATHER_TEST=1`).
+
+## Bead 00a — gameplay flow: ring-out ends the match; destroyed floor drops you (PR **MERGED**, sha see scorecard)
+
+Kyle, 2026-12-26: *"I had a game where i destroyed the floor below an enemy,
+it fell, counted as a ring out, and the game got stuck with me as the only
+player."* The sim was well covered; the server's turn/win/respawn machine was
+not — `test/e2e.js` built terrain once and never applied crater ops, so its
+"match must finish" assertion never ran against a real match.
+
+Defects fixed:
+- **(a)** a standing player did not fall when the floor under them was
+  destroyed (`integratePlayers` skipped non-airborne players; only the walk
+  code set airborne). New exported `applySupport(ctx)` (called by the server
+  before each tick / action settle) marks a grounded player with no solid
+  below the feet airborne so they fall.
+- **(b)** a blown-out pit that reaches the bottom of the map now rings out
+  (`checkDeaths` `p.y > t.H + 60`) once the player is falling from (a).
+- **(c)** the "still in the game" predicate is now ONE function, `Match.inGame(p)`
+  (`!p.left && (alive || lives>0 || respawnIn>0)`), used by `checkWin` and the
+  respawn bookkeeping; a leaver is marked `left` and eliminated.
+- **(d)** `roundTick` now runs `checkDeaths` so a burn/poison death is
+  `alive:false` in the same tick; respawn is scheduled for any death via
+  `scheduleRespawns()`.
+- **(e)** `ringouts` is incremented on a ring-out (`creditRingouts`) and shown
+  on the game-over screen.
+
+`test/flow.mjs` drives the exported `Match` in-process (`CK_FLOW_TEST=1`
+guards the listen) and asserts all of the above; `server.js` exports `Match`.
