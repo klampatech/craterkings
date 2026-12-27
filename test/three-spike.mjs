@@ -176,6 +176,33 @@ async function runMode(mode) {
     });
     ok2(`mouse at fixed offset -> aimDeg=${aim.aimDeg}, mouseWorld=(${aim.mouseWorld.x.toFixed(1)},${aim.mouseWorld.y.toFixed(1)})`);
 
+    if (three) {
+      // bead 128 (§3.0): mount anchors track the LIVE player state and
+      // facing. Driven by real key actions (q = face, d = move) — server
+      // `state` packets overwrite client-side mutations, so pinning is not
+      // a valid probe.
+      const read = () => page.evaluate(() => {
+        const g = window.__ckGame;
+        const me = g.players.find((p) => p.pid === g.hooks.myId);
+        const m = window.__ckMounts.find((q) => q.pid === g.hooks.myId);
+        return { live: { x: me.x, y: me.y, dir: me.aimDir ?? me.facing ?? 1 }, m };
+      });
+      await sleep(300);
+      const a1 = await read();
+      if (a1.m && a1.m.seat.dy === -34 && a1.m.facing === a1.live.dir && a1.m.x === a1.live.x && a1.m.y === a1.live.y) ok2(`mount anchor tracks live player (x=${a1.m.x}, y=${a1.m.y}, facing=${a1.m.facing}, seat dy=${a1.m.seat.dy})`);
+      else bad2(`anchor: ${JSON.stringify(a1)}`);
+      await page.keyboard.press('q'); // face left — free action
+      await sleep(400);
+      const a2 = await read();
+      if (a2.m && a2.m.facing === -1) ok2('anchor facing flips with the face action (facing=-1)');
+      else bad2(`facing: ${JSON.stringify(a2.m)}`);
+      await page.keyboard.press('d'); // move right
+      await sleep(900); // let two mirror frames land so the anchor catches up
+      const a3 = await read();
+      if (a3.m && a3.m.x === a3.live.x) ok2('anchor x follows the player (tracks live x)');
+      else bad2(`anchor x: ${JSON.stringify(a3.m && a3.m.x)} vs live ${a3.live.x}`);
+    }
+
     // fire with pinned power — one synchronous evaluate: charge, set power,
     // release. No frame may run in between (update() ramps power while
     // charging, which is what made the first run drift to 62).

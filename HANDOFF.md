@@ -5,7 +5,7 @@
 
 ---
 
-## Work done — beads 95–127 + 00a–036 merged + 00a/00b follow-through #163/#165 + 00b-icons #166 `a87024f` + 00c-character-models #168 `9e044c7` + 00c-improvement-cycle (gate green, no code) + 00g-oomph #170 `3df992a` + 00h-bot-difficulty #172 `f5c525d` + **00i three-renderer spike SHIP behind flag** + **126 three-renderer build (flag-gated)** + **127 results-overlay-vs-menu handoff asserted + fixed** (this session); bead 102's cosmetic carry is CLOSED by 127
+## Work done — beads 95–128 + 00a–036 merged + 00a/00b follow-through #163/#165 + 00b-icons #166 `a87024f` + 00c-character-models #168 `9e044c7` + 00c-improvement-cycle (gate green, no code) + 00g-oomph #170 `3df992a` + 00h-bot-difficulty #172 `f5c525d` + **00i three-renderer spike SHIP behind flag** + **126 three-renderer build (flag-gated)** + **127 results-overlay-vs-menu handoff asserted + fixed** + **128 mount anchors tracked + asserted** (this session)
 
 Merged (shas read back): #95 `230c3c1` … #127→#132 (docs re-asserts),
 **00a→#133 `d8541ef`** (gameplay flow: fall-on-destroyed-floor via exported
@@ -70,14 +70,15 @@ intermittent main-side flake — not chased.
   capture 350 ms; real-GPU fps UNMEASURED (no CDP endpoint on Kyle's box,
   Firefox not installed here — reasons recorded); three-spike 20/20; full
   gate green.
-- **Bead 127 — results-overlay-vs-menu: DONE.** `abortMatch` no longer
-  re-broadcasts a `gameover` for an already-finished match (the duplicate
-  packet re-showed results on top of the menu); `results-buttons-ui.mjs`
-  asserts the handoff (results hidden, `#menu` up, one overlay) 4/4;
-  full gate green on `:3811`. PR #180 open (agent identity); merge is the
-  next action; sha recorded in the queue scorecard post-merge (00i→#178
-  `fd85a77`, 126→#179 `3ca8c18` already read back).
-- **Bead 128** — improvement cycle (brief written at session end; pick it
+- **Bead 128 — mount anchors (§3.0): DONE.** `__ckMounts` anchor tracks
+  the live player (x/y/facing), facing flips with the real `face` action,
+  x follows after a real `move`; probe drives real key actions (server
+  `state` packets overwrite client mutations, so pinned probes are not
+  valid). `three-spike` 23/23; full gate green on `:3811`. PR #181 open
+  (agent identity); merge is the next action; sha recorded in the queue
+  scorecard post-merge (00i→#178 `fd85a77`, 126→#179 `3ca8c18`,
+  127→#180 `545740a` read back).
+- **Bead 129** — improvement cycle (brief written at session end; pick it
   up cold).
 - **Bead 00h bot difficulty merged: #172 `f5c525dab844169d7efa1af925bf3d5e1b452b95`**
   — selector on menu + create-room (Rookie/Veteran/Ace, default Veteran),
