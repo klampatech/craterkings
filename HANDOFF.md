@@ -5,7 +5,7 @@
 
 ---
 
-## Work done — beads 95–127 + 00a–035 merged + 00a/00b follow-through #163/#165 + 00b-icons #166 `a87024f` + 00c-character-models #168 `9e044c7`; bead 102 LEFT OPEN (cosmetic)
+## Work done — beads 95–127 + 00a–035 merged + 00a/00b follow-through #163/#165 + 00b-icons #166 `a87024f` + 00c-character-models #168 `9e044c7` + 00c-improvement-cycle (gate green, no code) + 00g-oomph #170 `3df992a`; bead 102 LEFT OPEN (cosmetic)
 
 Merged (shas read back): #95 `230c3c1` … #127→#132 (docs re-asserts),
 **00a→#133 `d8541ef`** (gameplay flow: fall-on-destroyed-floor via exported
@@ -63,6 +63,14 @@ intermittent main-side flake — not chased.
 
 ## Next task
 
+- **Bead 00g oomph merged: #170 `3df992a7d668e2197adfa01f505ab1a200449f4e`**
+  — per-character WEAPONS (s2 = 0.38*(hp+index) tie-break, s1 = 0.42*s2,
+  ss = 1.7*s2), dmgMult = 0.25+0.75*p^2 on s1/s2/ss + items, band stacks,
+  boom carries amount, shake/burst scale with damage; `test/oomph.mjs`
+  asserts the curve; bot ladder monotonic (6.4/25.9/67.4% hit).
+- **Bead 00c-improvement-cycle closed without code**: loadout-ui 3/3,
+  matrix 122/122 (re-run), flow 5/5 x2 (run-1 fall flake), playtest =
+  documented flake — gate green, no PR needed (no code change).
 - **Bead 00c character models merged: #168 `9e044c7523bc3a3fc0983c27c0892e96e3f2606d`**
   — twelve canvas models smoothed (uniform outline weight, `soft()` rounded
   joints), description details at 92 px (witch hat, shoulder bulk, frost
@@ -75,9 +83,8 @@ intermittent main-side flake — not chased.
   keys removed, silhouette test compares the shipped PNG alpha masks
   (fails on the old icons, passes on the new), `test/icon-review.mjs`
   reviews title/card/loadout in-browser at real sizes (PASS, 0 page errors).
-- **Bead 00c — character model refine**
-  (`~/.hermes/state/craterkings/queue/00c-character-model-refine.md`):
-  smooth the twelve canvas-drawn character models and add the details their
-  descriptions promise. Load the bead, do it, PR + merge, record sha.
+- **Bead 00h — bot difficulty select**
+  (`~/.hermes/state/craterkings/queue/00h-bot-difficulty-select.md`):
+  load the bead, do it, PR + merge, record sha.
 - **CK-033 stays filed** (terrain-luck coin flip; fixes rejected as scope
   creep/weakening).
