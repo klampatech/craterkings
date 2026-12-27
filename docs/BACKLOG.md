@@ -1365,3 +1365,33 @@ Defects fixed:
 
 `test/flow.mjs` drives the exported `Match` in-process (`CK_FLOW_TEST=1`
 guards the listen) and asserts all of the above; `server.js` exports `Match`.
+
+## Bead 00b — shot/weapon icons: every icon is its own glyph (PR **MERGED**, sha see scorecard)
+
+Kyle, 2026-12-26: *"regenerate all the icons / logos for the shots / weapons
+so they have unique appearance and the appearance matches it's 'effect'."*
+
+The 34 `client/assets/gen/items/*_001.png` icons were image-model output;
+the in-game look is the `client/js/itemfx.js` `SHAPE` glyph. The two had
+drifted — icons collided in silhouette (`cataclysm`/`hailburst` both three
+dots; `chillCloud`/`toxinRun` both overlapping circles; `lobber`/
+`peelOutBomb`/`glideCloth` all arcs) and four read as nothing
+(`barrageRun`, `tunnelDrill`, `woolWalker`, `skyWool`).
+
+Fix: the icons **are** the glyphs. `itemfx.js` `SHAPE` was extended where a
+glyph could not carry its effect (`cata` → ground shockwave ring, `cluster`
+→ falling pellet run, `cloud` → frost crystals, `toxin` → dripping gas,
+`drill` → drill bit, `walker` → woolly quadruped, `skywalker`/`glide` →
+scalloped canopy/wing, `peel` → peeled crescent + bomb core, `barrage` →
+staggered shell run), and all 34 icons are re-rendered from `drawItemIcon`
+(transparent background, 64×64 + 128×128 `*_card.png`). Duplicate object keys
+in `SHAPE` (`cata`, `cloud`, `toxin`, `glide`, `peel`, `barrage`) removed —
+`node --check` + `uniq -d` clean.
+
+`test/weapon-visuals.mjs` now compares **alpha silhouettes** (IoU ≤ 0.82),
+not colours: 34/34 pairwise distinct, and it fails on the old icons.
+
+Reviewed in-game at real sizes (`test/icon-review.mjs`, puppeteer, 1600×900):
+title logo + key art, fighter card, fighter detail, loadout browser
+(11 icons at 44 px, distinct at a glance). Logo/key art audited against the
+ink/palette contract — readable at title size. Manifest still lists 34/34.
