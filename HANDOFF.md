@@ -87,13 +87,13 @@ intermittent main-side flake — not chased.
   keys removed, silhouette test compares the shipped PNG alpha masks
   (fails on the old icons, passes on the new), `test/icon-review.mjs`
   reviews title/card/loadout in-browser at real sizes (PASS, 0 page errors).
-- **Bead 00i — three-renderer spike: BLOCKED, NOT SHIPPED (no code PR; nothing
-  functional changed).** The practice flow does not reach `#game` in this
-  environment (the loadout→match handoff selector/flow needs fixing first),
-  so no 001–004 evidence could be measured and no claim is made. Vendored
-  three + flag wiring + spike test were reverted; tree is clean. Next session:
-  fix the practice→game flow selector, then run the spike (GL flags, frame
-  counter, non-blank capture, parity PNGs, input parity, one explosion) and
-  write the four spike READMEs + verdict.
+- **Bead 00i — three-renderer spike: BLOCKED / verdict REVISE, NOT SHIPPED
+  (no code PR; nothing functional changed).** The practice flow never reaches
+  an in-match frame in this environment (host must press `#btnReady`; even
+  then the harness does not settle), so the 001 harness-webgl gate cannot be
+  measured and NO acceptance claim is made. Vendored three + flag wiring +
+  spike test reverted; tree clean. Next session: fix the practice→game flow
+  (btnReady handoff), then run the spike and write the four READMEs +
+  verdict before any PR.
 - **CK-033 stays filed** (terrain-luck coin flip; fixes rejected as scope
   creep/weakening).
