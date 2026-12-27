@@ -5,7 +5,7 @@
 
 ---
 
-## Work done — beads 95–127 + 00a–035 merged; bead 102 LEFT OPEN (cosmetic)
+## Work done — beads 95–127 + 00a–035 merged + 00a follow-through #163; bead 102 LEFT OPEN (cosmetic)
 
 Merged (shas read back): #95 `230c3c1` … #127→#132 (docs re-asserts),
 **00a→#133 `d8541ef`** (gameplay flow: fall-on-destroyed-floor via exported
@@ -34,7 +34,15 @@ re-assert 3/3 ×3), **024→#152 `9cd1d4f`** (docs; select lock-in re-assert
 lock-in re-assert 3/3 ×3), **032→#158 `5062a19`** (docs; select lock-in
 re-assert 3/3 ×3), **033→#159 `efea323`** (docs; select lock-in re-assert
 3/3 ×3), **034→#160 `0c9c3c3`** (docs; select lock-in re-assert 3/3 ×3),
-**035→#161** (docs; select lock-in re-assert 3/3 ×3). `server.js` listen
+**035→#161** (docs; select lock-in re-assert 3/3 ×3), **00a follow-through→#163
+`95bea02`** (test: `test/e2e.js` reads `CK_URL` like every other suite; full
+gate re-run green on a private `:3821` — e2e 3/3 with real `gameover` +
+`ringouts:1`, playtest run-2 ALL PASS (run-1 was the documented intermittent
+flake), playthrough-ws CLEAN 12/12 chars 224 actions 0 errors 0 stalls, fuzz
+5184 / gameplay 64 / interactions 105 / razor / tells-dedupe 34 / abilities
+19/19 / weapon-contract 251/251 / perfect-shot 24/24 / smoke / flow 5/5 all
+✅; `facing.mjs` red is pre-existing on `main` — CK-030, proven via stash,
+not chased). `server.js` listen
 guarded by `CK_FLOW_TEST`.
 
 **Bead 102 (results "Back to rooms" vs menu overlay)** LEFT OPEN: murky
