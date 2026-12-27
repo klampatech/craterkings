@@ -8,7 +8,9 @@ the lane's own eyes.
 
 - `spikes/004-fx-pays/gpu-explosion.png` — three.js path: white-hot core,
   orange debris sparks thrown on arcs, soft grey smoke puffs rising,
-  UnrealBloomPass halo (strength 1.15, radius 0.6, threshold 0.32).
+  UnrealBloomPass halo (strength 1.15, radius 0.6, threshold 0.85 so only
+  the additive core blooms — the pastel sky stays crisp), captured 350 ms
+  into the flash (core fading, sparks + smoke alive).
 - `spikes/004-fx-pays/canvas2d-burst-*.png` — canvas 2D path: the real
   impact FX (ellipse + dot ring) across the shot's impact, 8-frame burst.
   (The burst lands on the desert world's flight/impact frames; the impact

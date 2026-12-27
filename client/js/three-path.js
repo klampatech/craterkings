@@ -86,8 +86,8 @@ export function initThreePath(game) {
 
   // One explosion: hot core + glowing debris + rising smoke, all additive/glow
   // so the bloom pass has something bright to pick up. (x, y in device px.)
-  window.__ckFXDemo = function (x, y) {
-    addPart(x, y, { color: 0xfff6d0, vx: 0, vy: 0, g: 0, s0: 90, s1: 220, a0: 1, life: 0.35, additive: true }); // core flash
+  function boom(x, y) {
+    addPart(x, y, { color: 0xfff6d0, vx: 0, vy: 0, g: 0, s0: 70, s1: 140, a0: 1, life: 0.3, additive: true }); // core flash
     const N = 26; // constant bound — CK-015: no derived loop bounds
     for (let i = 0; i < N; i++) {
       const a = (i / N) * Math.PI * 2 + (i % 3) * 0.2;
@@ -104,16 +104,68 @@ export function initThreePath(game) {
         g: -60, s0: 40, s1: 150, a0: 0.5, life: 1.4 + i * 0.08, additive: false,
       });
     }
+  }
+  window.__ckFXDemo = (x, y) => boom(x, y);
+
+  // Production FX pass: every REAL impact event spawns the GPU explosion at
+  // its screen point (the 2D impact stamp stays exactly as it was on the
+  // default path; this layer only rides on top under the flag).
+  const origRE = game.renderEvent.bind(game);
+  game.renderEvent = function (ev, done, prog) {
+    const r = origRE(ev, done, prog);
+    if (ev && ev.t === 'impact') boom(game.sx(ev.x), game.sy(ev.y));
+    return r;
   };
+
+  // Mount points (§3.0): every character model is a mount; the anchor is
+  // exposed per player and the placeholder rider silhouette proves it.
+  const TAU = Math.PI * 2;
+  function riderTex() {
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 64;
+    const c = cv.getContext('2d');
+    c.fillStyle = '#14182B';
+    c.beginPath(); c.arc(32, 18, 11, 0, TAU); c.fill(); // head
+    c.beginPath(); // torso
+    c.moveTo(20, 30); c.lineTo(44, 30); c.lineTo(40, 58); c.lineTo(24, 58); c.closePath(); c.fill();
+    const t = new THREE.CanvasTexture(cv);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
+  const RIDER = riderTex();
+  const riderMap = new Map();
+  let riderOn = true;
+  window.__ckMounts = [];
+  window.__ckRider = (on) => { riderOn = on; if (!on) for (const spr of riderMap.values()) spr.visible = false; };
+  function syncMounts() {
+    const mounts = [];
+    for (const p of game.players) {
+      if (p.alive === false) continue;
+      const facing = p.aimDir ?? p.facing ?? 1;
+      mounts.push({ pid: p.pid, x: p.x, y: p.y, facing, seat: { dx: facing * 2, dy: -34 } });
+      let spr = riderMap.get(p.pid);
+      if (!spr) { spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: RIDER, transparent: true, depthWrite: false, opacity: 0.9 })); scene.add(spr); riderMap.set(p.pid, spr); }
+      const w = world(p.x + facing * 2, p.y - 34);
+      spr.visible = riderOn;
+      spr.position.set(w.x, w.y, 2);
+      spr.scale.set(facing * 40, 40, 1);
+    }
+    for (const [pid, spr] of riderMap) if (!mounts.some((m) => m.pid === pid)) spr.visible = false;
+    window.__ckMounts = mounts;
+  }
 
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(W, H), 1.15, 0.6, 0.32);
+  // Threshold 0.85: only the additive core (lum 1.0) blooms — the pastel
+  // sky (~0.75 lum) and mid-tone ground stay crisp; the explosion reads as a
+  // hot core + additive sparks instead of washing the frame white.
+  const bloom = new UnrealBloomPass(new THREE.Vector2(W, H), 1.15, 0.6, 0.85);
   composer.addPass(bloom);
 
   const origDraw = game.draw.bind(game);
   game.draw = function (time, dt) {
     origDraw(time, dt); // canvas 2D — untouched
+    syncMounts();
     // advance GPU particles
     for (const p of parts) {
       p.t += dt;
