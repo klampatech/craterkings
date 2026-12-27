@@ -18,6 +18,10 @@ const TAU = Math.PI * 2;
 // front — while the renderer assumes all of them face right). The procedural renderer
 // below draws every character from its `shape` + palette, and it honours facing, so it
 // is a correct stand-in. Flip this back to true when the replacement art lands.
+// BEAD 00c honesty note: the sprite set is INCOMPLETE — client/assets/gen/sprites/
+// holds 11 of 12 characters (mirelle has none), so this flag must stay false until a
+// full 12/12 set exists; the procedural renderer below is the only character art in
+// use, for every character.
 const USE_GENERATED_SPRITES = false;
 
 // The one keymap the in-match handler, the "?" overlay and the Settings panel all

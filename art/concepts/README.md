@@ -99,3 +99,15 @@ outline, one darker shade tone, a round ink-outlined head and two visible eyes.
   procedural shapes.
 - The **backgrounds vary** between renders (mint, teal, sand) because the generator was
   left to render its own field.
+
+## Bead 00c — v2 concept pass (2026-12-27)
+
+Two candidates per character regenerated with the image model (style block
+verbatim, prompts <= 1500 chars asserted), reviewed in ONE vision pass on
+`contact-sheet.png`; the selected candidate replaces `<id>.jpg`, the loser is
+kept at `alternates/<id>_v2.jpg`. Selected: colonel 1, mirelle 1, skitter 1,
+trix 1, timber 1, kestrel 1, marlo 2, voltaire 1, juno 2, ori 1, mo 2,
+arachne 2. The selected designs were translated into `client/js/models.js`
+(rounded joints via `soft()`, one uniform outline weight, and the
+description-promised details: mirelle witch hat, timber shoulder bulk, mo
+frost spikes, voltaire coil toroids, ori gunship sled + wing stubs).

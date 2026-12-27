@@ -35,7 +35,7 @@ export const TAU = Math.PI * 2;
 // the data, not the code).
 function frontPart(c, z, name, pal) {
   const O = pal.o;
-  const ink = (fn) => { c.fillStyle = fn.fill; c.fill(); c.strokeStyle = O; c.lineWidth = 2 * z; c.stroke(); };
+  const ink = (fn) => { c.fillStyle = fn.fill; c.fill(); c.strokeStyle = O; c.lineWidth = 2.5 * z; c.stroke(); };
   switch (name) {
     case 'rim': // deck rim bar across the front of the seat
       c.beginPath(); c.moveTo(4 * z, -2 * z); c.lineTo(14 * z, -3 * z); c.lineTo(14 * z, 1 * z); c.lineTo(4 * z, 1 * z); c.closePath();
@@ -85,7 +85,7 @@ function riderPlaceholder(c, z, O, face) {
   c.scale(face, 1);
   c.fillStyle = '#9AA5AE';
   c.strokeStyle = O;
-  c.lineWidth = 2 * z;
+  c.lineWidth = 2.5 * z;
   // seated torso
   c.beginPath();
   c.moveTo(-5 * z, 0); c.lineTo(-6 * z, -13 * z); c.lineTo(6 * z, -13 * z); c.lineTo(5 * z, 0);
@@ -117,17 +117,40 @@ export function drawCharacterModel(c, ch, o) {
   const O = pal.o;
 
   c.lineJoin = 'round';
+  // Bead 00c — ONE contour weight around the whole silhouette: every outline
+  // stroke in every model uses OUT, so no part reads as a pasted-on shape
+  // with its own heavier/lighter edge.
+  const OUT = 2.5 * z;
   const body = (pts, fill) => {
     c.beginPath();
     pts.forEach(([px, py], i) => i ? c.lineTo(px * z, py * z) : c.moveTo(px * z, py * z));
     c.closePath();
     c.fillStyle = fill; c.fill();
-    c.strokeStyle = O; c.lineWidth = 2.5 * z; c.stroke();
+    c.strokeStyle = O; c.lineWidth = OUT; c.stroke();
+  };
+  // Rounded-corner polygon: joints flow instead of stopping dead at a corner.
+  const soft = (pts, fill, r = 2.2) => {
+    const n = pts.length;
+    c.beginPath();
+    for (let i = 0; i < n; i++) {
+      const p = pts[i], q = pts[(i + 1) % n], prev = pts[(i + n - 1) % n];
+      const ax = prev[0] - p[0], ay = prev[1] - p[1];
+      const bx = q[0] - p[0], by = q[1] - p[1];
+      const la = Math.hypot(ax, ay), lb = Math.hypot(bx, by);
+      const ra = Math.min(r, la / 2), rb = Math.min(r, lb / 2);
+      const a = [p[0] + ax / la * ra, p[1] + ay / la * ra];
+      const b = [p[0] + bx / lb * rb, p[1] + by / lb * rb];
+      if (i === 0) c.moveTo(a[0] * z, a[1] * z); else c.lineTo(a[0] * z, a[1] * z);
+      c.quadraticCurveTo(p[0] * z, p[1] * z, b[0] * z, b[1] * z);
+    }
+    c.closePath();
+    c.fillStyle = fill; c.fill();
+    c.strokeStyle = O; c.lineWidth = OUT; c.stroke();
   };
   const circ = (x, y, r, fill) => {
     c.beginPath(); c.arc(x * z, y * z, r * z, 0, TAU);
     c.fillStyle = fill; c.fill();
-    c.strokeStyle = O; c.lineWidth = 2.5 * z; c.stroke();
+    c.strokeStyle = O; c.lineWidth = OUT; c.stroke();
   };
   const eye = (x, y, r = 2.2) => {
     circ(x * face, y, r, '#fff');
@@ -187,7 +210,7 @@ export function drawCharacterModel(c, ch, o) {
       // tracks: link chains crawl while moving, drive wheels spin
       for (const s of [-1, 1]) {
         const tx = s * 12;
-        body([[tx - 9, -12], [tx + 9, -12], [tx + 11, 0], [tx - 11, 0]], pal.b);
+        soft([[tx - 9, -12], [tx + 9, -12], [tx + 11, 0], [tx - 11, 0]], pal.b);
         c.fillStyle = O;
         const crawl = (time * 26 * gait) % 6;
         for (let i = -1; i <= 1; i++) {
@@ -202,8 +225,9 @@ export function drawCharacterModel(c, ch, o) {
         c.restore();
         circ(tx, -6, 4.6, pal.d);
       }
-      // hull: wide, riveted, slow
-      body([[-20, -38], [20, -38], [24, -12], [-24, -12]], pal.a);
+      // hull: wide, riveted, slow — rounded corners so the hull flows into
+      // the track pods instead of stopping dead at a corner
+      soft([[-20, -38], [20, -38], [24, -12], [-24, -12]], pal.a);
       c.fillStyle = O;
       for (const rx of [-15, -5, 5, 15]) { c.beginPath(); c.arc(rx * z, -16 * z, 1.4 * z, 0, TAU); c.fill(); }
       c.fillStyle = pal.c; c.fillRect(-24 * z, -14 * z, 48 * z, 3 * z);
@@ -242,8 +266,14 @@ export function drawCharacterModel(c, ch, o) {
       c.fillStyle = pal.b + (gait > 0.5 ? '66' : '33');
       c.beginPath(); c.ellipse(0, -2 * z, (14 + gait * 4) * z, 4 * z, 0, 0, TAU); c.fill();
       // open cradle bowl (seat) — rim drawn in front of rider
-      body([[-11, -16], [11, -16], [8, -4], [-8, -4]], pal.a);
+      soft([[-11, -16], [11, -16], [8, -4], [-8, -4]], pal.a);
       drawSeat();
+      // witch hat perched above the lantern — the description's promise
+      c.fillStyle = pal.d;
+      c.beginPath(); c.ellipse(0, -48 * z, 7.5 * z, 2.4 * z, 0, 0, TAU); c.fill();
+      c.strokeStyle = O; c.lineWidth = OUT; c.stroke();
+      c.beginPath(); c.moveTo(-4.5 * z, -48 * z); c.lineTo(0, -57 * z); c.lineTo(4.5 * z, -48 * z); c.closePath();
+      c.fill(); c.stroke();
       // mast + rotating faceted prism
       c.strokeStyle = pal.b; c.lineWidth = 3 * z;
       c.beginPath(); c.moveTo(0, -16 * z); c.lineTo(0, -30 * z); c.stroke();
@@ -288,7 +318,7 @@ export function drawCharacterModel(c, ch, o) {
         c.stroke();
       }
       // armoured pod body
-      body([[-18, -30], [12, -34], [18, -12], [-16, -10]], pal.a);
+      soft([[-18, -30], [12, -34], [18, -12], [-16, -10]], pal.a);
       c.fillStyle = pal.c;
       c.fillRect(-12 * z, -28 * z, 6 * z, 14 * z);
       c.fillRect(-2 * z, -30 * z, 6 * z, 16 * z);
@@ -323,7 +353,7 @@ export function drawCharacterModel(c, ch, o) {
       body([[-16, -12], [-8, -12], [-8, 0], [-16, 0]], pal.a);
       body([[8, -12], [16, -12], [16, 0], [8, 0]], pal.a);
       // heavy hide body + plates
-      body([[-20, -36], [10, -40], [20, -12], [-18, -10]], pal.a);
+      soft([[-20, -36], [10, -40], [20, -12], [-18, -10]], pal.a);
       c.fillStyle = pal.d;
       c.beginPath(); c.ellipse(0, -16 * z, 14 * z, 7 * z, 0, 0, TAU); c.fill();
       c.strokeStyle = O; c.lineWidth = 1.6 * z; c.stroke();
@@ -358,8 +388,10 @@ export function drawCharacterModel(c, ch, o) {
       body([[-14, -14], [-6, -14], [-6, -lift(1, 3)], [-14, -lift(1, 3)]], pal.b);
       body([[-14, -14], [-6, -14], [-6, 0], [-14, 0]], pal.b);
       body([[6, -14], [14, -14], [14, 0], [6, 0]], pal.b);
-      // flannel torso
-      body([[-18, -42], [18, -42], [22, -12], [-22, -12]], pal.b);
+      // flannel torso — broad shoulders read as bulk at battle size
+      soft([[-18, -42], [18, -42], [22, -12], [-22, -12]], pal.b);
+      circ(-15, -38, 5, pal.b);
+      circ(15, -38, 5, pal.b);
       c.fillStyle = pal.a; c.fillRect(-16 * z, -36 * z, 32 * z, 20 * z);
       c.strokeStyle = shade(pal.a, -40); c.lineWidth = 1 * z;
       for (let i = -12; i <= 12; i += 8) { c.beginPath(); c.moveTo(i * z, -36 * z); c.lineTo(i * z, -16 * z); c.stroke(); }
@@ -401,7 +433,7 @@ export function drawCharacterModel(c, ch, o) {
       c.restore();
       circ(12 * face, -6, 5, pal.o);
       // slim frame
-      body([[-10, -36], [10, -36], [12, -10], [-12, -10]], pal.a);
+      soft([[-10, -36], [10, -36], [12, -10], [-12, -10]], pal.a);
       // scarf streams harder while moving
       c.strokeStyle = pal.d; c.lineWidth = 4 * z;
       c.beginPath(); c.moveTo(-6 * face * z, -34 * z);
@@ -487,10 +519,10 @@ export function drawCharacterModel(c, ch, o) {
       // insulating platform seat
       body([[-9, -30], [9, -30], [11, -26], [-11, -26]], pal.b);
       drawSeat();
-      // coil column
-      body([[-8, -52], [8, -52], [12, -28], [-12, -28]], pal.b);
-      c.strokeStyle = pal.c; c.lineWidth = 2 * z;
-      for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(-9 * z, (-32 - i * 6) * z); c.lineTo(9 * z, (-35 - i * 6) * z); c.stroke(); }
+      // coil column — stacked toroid windings read as a Tesla coil tower
+      soft([[-8, -52], [8, -52], [12, -28], [-12, -28]], pal.b);
+      c.strokeStyle = pal.c; c.lineWidth = 1.6 * z;
+      for (let i = 0; i < 4; i++) { c.beginPath(); c.ellipse(0, (-31 - i * 6) * z, (8.5 - i * 0.6) * z, 2.4 * z, 0, 0, TAU); c.stroke(); }
       // head
       circ(1 * face, -56, 6, pal.a);
       eye(2 * face, -56, 2);
@@ -552,7 +584,11 @@ export function drawCharacterModel(c, ch, o) {
       // hull + fins; stabiliser glow while moving
       c.fillStyle = pal.c + (gait > 0.3 ? '55' : '22');
       c.beginPath(); c.ellipse(0, -2 * z, 20 * z, 4 * z, 0, 0, TAU); c.fill();
-      body([[-22, -26], [18, -30], [24, -16], [-18, -12]], pal.a);
+      soft([[-22, -26], [18, -30], [24, -16], [-18, -12]], pal.a);
+      // landing sled + wing stubs: the gunship read
+      soft([[-16, -4], [16, -4], [16, 0], [-16, 0]], pal.b);
+      soft([[14, -22], [24, -22], [24, -18], [14, -18]], pal.b);
+      soft([[-24, -20], [-14, -20], [-14, -16], [-24, -16]], pal.b);
       c.fillStyle = pal.b; c.fillRect(-18 * z, -20 * z, 36 * z, 5 * z);
       c.strokeStyle = pal.d; c.lineWidth = 2 * z;
       c.beginPath(); c.moveTo(-20 * z, -14 * z); c.lineTo(20 * z, -18 * z); c.stroke();
@@ -591,7 +627,11 @@ export function drawCharacterModel(c, ch, o) {
       body([[-16, -16], [-8, -16], [-8, 0], [-16, 0]], pal.b);
       body([[8, -16], [16, -16], [16, 0], [8, 0]], pal.b);
       // woolly body + fur skirt
-      body([[-20, -44], [14, -46], [20, -14], [-20, -12]], pal.a);
+      soft([[-20, -44], [14, -46], [20, -14], [-20, -12]], pal.a);
+      // frost spikes on the back ridge — the ice read
+      c.fillStyle = '#AEE6FF';
+      c.beginPath(); c.moveTo(-14 * z, -44 * z); c.lineTo(-11 * z, -50 * z); c.lineTo(-8 * z, -44 * z); c.closePath(); c.fill();
+      c.beginPath(); c.moveTo(0 * z, -45 * z); c.lineTo(3 * z, -51 * z); c.lineTo(6 * z, -45 * z); c.closePath(); c.fill();
       c.fillStyle = shade(pal.a, -25);
       for (let i = 0; i < 6; i++) { c.beginPath(); c.arc((-18 + i * 7) * z, -14 * z, 4.5 * z, 0, Math.PI); c.fill(); }
       // harness seat
@@ -634,7 +674,7 @@ export function drawCharacterModel(c, ch, o) {
         c.stroke();
       }
       // gown + lace
-      body([[-10, -40], [10, -40], [18, -6], [-18, -6]], pal.a);
+      soft([[-10, -40], [10, -40], [18, -6], [-18, -6]], pal.a);
       c.fillStyle = pal.c; c.fillRect(-18 * z, -10 * z, 36 * z, 3 * z);
       // head with veil + tiara
       circ(0, -48, 8, pal.c);
