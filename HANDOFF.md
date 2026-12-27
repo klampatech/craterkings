@@ -5,7 +5,7 @@
 
 ---
 
-## Work done — beads 95–127 + 00a–035 merged + 00a follow-through #163; bead 102 LEFT OPEN (cosmetic)
+## Work done — beads 95–127 + 00a–035 merged + 00a/00b follow-through #163/#165; bead 102 LEFT OPEN (cosmetic)
 
 Merged (shas read back): #95 `230c3c1` … #127→#132 (docs re-asserts),
 **00a→#133 `d8541ef`** (gameplay flow: fall-on-destroyed-floor via exported
@@ -42,7 +42,11 @@ flake), playthrough-ws CLEAN 12/12 chars 224 actions 0 errors 0 stalls, fuzz
 5184 / gameplay 64 / interactions 105 / razor / tells-dedupe 34 / abilities
 19/19 / weapon-contract 251/251 / perfect-shot 24/24 / smoke / flow 5/5 all
 ✅; `facing.mjs` red is pre-existing on `main` — CK-030, proven via stash,
-not chased). `server.js` listen
+not chased), **00b follow-through→#165** (docs; 00b crater-op sync was #135
+`8109bb1` — `applyOps` on `events`, `test/e2e.js:174-178`; fresh 3-run e2e on
+`:3821`: run 1 3/3 PASS with real `gameover`+ring-outs, runs 2/3 flaked —
+`Not your turn`→timeout / 280 s timeout, the documented main-side flake, not
+chased per AGENTS.md §3). `server.js` listen
 guarded by `CK_FLOW_TEST`.
 
 **Bead 102 (results "Back to rooms" vs menu overlay)** LEFT OPEN: murky
