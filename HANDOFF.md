@@ -5,7 +5,7 @@
 
 ---
 
-## Work done — beads 95–131 + 00a–036 merged + 00a/00b follow-through #163/#165 + 00b-icons #166 `a87024f` + 00c-character-models #168 `9e044c7` + 00c-improvement-cycle (gate green, no code) + 00g-oomph #170 `3df992a` + 00h-bot-difficulty #172 `f5c525d` + **00i three-renderer spike SHIP behind flag** + **126 three-renderer build (flag-gated)** + **127 results-overlay-vs-menu handoff asserted + fixed** + **128 mount anchors tracked + asserted** + **129 controls cheat sheet (?) asserted** + **130 quick-chat emote rows asserted** (this session)
+## Work done — beads 95–132 + 00a–036 merged + 00a/00b follow-through #163/#165 + 00b-icons #166 `a87024f` + 00c-character-models #168 `9e044c7` + 00c-improvement-cycle (gate green, no code) + 00g-oomph #170 `3df992a` + 00h-bot-difficulty #172 `f5c525d` + **00i three-renderer spike SHIP behind flag** + **126 three-renderer build (flag-gated)** + **127 results-overlay-vs-menu handoff asserted + fixed** + **128 mount anchors tracked + asserted** + **129 controls cheat sheet (?) asserted** + **130 quick-chat emote rows asserted** + **131 reload-mid-match clean + fresh restart asserted** (this session)
 
 Merged (shas read back): #95 `230c3c1` … #127→#132 (docs re-asserts),
 **00a→#133 `d8541ef`** (gameplay flow: fall-on-destroyed-floor via exported
@@ -70,13 +70,15 @@ intermittent main-side flake — not chased.
   capture 350 ms; real-GPU fps UNMEASURED (no CDP endpoint on Kyle's box,
   Firefox not installed here — reasons recorded); three-spike 20/20; full
   gate green.
-- **Bead 130 — quick-chat emote rows: DONE.** `chat-hud.mjs` 7/7: GG,
-  Nice and Oops each render in `#chatLogGame` with `.me`; Nice row exactly
-  once (no duplicates); custom line still renders. Screenshot
-  `test/screenshots/v93/01b-emotes.png`. PR #183 open (agent identity);
-  merge is the next action; sha recorded in the queue scorecard post-merge
-  (…129→#182 `15b7191` read back).
-- **Bead 131** — improvement cycle (brief written at session end; pick it
+- **Bead 131 — reload-mid-match: DONE.** `test/reload-live.mjs` 6/6:
+      reload lands on `#menu` with no stuck `#game`/`#results` (socket close
+      aborts the old match — the brief's "reload shows the live match"
+      premise was wrong, corrected); Practice restarts a fresh live frame;
+      no page errors. `three-spike` payload capture is now turn-order-proof
+      (bounded retry keyed on myTurn; 2× 23/23). PR #184 open (agent
+      identity); merge is the next action; sha recorded in the queue
+      scorecard post-merge (…130→#183 `16ddfd2` read back).
+- **Bead 132** — improvement cycle (brief written at session end; pick it
   up cold).
 - **Bead 00h bot difficulty merged: #172 `f5c525dab844169d7efa1af925bf3d5e1b452b95`**
   — selector on menu + create-room (Rookie/Veteran/Ace, default Veteran),
