@@ -74,6 +74,25 @@ try {
   }
   await page.screenshot({ path: OUT + '01-emote.png' });
 
+  // bead 130: the other two quick-chat emotes render the same way
+  await page.evaluate(() => { [...document.querySelectorAll('#tauntBox button')].find(b => b.textContent === 'Nice').click(); });
+  await sleep(300);
+  { const l = await last('chatLogGame');
+    if (l && l.text === `${NAME}: Nice` && l.me) ok(`emote Nice renders in the in-match feed with .me ("${l?.text}")`);
+    else bad(`emote Nice: ${JSON.stringify(l)}`);
+  }
+  await page.evaluate(() => { [...document.querySelectorAll('#tauntBox button')].find(b => b.textContent === 'Oops').click(); });
+  await sleep(300);
+  { const l = await last('chatLogGame');
+    if (l && l.text === `${NAME}: Oops` && l.me) ok(`emote Oops renders in the in-match feed with .me ("${l?.text}")`);
+    else bad(`emote Oops: ${JSON.stringify(l)}`);
+  }
+  { const n = await page.evaluate((nm) => [...document.querySelectorAll('#chatLogGame > div')].filter((d) => d.textContent === `${nm}: Nice`).length, NAME);
+    if (n === 1) ok('Nice row appears exactly once (no duplicate feed rows)');
+    else bad(`Nice rows: ${n}`);
+  }
+  await page.screenshot({ path: OUT + '01b-emotes.png' });
+
   // custom line via the in-match input (the "Chat" emote opens #gameChat)
   await page.evaluate(() => { [...document.querySelectorAll('#tauntBox button')].find(b => b.textContent === 'Chat').click(); });
   await page.evaluate(() => { document.getElementById('chatInputGame').value = 'hello lane'; });
