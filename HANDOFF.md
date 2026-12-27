@@ -5,7 +5,7 @@
 
 ---
 
-## Work done — beads 95–127 + 00a–035 merged + 00a/00b follow-through #163/#165; bead 102 LEFT OPEN (cosmetic)
+## Work done — beads 95–127 + 00a–035 merged + 00a/00b follow-through #163/#165 + 00b-icons #166 `a87024f`; bead 102 LEFT OPEN (cosmetic)
 
 Merged (shas read back): #95 `230c3c1` … #127→#132 (docs re-asserts),
 **00a→#133 `d8541ef`** (gameplay flow: fall-on-destroyed-floor via exported
@@ -63,7 +63,15 @@ intermittent main-side flake — not chased.
 
 ## Next task
 
-- **Bead 036** (`~/.hermes/state/craterkings/queue/036-improvement-cycle.md`)
-  — re-assert the fighter-select lock-in (select highlight).
+- **Bead 00b-icons merged: #166 `a87024f646d02b9433bde171305a6248bf547e00`**
+  — all 34 shot/weapon icons regenerated from the `itemfx.js` glyphs
+  (transparent 64×64 + 128×128 card), 10 glyphs extended, duplicate SHAPE
+  keys removed, silhouette test compares the shipped PNG alpha masks
+  (fails on the old icons, passes on the new), `test/icon-review.mjs`
+  reviews title/card/loadout in-browser at real sizes (PASS, 0 page errors).
+- **Bead 00c — character model refine**
+  (`~/.hermes/state/craterkings/queue/00c-character-model-refine.md`):
+  smooth the twelve canvas-drawn character models and add the details their
+  descriptions promise. Load the bead, do it, PR + merge, record sha.
 - **CK-033 stays filed** (terrain-luck coin flip; fixes rejected as scope
   creep/weakening).

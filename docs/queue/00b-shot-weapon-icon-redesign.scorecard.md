@@ -79,21 +79,21 @@ Agent: pi / craterkings-agent lane. Branch `fix/00a-e2e-terrain-sync` (worktree
 - [x] BACKLOG updated
       - Evidence: `docs/BACKLOG.md` "Bead 00b — shot/weapon icons: every icon
         is its own glyph" section appended.
-- [ ] PR opened with the agent identity and merged; merge sha in this scorecard
-      - Evidence: (filled after merge — see Merge section)
+- [x] PR opened with the agent identity and merged; merge sha in this scorecard
+      - Evidence: #166 merged `merged: true`, sha `a87024f646d02b9433bde171305a6248bf547e00` read back from `origin/main`
 - [x] every doc claim about the merge is true when it is written
       - Evidence: this file is written after the merge; BACKLOG/HANDOFF claims
         match the API response.
 
 ## Merge
 
-- PR: (filled after merge)
-- Merged: (filled after merge)
-- Merge sha: (filled after merge)
-- Merged at: (filled after merge)
+- PR: #166 https://github.com/klampatech/craterkings/pull/166 (agent identity)
+- Merged: yes (`merge_method=merge`, API returned `merged: true`)
+- Merge sha: `a87024f646d02b9433bde171305a6248bf547e00` (read back from `origin/main`)
+- Merged at: 2026-12-27
 
 ## Result
 
-- Status: (filled after merge)
-- PR: (filled after merge)
-- Next: (filled after merge)
+- Status: DONE — merged
+- PR: #166 `a87024f646d02b9433bde171305a6248bf547e00`
+- Next: bead 00c — character model refine (`~/.hermes/state/craterkings/queue/00c-character-model-refine.md`)
