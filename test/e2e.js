@@ -4,7 +4,11 @@ import WebSocket from 'ws';
 import { genTerrain, previewTrajectory } from '../shared/sim.js';
 import { CHARACTERS, WORLDS } from '../shared/data.js';
 
-const URL = 'ws://localhost:3702';
+// Bead 00a: every other suite reads CK_URL so it can be pointed at a local
+// server (the lane's own tree) instead of the live game on :3702. e2e was the
+// only suite that hardcoded the URL, so it could not be run against a worktree
+// server without hand-editing the file. Read the env first, default to :3702.
+const URL = process.env.CK_URL || 'ws://localhost:3702';
 const results = [];
 function log(...a) { console.log(...a); }
 
