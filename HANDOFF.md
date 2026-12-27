@@ -5,7 +5,7 @@
 
 ---
 
-## Work done — beads 95–127 + 00a–035 merged + 00a/00b follow-through #163/#165 + 00b-icons #166 `a87024f` + 00c-character-models #168 `9e044c7` + 00c-improvement-cycle (gate green, no code) + 00g-oomph #170 `3df992a` + 00h-bot-difficulty #172 `f5c525d`; bead 102 LEFT OPEN (cosmetic)
+## Work done — beads 95–127 + 00a–036 merged + 00a/00b follow-through #163/#165 + 00b-icons #166 `a87024f` + 00c-character-models #168 `9e044c7` + 00c-improvement-cycle (gate green, no code) + 00g-oomph #170 `3df992a` + 00h-bot-difficulty #172 `f5c525d`; bead 102 LEFT OPEN (cosmetic)
 
 Merged (shas read back): #95 `230c3c1` … #127→#132 (docs re-asserts),
 **00a→#133 `d8541ef`** (gameplay flow: fall-on-destroyed-floor via exported
@@ -34,7 +34,8 @@ re-assert 3/3 ×3), **024→#152 `9cd1d4f`** (docs; select lock-in re-assert
 lock-in re-assert 3/3 ×3), **032→#158 `5062a19`** (docs; select lock-in
 re-assert 3/3 ×3), **033→#159 `efea323`** (docs; select lock-in re-assert
 3/3 ×3), **034→#160 `0c9c3c3`** (docs; select lock-in re-assert 3/3 ×3),
-**035→#161** (docs; select lock-in re-assert 3/3 ×3), **00a follow-through→#163
+**035→#161 `2bf5052`** (docs; select lock-in re-assert 3/3 ×3), **036→#162**
+(docs; select lock-in re-assert 3/3 ×3), **00a follow-through→#163
 `95bea02`** (test: `test/e2e.js` reads `CK_URL` like every other suite; full
 gate re-run green on a private `:3821` — e2e 3/3 with real `gameover` +
 `ringouts:1`, playtest run-2 ALL PASS (run-1 was the documented intermittent
@@ -95,5 +96,7 @@ intermittent main-side flake — not chased.
   spike test reverted; tree clean. Next session: fix the practice→game flow
   (btnReady handoff), then run the spike and write the four READMEs +
   verdict before any PR.
+- **Bead 037** (`~/.hermes/state/craterkings/queue/037-improvement-cycle.md`)
+  — re-assert the fighter-select lock-in (select highlight).
 - **CK-033 stays filed** (terrain-luck coin flip; fixes rejected as scope
   creep/weakening).
