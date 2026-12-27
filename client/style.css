@@ -616,3 +616,6 @@ body.reduce-motion * { animation: none !important; transition: none !important; 
 
 .low { animation: ckLow 1s ease-in-out infinite; }
 @keyframes ckLow { 0%, 100% { outline-color: transparent; } 50% { outline-color: #ff5d5d; } }
+
+/* Bead 00h — bot level badge in the room header. */
+.bot-level{font-size:13px;opacity:.85;margin-left:10px;align-self:center;}

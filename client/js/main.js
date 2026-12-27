@@ -168,7 +168,7 @@ $('btnQuick').onclick = () => {
   $('queueStatus').classList.remove('hidden');
   $('queueStatus').textContent = '⌛ Searching for opponents... (bots join after a short wait)';
 };
-$('btnPractice').onclick = () => { ensureName(); send({ t: 'practice', size: +$('quickSize').value }); };
+$('btnPractice').onclick = () => { ensureName(); send({ t: 'practice', size: +$('quickSize').value, level: $('pracLevel').value }); };
 $('btnBrowse').onclick = () => { show('browser'); send({ t: 'listRooms' }); };
 $('btnBackFromBrowser').onclick = () => show('menu');
 $('btnCreate').onclick = () => show('createRoom');
@@ -209,6 +209,7 @@ $('btnDoCreate').onclick = () => {
       name: $('crName').value.trim() || `${myName}'s Room`,
       mode: $('crMode').value, size: +$('crSize').value, world: $('crWorld').value,
       lives: +$('crLives').value || 3, pw: $('crPw').value || null, windOn: $('crWindSel').value === 'on',
+      botLevel: $('crBotLevel').value,
       turnTime: +$('crTurn').value || 30,
     },
   });
@@ -290,6 +291,8 @@ function onRoom(m) {
 function renderRoom() {
   if (!currentRoom) return;
   $('roomTitle').textContent = currentRoom.name + (currentRoom.hasPassword ? ' 🔒' : '');
+  // Bead 00h — both players see which level the bots are playing.
+  $('roomBotLevel').textContent = 'Bots: ' + (currentRoom.botLevel || 'veteran');
   renderTeam('teamRed', 'red'); renderTeam('teamBlue', 'blue');
   const s = m_settings(currentRoom);
   const worldImg = s.world === 'random' ? ASSET.world('verdant') : ASSET.world(s.world);

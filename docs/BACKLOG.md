@@ -1453,3 +1453,22 @@ did the same damage as a power-100 hit.
 - **Bot ladder re-measured** (bead 03 numbers stale): see scorecard.
 - `test/oomph.mjs` asserts (a)-(e) deterministically; red-on-prefix confirmed
   (pre-change there is no WEAPONS/dmgMult, so (a)/(c) cannot pass).
+
+## Bead 00h — bot difficulty selector (PR **MERGED**, sha see scorecard)
+
+Kyle, 2026-12-27: *"is there a bead to allow selection of the bots difficulty?"*
+The three levels already existed (`server/ai.js` BOT_LEVELS, bead 03) and
+`botLevel` was a room setting, but the client never sent one and no UI
+existed — every player fought veteran bots forever.
+
+- **Selector** on the menu (practice) and create-room screen: Rookie —
+  *learns slowly* / Veteran — *trades blows* / Ace — *reads your shots*;
+  default Veteran so existing players see no change.
+- **Wired**: `practice` sends `level`, `createRoom` sends `botLevel`;
+  server already honoured both (`server.js:89`, `:875`).
+- **Shown to both players**: `publicRoom` now carries `botLevel`; the room
+  header shows `Bots: <level>` (`#roomBotLevel`).
+- **Test**: `test/bot-difficulty-ui.mjs` — client sends the chosen level on
+  both paths, server honours it (badge echoes it) for all three levels;
+  monotonic BOT_LEVELS params asserted. Measured ladder (bead 03 numbers
+  stale): hitRate 6.4 / 25.9 / 67.4 %, dmg/turn 5.0 / 10.3 / 11.3.
