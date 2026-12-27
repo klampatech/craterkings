@@ -94,6 +94,14 @@ export class Game {
     this.bindUI();
     this.bindInput();
     this.resize();
+    // Spike hook (bead 00i): inert global so browser probes can pin state;
+    // does not change any output. The ?renderer=three branch loads the WebGL
+    // mirror (client/js/three-path.js) and NOTHING else — flag off, the 2D
+    // path runs exactly as before.
+    window.__ckGame = this;
+    if (new URLSearchParams(location.search).get('renderer') === 'three') {
+      import('./three-path.js').then((m) => m.initThreePath(this)).catch((e) => console.error('three-path', e));
+    }
     window.addEventListener('resize', () => this.resize());
     this.loop = this.loop.bind(this);
     requestAnimationFrame(this.loop);

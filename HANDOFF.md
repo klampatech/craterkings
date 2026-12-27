@@ -5,7 +5,7 @@
 
 ---
 
-## Work done — beads 95–127 + 00a–036 merged + 00a/00b follow-through #163/#165 + 00b-icons #166 `a87024f` + 00c-character-models #168 `9e044c7` + 00c-improvement-cycle (gate green, no code) + 00g-oomph #170 `3df992a` + 00h-bot-difficulty #172 `f5c525d`; bead 102 LEFT OPEN (cosmetic)
+## Work done — beads 95–127 + 00a–036 merged + 00a/00b follow-through #163/#165 + 00b-icons #166 `a87024f` + 00c-character-models #168 `9e044c7` + 00c-improvement-cycle (gate green, no code) + 00g-oomph #170 `3df992a` + 00h-bot-difficulty #172 `f5c525d` + **00i three-renderer spike SHIP behind flag** (this session); bead 102 LEFT OPEN (cosmetic)
 
 Merged (shas read back): #95 `230c3c1` … #127→#132 (docs re-asserts),
 **00a→#133 `d8541ef`** (gameplay flow: fall-on-destroyed-floor via exported
@@ -64,6 +64,13 @@ intermittent main-side flake — not chased.
 
 ## Next task
 
+- **Bead 126 — three-renderer build (follow-up to 00i)**: measure the three
+  path on real hardware (Kyle's Chrome over CDP and/or Firefox over BiDi),
+  record fps with the CPU/GPU split or an explicit UNMEASURED record;
+  Firefox verified-or-UNVERIFIED; production GPU impact FX beside the 2D
+  impact; mount points + placeholder rider; keep `?renderer=three` flag-gated
+  and the default 2D; full gate + `three-spike` 20/20 green; PR + merge +
+  sha recorded.
 - **Bead 00h bot difficulty merged: #172 `f5c525dab844169d7efa1af925bf3d5e1b452b95`**
   — selector on menu + create-room (Rookie/Veteran/Ace, default Veteran),
   practice sends level / createRoom sends botLevel, room header shows
@@ -88,14 +95,15 @@ intermittent main-side flake — not chased.
   keys removed, silhouette test compares the shipped PNG alpha masks
   (fails on the old icons, passes on the new), `test/icon-review.mjs`
   reviews title/card/loadout in-browser at real sizes (PASS, 0 page errors).
-- **Bead 00i — three-renderer spike: BLOCKED / verdict REVISE, NOT SHIPPED
-  (no code PR; nothing functional changed).** The practice flow never reaches
-  an in-match frame in this environment (host must press `#btnReady`; even
-  then the harness does not settle), so the 001 harness-webgl gate cannot be
-  measured and NO acceptance claim is made. Vendored three + flag wiring +
-  spike test reverted; tree clean. Next session: fix the practice→game flow
-  (btnReady handoff), then run the spike and write the four READMEs +
-  verdict before any PR.
+- **Bead 00i — three-renderer spike: SHIP behind `?renderer=three`, default
+  stays canvas 2D.** The harness blocker is resolved: the suite launches with
+  `--use-gl=swiftshader --enable-unsafe-swiftshader`, waits for the scene to
+  settle, and measures pixel-exact parity (0/120000 px differ) with identical
+  input payloads; the GPU explosion reads better (native eyes). Four spike
+  READMEs under `spikes/`; `test/three-spike.mjs` 20/20; full gate green on
+  `:3811`. Follow-up build bead written: `126-three-renderer-build.md`
+  (real-hardware fps, Firefox BiDi or UNVERIFIED record, production FX pass,
+  mount points). Merge sha recorded in the queue scorecard post-merge.
 - **Bead 037** (`~/.hermes/state/craterkings/queue/037-improvement-cycle.md`)
   — re-assert the fighter-select lock-in (select highlight).
 - **CK-033 stays filed** (terrain-luck coin flip; fixes rejected as scope
