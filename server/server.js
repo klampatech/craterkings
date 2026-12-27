@@ -689,9 +689,13 @@ function matchSummary(match) {
 function abortMatch(room, why) {
   const m = room.match;
   if (!m) return;
+  // A match that already FINISHED (results on screen) must not re-broadcast a
+  // second gameover when the last human leaves — that re-shows the results
+  // overlay on top of the menu (the results-overlay-vs-menu defect).
+  const wasOver = m.over;
   m.over = true;
   clearTimeout(m.timerHandle);
-  m.broadcast({ t: 'gameover', winner: null, reason: 'aborted', aborted: why });
+  if (!wasOver) m.broadcast({ t: 'gameover', winner: null, reason: 'aborted', aborted: why });
   room.match = null;
   for (const s of roomPlayers(room)) { s.ready = false; if (s.ws) send(s.ws, { t: 'roomCleared' }); }
   broadcastRooms();

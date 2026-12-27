@@ -64,7 +64,18 @@ try {
   await page.screenshot({ path: OUT + '00-results.png' });
   await page.click('#btnBackToRooms');
   await sleep(400);
-  ok('Back to rooms clicked (results-overlay-vs-menu is a known cosmetic defect, not asserted here)');
+  // bead 127: the handoff is asserted, not skipped — results gone, the
+  // room browser (#menu) up, and exactly one screen overlay visible (no
+  // stacking). Practice size 1: leaving deletes the room, so #menu is the
+  // landing, not #room.
+  { const st = await page.evaluate(() => {
+      const ids = ['menu', 'room', 'select', 'loadout', 'results', 'game'];
+      const vis = ids.filter((i) => !document.getElementById(i).classList.contains('hidden'));
+      return { vis, resultsHidden: document.getElementById('results').classList.contains('hidden') };
+    });
+    if (st.resultsHidden && st.vis.length === 1 && st.vis[0] === 'menu') ok('Back to rooms lands on the room browser (#menu): results hidden, no stacked overlay');
+    else bad(`handoff defect: visible=[${st.vis}] resultsHidden=${st.resultsHidden}`);
+  }
 
   // flow 2: Play again
   await page.reload({ waitUntil: 'networkidle0' });
