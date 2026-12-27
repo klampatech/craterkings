@@ -5,7 +5,7 @@
 
 ---
 
-## Work done — beads 95–127 + 00a–035 merged + 00a/00b follow-through #163/#165 + 00b-icons #166 `a87024f`; bead 102 LEFT OPEN (cosmetic)
+## Work done — beads 95–127 + 00a–035 merged + 00a/00b follow-through #163/#165 + 00b-icons #166 `a87024f` + 00c-character-models #168 `9e044c7`; bead 102 LEFT OPEN (cosmetic)
 
 Merged (shas read back): #95 `230c3c1` … #127→#132 (docs re-asserts),
 **00a→#133 `d8541ef`** (gameplay flow: fall-on-destroyed-floor via exported
@@ -63,6 +63,12 @@ intermittent main-side flake — not chased.
 
 ## Next task
 
+- **Bead 00c character models merged: #168 `9e044c7523bc3a3fc0983c27c0892e96e3f2606d`**
+  — twelve canvas models smoothed (uniform outline weight, `soft()` rounded
+  joints), description details at 92 px (witch hat, shoulder bulk, frost
+  spikes, coil toroids, gunship sled), concept pass committed under
+  `art/concepts/` (sheet + losers in `alternates/`), sprite flag made
+  honest (11/12 set), `test/model-review.mjs` sheet at four real sizes.
 - **Bead 00b-icons merged: #166 `a87024f646d02b9433bde171305a6248bf547e00`**
   — all 34 shot/weapon icons regenerated from the `itemfx.js` glyphs
   (transparent 64×64 + 128×128 card), 10 glyphs extended, duplicate SHAPE
