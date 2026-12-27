@@ -5,7 +5,7 @@
 
 ---
 
-## Work done — beads 95–127 + 00a–036 merged + 00a/00b follow-through #163/#165 + 00b-icons #166 `a87024f` + 00c-character-models #168 `9e044c7` + 00c-improvement-cycle (gate green, no code) + 00g-oomph #170 `3df992a` + 00h-bot-difficulty #172 `f5c525d` + **00i three-renderer spike SHIP behind flag** (this session); bead 102 LEFT OPEN (cosmetic)
+## Work done — beads 95–127 + 00a–036 merged + 00a/00b follow-through #163/#165 + 00b-icons #166 `a87024f` + 00c-character-models #168 `9e044c7` + 00c-improvement-cycle (gate green, no code) + 00g-oomph #170 `3df992a` + 00h-bot-difficulty #172 `f5c525d` + **00i three-renderer spike SHIP behind flag** + **126 three-renderer build (flag-gated)** (this session); bead 102 LEFT OPEN (cosmetic)
 
 Merged (shas read back): #95 `230c3c1` … #127→#132 (docs re-asserts),
 **00a→#133 `d8541ef`** (gameplay flow: fall-on-destroyed-floor via exported
@@ -64,13 +64,15 @@ intermittent main-side flake — not chased.
 
 ## Next task
 
-- **Bead 126 — three-renderer build (follow-up to 00i)**: measure the three
-  path on real hardware (Kyle's Chrome over CDP and/or Firefox over BiDi),
-  record fps with the CPU/GPU split or an explicit UNMEASURED record;
-  Firefox verified-or-UNVERIFIED; production GPU impact FX beside the 2D
-  impact; mount points + placeholder rider; keep `?renderer=three` flag-gated
-  and the default 2D; full gate + `three-spike` 20/20 green; PR + merge +
-  sha recorded.
+- **Bead 126 — three-renderer build: DONE (flag-gated).** Production FX
+  hook (`renderEvent` impact → GPU boom at `sx/sy`), mount anchors
+  (`__ckMounts`) + placeholder rider, bloom threshold 0.85 / core 70→140 /
+  capture 350 ms; real-GPU fps UNMEASURED (no CDP endpoint on Kyle's box,
+  Firefox not installed here — reasons recorded); three-spike 20/20; full
+  gate green. PR opened with agent identity; merge is the next action and
+  the sha is recorded in the queue scorecard post-merge.
+- **Bead 127** — improvement cycle (brief written at session end; pick it
+  up cold).
 - **Bead 00h bot difficulty merged: #172 `f5c525dab844169d7efa1af925bf3d5e1b452b95`**
   — selector on menu + create-room (Rookie/Veteran/Ace, default Veteran),
   practice sends level / createRoom sends botLevel, room header shows

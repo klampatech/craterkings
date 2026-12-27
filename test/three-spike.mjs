@@ -109,10 +109,12 @@ async function runMode(mode) {
         const w = 400, h = 300;
         const x = ((c2.width - w) / 2) | 0, y = ((c2.height - h) / 2) | 0;
         const buf = new Uint8Array(w * h * 4);
-        // Parity is measured on the PURE mirror: bloom off, so the bright sky
-        // (lum > 0.32) cannot lift every lit pixel. Bloom goes back on for 004.
-        window.__ckTune(false);
-        // let one rendered frame land with bloom off before reading
+        // Parity is measured on the PURE mirror: bloom AND the placeholder
+        // rider off (the rider sits at the actor, i.e. in the centre region),
+        // so the only difference can be the FX/mount layers. Bloom goes back
+        // on for 004; the rider goes back on for the mount capture.
+        window.__ckTune(false); window.__ckRider(false);
+        // let one rendered frame land with bloom+rider off before reading
         await new Promise((res) => requestAnimationFrame(() => setTimeout(res, 120)));
         let lit = null;
         for (let i = 0; i < 6; i++) {
@@ -125,27 +127,30 @@ async function runMode(mode) {
           if (nonzero > 1000 && colors.size >= 50) { lit = { nonzero, colors: colors.size }; break; }
           await new Promise((r) => setTimeout(r, 250));
         }
-        if (!lit) { window.__ckTune(true); return { fail: true };
-        }
-        if (!settled) { window.__ckTune(true); return { fail: false, unsettled: true }; }
+        const restore = () => { window.__ckRider(true); window.__ckTune(true); };
+        if (!lit) { restore(); return { fail: true }; }
+        if (!settled) { restore(); return { fail: false, unsettled: true }; }
         // same-frame parity: compare the lit GL buffer against the 2D canvas region
         const a = c2.getContext('2d').getImageData(x, y, w, h).data;
         let diff = 0;
         for (let k = 0; k < buf.length; k += 4) {
           if (Math.abs(a[k] - buf[k]) > 8 || Math.abs(a[k + 1] - buf[k + 1]) > 8 || Math.abs(a[k + 2] - buf[k + 2]) > 8) diff++;
         }
-        window.__ckTune(true);
+        restore();
         return { ...lit, diff, total: w * h };
       }, settled);
-      // same-frame visual evidence: both canvases of ONE frame, bloom off
-      await page.evaluate(() => window.__ckTune(false));
+      // same-frame visual evidence: both canvases of ONE frame, bloom+rider off
+      await page.evaluate(() => { window.__ckTune(false); window.__ckRider(false); });
       await sleep(400);
       const el2d = await page.$('#gameCanvas');
       await el2d.screenshot({ path: SPIKE + '002-renderer-parity/same-frame-2d.png' });
       const elgl = await page.$('#gameCanvasGL');
       await elgl.screenshot({ path: SPIKE + '002-renderer-parity/same-frame-three.png' });
-      await page.evaluate(() => window.__ckTune(true));
-      ok2('same-frame captures (2D canvas vs GL canvas, bloom off) -> spikes/002-renderer-parity/');
+      // mount proof: rider ON (bloom on) — the placeholder rider rides the seat
+      await page.evaluate(() => { window.__ckRider(true); window.__ckTune(true); });
+      await sleep(300);
+      await page.screenshot({ path: SPIKE + '126-three-renderer-build/mount-rider.png' });
+      ok2('mount anchor + placeholder rider captured -> spikes/126-three-renderer-build/mount-rider.png');
       if (nb.fail) bad2('in-match GL frame stayed BLANK across 6 attempts — FAIL');
       else if (nb.unsettled) bad2('parity skipped: scene unsettled');
       else {
@@ -197,7 +202,7 @@ async function runMode(mode) {
     if (three) {
       // GPU explosion demo at screen centre, captured mid-flight
       await page.evaluate(() => window.__ckFXDemo(800, 450));
-      await sleep(280);
+      await sleep(350);
       await page.screenshot({ path: SPIKE + '004-fx-pays/gpu-explosion.png' });
       ok2('GPU explosion (debris + smoke + bloom) captured -> spikes/004-fx-pays/gpu-explosion.png');
     } else {
@@ -223,6 +228,7 @@ mkdirSync(SPIKE + '001-harness-webgl/', { recursive: true });
 mkdirSync(SPIKE + '002-renderer-parity/', { recursive: true });
 mkdirSync(SPIKE + '003-input-parity/', { recursive: true });
 mkdirSync(SPIKE + '004-fx-pays/', { recursive: true });
+mkdirSync(SPIKE + '126-three-renderer-build/', { recursive: true });
 
 console.log('--- 2D baseline (no flag) ---');
 const two = await runMode('2d');
