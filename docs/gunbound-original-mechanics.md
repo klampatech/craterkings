@@ -140,6 +140,10 @@ damage tables, which state the true/false split explicitly. Treat it as
 **well-corroborated but not binary-proven**, and do not treat the *width* of any
 individual mobile's band as known (see §9).
 
+> Bead 00g pointer: the damage rules that ship now are ours, not the
+> original's — per-character `WEAPONS` (`shared/data.js`) and the power-coupled
+> `dmgMult` (`shared/sim.js`); see the oomph entry in `docs/BACKLOG.md`.
+
 ### 2.3 Terrain
 
 Terrain incline is folded into the native launch angle: `θ = aim + slope`, or

@@ -296,9 +296,10 @@ export class Game {
           if (!done && !this._boomStarted?.has(ev)) {
             this._boomStarted = this._boomStarted || new Set();
             this._boomStarted.add(ev);
-            this.spawnBurst(ev.x, ev.y, BOOM_COLORS[ev.type] || '#FFB347', Math.floor(ev.r / 3));
+            this.spawnBurst(ev.x, ev.y, BOOM_COLORS[ev.type] || '#FFB347', Math.floor(ev.r / 3) + (ev.amount > 300 ? 3 : ev.amount > 120 ? 1 : 0));
             this.flashes.push({ x: ev.x, y: ev.y, r: ev.r, t: 0 });
-            this.shake = Math.min(14, this.shake + ev.r / 12);
+            // Bead 00g — shake follows the damage actually dealt, not the blast radius.
+            this.shake = Math.min(14, this.shake + Math.min(8, (ev.amount || 0) / 50) + ev.r / 40);
             this.playSound('boom');
           }
         }

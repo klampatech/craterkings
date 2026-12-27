@@ -1,6 +1,6 @@
 // Crater Kings — shared deterministic simulation.
 // Server is authoritative; client uses terrain gen + trajectory preview from this module.
-import { CHARACTERS, ITEMS, SHOTS, WORLDS, WIND_PROFILES, MAP_SIZES, CELL } from './data.js';
+import { CHARACTERS, ITEMS, SHOTS, WEAPONS, WORLDS, WIND_PROFILES, MAP_SIZES, CELL } from './data.js';
 
 export const GRAV = 300;            // px/s^2 base gravity
 export const WIND_ACCEL = 2.7;      // px/s^2 per FORCE unit — bead 15: the original's
@@ -200,6 +200,10 @@ export const D2R = (d) => d * Math.PI / 180;
 // Bead 12 — layer 2: true-angle band = inner 60% of the legal range, centred.
 // Inside → full damage, outside → 60% (design choice, doc §9.3: not binary-proven).
 export function bandMult(ch, shot, deg) { const b = ch && ch.aim ? ch.aim[shot] : null; if (!b) return 1; const lo = b[0] + 0.2 * (b[1] - b[0]), hi = b[1] - 0.2 * (b[1] - b[0]); return (deg >= lo && deg <= hi) ? 1 : 0.6; }
+// Bead 00g — the power bar is a damage dial: p = native power / (10 * forceMax)
+// (which equals action.power/100), dmgMult = 0.25 + 0.75*p^2. Full power x1.00,
+// half x0.44, quarter x0.30. Stacks with the true-angle band.
+export function dmgMult(power) { const p = Math.max(0, Math.min(1, (power ?? 0) / 100)); return 0.25 + 0.75 * p * p; }
 
 // ray march a point; returns true if it hit terrain
 function stepProj(p, t, wind, grav, dt) {
@@ -287,7 +291,9 @@ function explode(ctx, x, y, o) {
     for (const c of ops) craterLog.push(c);
     if (ops.length) events.push({ k: 'terr', ops, x, y, r });
   }
-  events.push({ k: 'boom', x, y, r, type });
+  // Bead 00g — the boom event carries the damage actually dealt so the
+  // client can scale shake and VFX tier with it (was: radius only).
+  let maxDmg = 0;
   for (const p of players) {
     if (!p.alive) continue;
     if (o.srcPid === p.pid && !o.selfHurt) continue;
@@ -300,6 +306,7 @@ function explode(ctx, x, y, o) {
     if (dmg > 0.5) {
       const res = applyDamageChar(p, dmg * beam, type, { isSS: o.isSS });
       if (res.total > 0) {
+        maxDmg = Math.max(maxDmg, res.total);
         events.push({ k: 'dmg', pid: p.pid, amount: Math.round(res.total), shield: res.shieldLost > 0 });
         if (o.frost) { p.frost = (p.frost || 0) + o.frost; events.push({ k: 'status', pid: p.pid, status: 'frost', v: p.frost }); }
         if (o.burn) p.burn = Math.max(p.burn || 0, 2);
@@ -321,6 +328,7 @@ function explode(ctx, x, y, o) {
       }
     }
   }
+  events.push({ k: 'boom', x, y, r, type, amount: Math.round(maxDmg) });
 }
 
 function checkDeaths(ctx) {
@@ -602,9 +610,12 @@ export function runAction(ctx, pl, action) {
       const spec = SHOTS[shotKey];
       if (!spec) break;
       const deg = clampAimDeg(ch, shotKey, action.angle * 180 / Math.PI);
-      const mult = bandMult(ch, shotKey, deg);
+      // Bead 00g — per-character weapon base (WEAPONS) x true-angle band x power dial.
+      const w = WEAPONS[ch.id];
+      const base = w ? w[shotKey] : spec.dmg;
+      const mult = bandMult(ch, shotKey, deg) * dmgMult(action.power);
       action.angle = D2R(deg);
-      const p = doShot({ ...spec, dmg: Math.round(spec.dmg * mult) }, { power: action.power, angle: action.angle, forceMax: ch.forceMax });
+      const p = doShot({ ...spec, dmg: Math.round(base * mult) }, { power: action.power, angle: action.angle, forceMax: ch.forceMax });
       projs.push(p);
       // Bead 14: per-mobile shot cost (SHOT_COST_TABLE) instead of the shared
       // spec delay — base + shot cost are the original's four terms.
@@ -649,6 +660,7 @@ function runSS(ctx, pl, action, K) {
   const facing = pl.aimDir ?? ch.aimDir;
   const wa = facing === 1 ? -aim : Math.PI + aim; // world angle
   const ssId = ch.ss.id;
+  const pm = dmgMult(action.power);
   const mk = (o) => projsOut(ctx, [Object.assign(makeProj({ x: originX, y: originY, srcPid: pl.pid }), o)]);
 
   function projsOut(ctx, list) { outProjs.push(...list); }
@@ -661,12 +673,12 @@ function runSS(ctx, pl, action, K) {
   switch (ssId) {
     case 'hammerfall': {
       for (const off of [-0.16, 0, 0.16]) {
-        outProjs.push(launch({ dmg: 150, type: 'explosive', radius: 95, angle: aim + off, power: 70, color: '#FF6B35', isSS: true, boomR: 95 }));
+        outProjs.push(launch({ dmg: Math.round(150 * pm), type: 'explosive', radius: 95, angle: aim + off, power: 70, color: '#FF6B35', isSS: true, boomR: 95 }));
       }
       break;
     }
     case 'prismBeam': {
-      hitscan(ctx, pl, wa, 130, 'arcane', true);
+      hitscan(ctx, pl, wa, Math.round(130 * pm), 'arcane', true);
       break;
     }
     case 'undermine': {
@@ -686,50 +698,50 @@ function runSS(ctx, pl, action, K) {
       const lastOps = carveCircle(t, bx, by, 80, { force: true });
       if (lastOps.length) { events.push({ k: 'terr', ops: lastOps, x: bx, y: by, r: 80 }); ctx.craterLog.push(...lastOps); }
       // damage at both ends
-      explode(ctx, bx, by, { dmg: 170, type: 'explosive', radius: 100, kb: 350, srcPid: pl.pid, isSS: true });
+      explode(ctx, bx, by, { dmg: Math.round(170 * pm), type: 'explosive', radius: 100, kb: 350, srcPid: pl.pid, isSS: true });
       break;
     }
     case 'tripleHorn': {
-      for (const off of [-0.05, 0, 0.05]) outProjs.push(launch({ dmg: 130, type: 'impact', radius: 70, angle: aim + off, power: 75, color: '#F4EBD0', isSS: true }));
+      for (const off of [-0.05, 0, 0.05]) outProjs.push(launch({ dmg: Math.round(130 * pm), type: 'impact', radius: 70, angle: aim + off, power: 75, color: '#F4EBD0', isSS: true }));
       break;
     }
     case 'podSalvo': {
-      for (let i = 0; i < 9; i++) outProjs.push(launch({ dmg: 45, type: 'explosive', radius: 45, angle: aim + (i - 4) * 0.09, power: 55 + (i % 3) * 8, color: '#B5442C', isSS: true, homing: false }));
+      for (let i = 0; i < 9; i++) outProjs.push(launch({ dmg: Math.round(45 * pm), type: 'explosive', radius: 45, angle: aim + (i - 4) * 0.09, power: 55 + (i % 3) * 8, color: '#B5442C', isSS: true, homing: false }));
       break;
     }
     case 'razorReturn': {
-      outProjs.push(launch({ dmg: 190, type: 'impact', radius: 60, boomR: 120, angle: aim, power: 80, color: '#E3A82B', isSS: true, razor: true }));
+      outProjs.push(launch({ dmg: Math.round(190 * pm), type: 'impact', radius: 60, boomR: 120, angle: aim, power: 80, color: '#E3A82B', isSS: true, razor: true }));
       break;
     }
     case 'swarmPop': {
       // shell bursts into homing mine-bots near impact
-      outProjs.push(launch({ dmg: 60, type: 'explosive', radius: 50, angle: aim, power: 60, color: '#E85D75', isSS: true, swarm: true }));
+      outProjs.push(launch({ dmg: Math.round(60 * pm), type: 'explosive', radius: 50, angle: aim, power: 60, color: '#E85D75', isSS: true, swarm: true }));
       break;
     }
     case 'stormcall': {
-      explode(ctx, pl.x, pl.y - 20, { dmg: 170, type: 'electric', radius: 220, kb: 300, outerHeavy: true, srcPid: pl.pid, isSS: true });
+      explode(ctx, pl.x, pl.y - 20, { dmg: Math.round(170 * pm), type: 'electric', radius: 220, kb: 300, outerHeavy: true, srcPid: pl.pid, isSS: true });
       events.push({ k: 'stormcall', x: pl.x, y: pl.y - 20 });
       break;
     }
     case 'repulsor': {
-      explode(ctx, pl.x, pl.y - 20, { dmg: 110, type: 'impact', radius: 200, kb: 650, srcPid: pl.pid, isSS: true });
+      explode(ctx, pl.x, pl.y - 20, { dmg: Math.round(110 * pm), type: 'impact', radius: 200, kb: 650, srcPid: pl.pid, isSS: true });
       break;
     }
     case 'killSatBeam': {
       const tx = action.targetX !== undefined ? action.targetX : pl.x + (pl.aimDir ?? ch.aimDir) * 400;
       events.push({ k: 'satbeam', x: tx });
-      strikeAt(ctx, tx, { dmg: 200, type: 'arcane', radius: 80, kb: 350, srcPid: pl.pid, isSS: true });
+      strikeAt(ctx, tx, { dmg: Math.round(200 * pm), type: 'arcane', radius: 80, kb: 350, srcPid: pl.pid, isSS: true });
       break;
     }
     case 'glacierBurst': {
-      explode(ctx, pl.x, pl.y - 20, { dmg: 90, type: 'frost', radius: 150, kb: 250, frost: 2, srcPid: pl.pid, isSS: true });
+      explode(ctx, pl.x, pl.y - 20, { dmg: Math.round(90 * pm), type: 'frost', radius: 150, kb: 250, frost: 2, srcPid: pl.pid, isSS: true });
       break;
     }
     case 'thorsReckoning': {
       const tx = action.targetX !== undefined ? action.targetX : pl.x + (pl.aimDir ?? ch.aimDir) * 400;
       const boost = 1 + (pl.thorCharge || 0) * 0.1;
       events.push({ k: 'thorbeam', x: tx });
-      strikeAt(ctx, tx, { dmg: 150 * boost, type: 'electric', radius: 85, kb: 380, srcPid: pl.pid, isSS: true });
+      strikeAt(ctx, tx, { dmg: Math.round(150 * pm) * boost, type: 'electric', radius: 85, kb: 380, srcPid: pl.pid, isSS: true });
       break;
     }
     default: break;
@@ -739,7 +751,7 @@ function runSS(ctx, pl, action, K) {
   flyProjectiles(ctx, outProjs, ctx.wind, DT, MAX_STEPS);
   const bots = [];
   for (const s of swarmShells) {
-    bots.push(makeProj({ x: s.x, y: s.y, vx: (ctx.rand() - 0.5) * 200, vy: -150, dmg: 90, type: 'explosive', radius: 55, srcPid: pl.pid, homing: true, color: '#E85D75', isSS: true, target: nearestEnemy(ctx, pl, s.x, s.y) }));
+    bots.push(makeProj({ x: s.x, y: s.y, vx: (ctx.rand() - 0.5) * 200, vy: -150, dmg: Math.round(90 * pm), type: 'explosive', radius: 55, srcPid: pl.pid, homing: true, color: '#E85D75', isSS: true, target: nearestEnemy(ctx, pl, s.x, s.y) }));
   }
   if (bots.length) flyProjectiles(ctx, bots, ctx.wind, DT, 300);
   for (let s = 0; s < 180; s++) integratePlayers(ctx, DT, 1);
@@ -796,13 +808,14 @@ function strikeAt(ctx, x, o) {
 }
 
 // ---------------------------------------------------------------- ITEMS
-function runItem(ctx, pl, it, action, K) {
+function runItem(ctx, pl, itIn, action, K) {
   const { t, events, players, world } = ctx;
   const { doShot, launch, originX, originY } = K;
   const outProjs = [];
   const rand = ctx.rand;
 
-  const spec = { dmg: it.dmg, type: it.type, radius: it.radius, delay: it.delay };
+  // Bead 00g — items obey the power dial too: one scaled copy, one call site.
+  const it = { ...itIn, dmg: Math.round(itIn.dmg * dmgMult(action.power)) };
 
   switch (it.kind) {
     case 'projectile': {

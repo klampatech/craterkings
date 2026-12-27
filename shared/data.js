@@ -261,6 +261,17 @@ for (const it of Object.values(ITEMS)) {
   if (it.carry === undefined) it.carry = Math.max(10, Math.min(60, Math.round((it.delay || 0) / 4)));
 }
 
+// Bead 00g — per-character weapon identity. Damage derived from the
+// character's own HP so the roster stays self-balancing: s2 = 38% of own
+// HP (a +index tie-break so no two characters share s2Dmg), s1 = 42% of s2,
+// ss = 170% of s2. SHOTS stays the fallback for anything not in the table.
+export const WEAPONS = Object.fromEntries(
+  Object.entries(CHARACTERS).map(([id, ch], i) => {
+    const s2 = Math.round(0.38 * (ch.hp + i));
+    return [id, { s1: Math.round(0.42 * s2), s2, ss: Math.round(1.7 * s2) }];
+  })
+);
+
 export const SHOTS = {
   s1: { id:'s1', name:'Shot 1', delay:50,  dmg:100, type:'explosive', radius:60, ammo:Infinity },
   s2: { id:'s2', name:'Shot 2', delay:240, dmg:170, type:'explosive', radius:75, ammo:Infinity },
