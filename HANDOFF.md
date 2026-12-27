@@ -5,7 +5,7 @@
 
 ---
 
-## Work done — beads 95–128 + 00a–036 merged + 00a/00b follow-through #163/#165 + 00b-icons #166 `a87024f` + 00c-character-models #168 `9e044c7` + 00c-improvement-cycle (gate green, no code) + 00g-oomph #170 `3df992a` + 00h-bot-difficulty #172 `f5c525d` + **00i three-renderer spike SHIP behind flag** + **126 three-renderer build (flag-gated)** + **127 results-overlay-vs-menu handoff asserted + fixed** + **128 mount anchors tracked + asserted** (this session)
+## Work done — beads 95–130 + 00a–036 merged + 00a/00b follow-through #163/#165 + 00b-icons #166 `a87024f` + 00c-character-models #168 `9e044c7` + 00c-improvement-cycle (gate green, no code) + 00g-oomph #170 `3df992a` + 00h-bot-difficulty #172 `f5c525d` + **00i three-renderer spike SHIP behind flag** + **126 three-renderer build (flag-gated)** + **127 results-overlay-vs-menu handoff asserted + fixed** + **128 mount anchors tracked + asserted** + **129 controls cheat sheet (?) asserted** (this session)
 
 Merged (shas read back): #95 `230c3c1` … #127→#132 (docs re-asserts),
 **00a→#133 `d8541ef`** (gameplay flow: fall-on-destroyed-floor via exported
@@ -70,15 +70,14 @@ intermittent main-side flake — not chased.
   capture 350 ms; real-GPU fps UNMEASURED (no CDP endpoint on Kyle's box,
   Firefox not installed here — reasons recorded); three-spike 20/20; full
   gate green.
-- **Bead 128 — mount anchors (§3.0): DONE.** `__ckMounts` anchor tracks
-  the live player (x/y/facing), facing flips with the real `face` action,
-  x follows after a real `move`; probe drives real key actions (server
-  `state` packets overwrite client mutations, so pinned probes are not
-  valid). `three-spike` 23/23; full gate green on `:3811`. PR #181 open
-  (agent identity); merge is the next action; sha recorded in the queue
-  scorecard post-merge (00i→#178 `fd85a77`, 126→#179 `3ca8c18`,
-  127→#180 `545740a` read back).
-- **Bead 129** — improvement cycle (brief written at session end; pick it
+- **Bead 129 — controls cheat sheet: DONE.** `test/controls-help.mjs` 8/8:
+      `?` opens/closes the sheet, focused chat input eats the key (panel
+      opened via the "Chat" emote first — the input is collapsed until
+      then), Escape does not close (it arms leave). Screenshot
+      `test/screenshots/v129/00-sheet.png`. PR #182 open (agent identity);
+      merge is the next action; sha recorded in the queue scorecard
+      post-merge (…128→#181 `7ecd96f` read back).
+- **Bead 130** — improvement cycle (brief written at session end; pick it
   up cold).
 - **Bead 00h bot difficulty merged: #172 `f5c525dab844169d7efa1af925bf3d5e1b452b95`**
   — selector on menu + create-room (Rookie/Veteran/Ace, default Veteran),
