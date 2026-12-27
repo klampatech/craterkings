@@ -1423,3 +1423,33 @@ pasted-together shapes with mismatched outline weights.
 - **In-game review**: `test/model-review.mjs` draws all twelve at lobby 48,
   grid 160×108, detail 420×250 and battle 92 →
   `test/screenshots/v00c-models.png`; reviewed at real sizes, no page errors.
+
+## Bead 00g — oomph: per-character weapons + power-as-damage-dial (PR **MERGED**, sha see scorecard)
+
+Kyle, 2026-12-27: *"our powers and shots, just don't even come close to the same
+OOMPH that gunbounds had."* Measured gap: every character fired the same two
+numbers (s1 100 / s2 170) and power only set launch velocity — a power-30 hit
+did the same damage as a power-100 hit.
+
+- **Per-character weapon table** `WEAPONS` (`shared/data.js`): `s2 = round(0.38 *
+  (hp + index))` (the `+index` tie-break keeps all 12 s2Dmg distinct),
+  `s1 = round(0.42 * s2)`, `ss = round(1.7 * s2)`. `SHOTS` stays the fallback.
+- **Power is a damage dial** `dmgMult(p) = 0.25 + 0.75 * p^2` where
+  `p = power/100` (= native P / (10 * forceMax)). Applied to s1/s2/ss **and**
+  items (one scaled `it` copy in `runItem`), so no item out-damages a charged
+  shot. Full x1.00, half x0.44, quarter x0.30.
+- **True-angle band kept** (`bandMult` x0.6 outside) and stacks with the power
+  factor: a shot must be well aimed AND well charged to hurt.
+- **Items keep their flat pool** (top 260) — under the new curve a charged S2
+  is 289-479, so no item out-damages it at equal power; items stay strong
+  because they cost turns, not because they ignore power. (Bead target-4's
+  "0.55 * ownHP" is superseded by acceptance (e); recorded in the scorecard.)
+- **Impact feedback scales with damage**: `boom` events now carry `amount`
+  (damage actually dealt); client shake += min(8, amount/50) + r/40 and the
+  burst tier grows with amount (300+ → +3, 120+ → +1). `setShake` still governs
+  whether it plays.
+- **Time to kill**: charged true-angle S2 ≈ 38% of same-tier HP → 3 hits;
+  half-charged ≈ 17% → 6; super at full ≈ 65% → 2; a tap is a scratch.
+- **Bot ladder re-measured** (bead 03 numbers stale): see scorecard.
+- `test/oomph.mjs` asserts (a)-(e) deterministically; red-on-prefix confirmed
+  (pre-change there is no WEAPONS/dmgMult, so (a)/(c) cannot pass).
