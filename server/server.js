@@ -63,7 +63,7 @@ function publicRoom(room) {
     id: room.id, name: room.name, host: room.host, mode: room.mode, size: room.size,
     world: room.world, locked: room.locked, hasPassword: !!room.pw, lives: room.lives,
     players: [...room.slots.values()].filter(Boolean).map(s => ({ id: s.id, name: s.name, team: s.team, ready: !!s.ready, bot: !!s.bot, char: s.char || null })),
-    inMatch: !!room.match, channel: room.channel,
+    inMatch: !!room.match, channel: room.channel, botLevel: room.botLevel,
   };
 }
 function broadcastRooms() {
