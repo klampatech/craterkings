@@ -87,13 +87,13 @@ intermittent main-side flake — not chased.
   keys removed, silhouette test compares the shipped PNG alpha masks
   (fails on the old icons, passes on the new), `test/icon-review.mjs`
   reviews title/card/loadout in-browser at real sizes (PASS, 0 page errors).
-- **Bead 00i — three-renderer spike: SCOPED, NOT SHIPPED (no PR; nothing functional
-  changed).** Context ran out mid-spike. Vendored three r0.169 (MIT) was
-  staged in `client/vendor/` and a partial `client/js/three-render.js` was
-  written but NEVER wired into `client/js/game.js` (no `?renderer=three` flag
-  exists), so the live/client behaviour is unchanged and nothing was merged.
-  Scratch removed. Next session: re-load the bead and execute it from the
-  brief — vendor three, add the flag + GL flags to the visual harness,
-  produce the four spike READMEs with MEASURED evidence, then PR + merge.
+- **Bead 00i — three-renderer spike: BLOCKED, NOT SHIPPED (no code PR; nothing
+  functional changed).** The practice flow does not reach `#game` in this
+  environment (the loadout→match handoff selector/flow needs fixing first),
+  so no 001–004 evidence could be measured and no claim is made. Vendored
+  three + flag wiring + spike test were reverted; tree is clean. Next session:
+  fix the practice→game flow selector, then run the spike (GL flags, frame
+  counter, non-blank capture, parity PNGs, input parity, one explosion) and
+  write the four spike READMEs + verdict.
 - **CK-033 stays filed** (terrain-luck coin flip; fixes rejected as scope
   creep/weakening).
