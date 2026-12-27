@@ -87,8 +87,13 @@ intermittent main-side flake — not chased.
   keys removed, silhouette test compares the shipped PNG alpha masks
   (fails on the old icons, passes on the new), `test/icon-review.mjs`
   reviews title/card/loadout in-browser at real sizes (PASS, 0 page errors).
-- **Bead 00i — three-renderer spike**
-  (`~/.hermes/state/craterkings/queue/00i-three-renderer-spike.md`):
-  load the bead, do it, PR + merge, record sha.
+- **Bead 00i — three-renderer spike: SCOPED, NOT SHIPPED (no PR; nothing functional
+  changed).** Context ran out mid-spike. Vendored three r0.169 (MIT) was
+  staged in `client/vendor/` and a partial `client/js/three-render.js` was
+  written but NEVER wired into `client/js/game.js` (no `?renderer=three` flag
+  exists), so the live/client behaviour is unchanged and nothing was merged.
+  Scratch removed. Next session: re-load the bead and execute it from the
+  brief — vendor three, add the flag + GL flags to the visual harness,
+  produce the four spike READMEs with MEASURED evidence, then PR + merge.
 - **CK-033 stays filed** (terrain-luck coin flip; fixes rejected as scope
   creep/weakening).
