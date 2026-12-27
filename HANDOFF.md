@@ -5,7 +5,7 @@
 
 ---
 
-## Work done — beads 95–127 + 00a–035 merged + 00a/00b follow-through #163/#165 + 00b-icons #166 `a87024f` + 00c-character-models #168 `9e044c7` + 00c-improvement-cycle (gate green, no code) + 00g-oomph #170 `3df992a`; bead 102 LEFT OPEN (cosmetic)
+## Work done — beads 95–127 + 00a–035 merged + 00a/00b follow-through #163/#165 + 00b-icons #166 `a87024f` + 00c-character-models #168 `9e044c7` + 00c-improvement-cycle (gate green, no code) + 00g-oomph #170 `3df992a` + 00h-bot-difficulty #172 `f5c525d`; bead 102 LEFT OPEN (cosmetic)
 
 Merged (shas read back): #95 `230c3c1` … #127→#132 (docs re-asserts),
 **00a→#133 `d8541ef`** (gameplay flow: fall-on-destroyed-floor via exported
@@ -63,6 +63,10 @@ intermittent main-side flake — not chased.
 
 ## Next task
 
+- **Bead 00h bot difficulty merged: #172 `f5c525dab844169d7efa1af925bf3d5e1b452b95`**
+  — selector on menu + create-room (Rookie/Veteran/Ace, default Veteran),
+  practice sends level / createRoom sends botLevel, room header shows
+  Bots: <level> to both players; `test/bot-difficulty-ui.mjs` green.
 - **Bead 00g oomph merged: #170 `3df992a7d668e2197adfa01f505ab1a200449f4e`**
   — per-character WEAPONS (s2 = 0.38*(hp+index) tie-break, s1 = 0.42*s2,
   ss = 1.7*s2), dmgMult = 0.25+0.75*p^2 on s1/s2/ss + items, band stacks,
@@ -83,8 +87,8 @@ intermittent main-side flake — not chased.
   keys removed, silhouette test compares the shipped PNG alpha masks
   (fails on the old icons, passes on the new), `test/icon-review.mjs`
   reviews title/card/loadout in-browser at real sizes (PASS, 0 page errors).
-- **Bead 00h — bot difficulty select**
-  (`~/.hermes/state/craterkings/queue/00h-bot-difficulty-select.md`):
+- **Bead 00i — three-renderer spike**
+  (`~/.hermes/state/craterkings/queue/00i-three-renderer-spike.md`):
   load the bead, do it, PR + merge, record sha.
 - **CK-033 stays filed** (terrain-luck coin flip; fixes rejected as scope
   creep/weakening).
