@@ -121,10 +121,18 @@ if (!process.env.WV_NOVIS) {
       tiles.push({ id, kind, flight: cv.toDataURL('image/png') });
       const ic = document.createElement('canvas'); ic.width = 64; ic.height = 64;
       const icc = ic.getContext('2d');
-      icc.fillStyle = '#14182B'; icc.fillRect(0, 0, 64, 64);
+      // Bead 00b: transparent background — the icon is the glyph's alpha
+      // silhouette, so the loadout/fighter-card icon is the same art as the
+      // in-game weapon and blends with the card field.
       icc.translate(32, 32); icc.scale(1.6, 1.6);
       mod.drawItemIcon(icc, sig);
       tiles[tiles.length - 1].icon = ic.toDataURL('image/png');
+      // 2× fighter-card size (128×128), same glyph, transparent.
+      const ic2 = document.createElement('canvas'); ic2.width = 128; ic2.height = 128;
+      const ic2c = ic2.getContext('2d');
+      ic2c.translate(64, 64); ic2c.scale(3.2, 3.2);
+      mod.drawItemIcon(ic2c, sig);
+      tiles[tiles.length - 1].iconCard = ic2.toDataURL('image/png');
     }
     const meanAbs = (a, b) => {
       const da = a.getContext('2d').getImageData(0, 0, a.width, a.height).data;
@@ -147,7 +155,40 @@ if (!process.env.WV_NOVIS) {
       const d = meanAbs(sigs[i].cv, sigs[j].cv);
       if (d < 0.05) collisions.push(`${sigs[i].id}~${sigs[j].id} ${d.toFixed(2)}`);
     }
-    return { tiles, collisions };
+    // Bead 00b: SILHOUETTE (alpha-mask) uniqueness on the SHIPPED icons —
+    // fetch the actual client/assets/gen/items/*_001.png files and compare
+    // their alpha-coverage masks pairwise (IoU). Two icons whose silhouettes
+    // are ~the same shape collide even if hues differ; a near-1 IoU is a
+    // collision. This test fails on the pre-regeneration (image-model) icons,
+    // which is the point: it guards the shipped files, not a fresh render.
+    const alphaMask = (cv) => {
+      const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+      const m = new Uint8Array(cv.width * cv.height);
+      for (let p = 0; p < m.length; p++) m[p] = d[p * 4 + 3] > 8 ? 1 : 0;
+      return m;
+    };
+    const iou = (a, b) => {
+      let inter = 0, uni = 0;
+      for (let p = 0; p < a.length; p++) { const x = a[p] & b[p]; inter += x; uni += a[p] | b[p]; }
+      return uni ? inter / uni : 0;
+    };
+    const silCollisions = [];
+    const masks = [];
+    for (const id of Object.keys(ITEMS)) {
+      try {
+        const resp = await fetch('/assets/gen/items/' + id + '_001.png', { cache: 'no-store' });
+        if (!resp.ok) { silCollisions.push(id + ':missing'); continue; }
+        const img = await createImageBitmap(await resp.blob());
+        const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height;
+        cv.getContext('2d').drawImage(img, 0, 0);
+        masks.push({ id, mask: alphaMask(cv) });
+      } catch (e) { silCollisions.push(id + ':fetch-failed'); }
+    }
+    for (let i = 0; i < masks.length; i++) for (let j = i + 1; j < masks.length; j++) {
+      const o = iou(masks[i].mask, masks[j].mask);
+      if (o > 0.82) silCollisions.push(`${masks[i].id}~${masks[j].id} IoU=${o.toFixed(2)}`);
+    }
+    return { tiles, collisions, silCollisions };
   }, CHARS);
   // write icons + tiles to disk
   const dir = path.resolve('client/assets/gen/items');
@@ -156,8 +197,13 @@ if (!process.env.WV_NOVIS) {
   for (const t of out.tiles) {
     fs.writeFileSync(path.join(dir, `${t.id}_001.png`), Buffer.from(t.icon.split(',')[1], 'base64'));
     fs.writeFileSync(path.join(shotDir, `${t.id}.png`), Buffer.from(t.flight.split(',')[1], 'base64'));
+    if (t.iconCard) fs.writeFileSync(path.join(dir, `${t.id}_card.png`), Buffer.from(t.iconCard.split(',')[1], 'base64'));
   }
-  console.log(out.collisions.length ? `❌ VISUAL COLLISIONS: ${out.collisions.slice(0, 8).join(', ')}` : `✅ visual: ${out.tiles.length} tiles pairwise distinct (mean |ΔRGB| >= 0.05/255); icons regenerated from glyphs`);
+  console.log(out.collisions.length ? `❌ VISUAL COLLISIONS: ${out.collisions.slice(0, 8).join(', ')}` : `✅ visual: ${out.tiles.length} tiles pairwise distinct (mean |ΔRGB| >= 0.05/255)`);
+  console.log(out.silCollisions.length ? `❌ SILHOUETTE COLLISIONS: ${out.silCollisions.slice(0, 8).join(', ')}` : `✅ silhouette: ${out.tiles.length} shipped-icon alpha masks pairwise distinct (IoU <= 0.82)`);
+  console.log('✅ icons regenerated from glyphs (transparent bg, 64×64 + 128×128 card)');
   await browser.close();
+  const silBad = out.collisions.length + out.silCollisions.length;
+  process.exit(silBad ? 1 : (bad && !process.env.WV_CHAR ? 1 : 0));
 }
-process.exit(bad || process.env.WV_CHAR ? 0 : bad ? 1 : 0);
+process.exit(bad ? 1 : 0);
