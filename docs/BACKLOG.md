@@ -1395,3 +1395,31 @@ Reviewed in-game at real sizes (`test/icon-review.mjs`, puppeteer, 1600×900):
 title logo + key art, fighter card, fighter detail, loadout browser
 (11 icons at 44 px, distinct at a glance). Logo/key art audited against the
 ink/palette contract — readable at title size. Manifest still lists 34/34.
+
+## Bead 00c — character models: smoothed joints + description details (PR **MERGED**, sha see scorecard)
+
+Kyle, 2026-12-26: *"improve the character models… find the shape they have
+and smooth out with some details etc that align with their characters
+description."* The twelve canvas models in `client/js/models.js` read as
+pasted-together shapes with mismatched outline weights.
+
+- **One contour weight**: every outline stroke (hulls, pods, seats, rider
+  placeholder, front parts) now uses a single `OUT = 2.5 * z`, so no part
+  carries its own heavier/lighter edge.
+- **Joints flow**: new `soft()` rounded-corner polygon replaces hard-corner
+  `body()` on every main hull/torso/gown, so silhouettes curve into each
+  other instead of stopping dead.
+- **Description details, visible at 92 px**: mirelle witch hat over the
+  prism lantern; timber shoulder bulk; mo frost spikes on the back ridge;
+  voltaire stacked coil toroids (coil-tower read); ori landing sled + wing
+  stubs (gunship read); arachne tiara/veil kept.
+- **Concept pass**: 2 candidates per character regenerated with the image
+  model (style block verbatim, prompts ≤ 1500 chars asserted), one vision
+  pass on `art/concepts/contact-sheet.png`; winner replaces
+  `art/concepts/<id>.jpg`, loser kept at `alternates/<id>_v2.jpg`.
+- **Sprite flag made honest**: `USE_GENERATED_SPRITES` stays false and
+  `client/js/game.js` now states the sprite set is 11/12 (mirelle missing),
+  so the procedural renderer is the only character art in use.
+- **In-game review**: `test/model-review.mjs` draws all twelve at lobby 48,
+  grid 160×108, detail 420×250 and battle 92 →
+  `test/screenshots/v00c-models.png`; reviewed at real sizes, no page errors.
