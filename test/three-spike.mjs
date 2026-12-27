@@ -203,12 +203,18 @@ async function runMode(mode) {
       else bad2(`anchor x: ${JSON.stringify(a3.m && a3.m.x)} vs live ${a3.live.x}`);
     }
 
-    // fire with pinned power — one synchronous evaluate: charge, set power,
-    // release. No frame may run in between (update() ramps power while
-    // charging, which is what made the first run drift to 62).
-    await page.evaluate(() => { const g = window.__ckGame; g.charging = true; g.power = 60; window.dispatchEvent(new MouseEvent('mouseup')); });
-    await sleep(150);
-    const payload = await page.evaluate(() => window.__sent.filter((m) => m.t === 'shot' || m.t === 'ss').pop() || null);
+    // fire with pinned power — one synchronous evaluate per attempt: charge,
+    // set power, release. No frame may run in between (update() ramps power
+    // while charging, which is what made the first run drift to 62). The
+    // turn order is random, so retry keyed on myTurn: a fire that lands on
+    // the bot's turn is refused (null payload) and re-armed.
+    let payload = null;
+    for (let i = 0; i < 4 && !payload; i++) {
+      await page.waitForFunction(() => window.__ckGame && window.__ckGame.myTurn && !window.__ckGame.playing && !window.__ckGame.over, { timeout: 15000 }).catch(() => {});
+      await page.evaluate(() => { const g = window.__ckGame; g.charging = true; g.power = 60; window.dispatchEvent(new MouseEvent('mouseup')); });
+      await sleep(150);
+      payload = await page.evaluate(() => window.__sent.filter((m) => m.t === 'shot' || m.t === 'ss').pop() || null);
+    }
     if (payload && payload.shot === 's1' && payload.power === 60) ok2(`sent {t:'shot', shot:'${payload.shot}', angle:${payload.angle.toFixed(4)}, power:${payload.power}}`);
     else bad2(`shot payload wrong: ${JSON.stringify(payload)}`);
     out.aimDeg = aim.aimDeg; out.payload = payload;
