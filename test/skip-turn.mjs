@@ -55,7 +55,7 @@ try {
   await page.evaluate(() => { [...document.querySelectorAll('.pool-item')].filter((b) => !b.classList.contains('disabled')).slice(0, 6).forEach((b) => b.click()); });
   await page.click('#btnSubmitLoadout');
   await page.waitForSelector('#game:not(.hidden)', { timeout: 15000 });
-  await page.waitForFunction(() => window.__ckGame && window.__ckGame.myTurn, { timeout: 15000 });
+  await page.waitForFunction(() => window.__ckGame && window.__ckGame.myTurn && !window.__ckGame.playing && !window.__ckGame.over, { timeout: 15000 });
   ok('on my turn');
 
   await page.evaluate(() => document.getElementById('btnSkipTurn').click());
