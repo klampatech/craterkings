@@ -46,26 +46,23 @@ try {
   await page.click('#btnSubmitLoadout');
   await page.waitForSelector('#game:not(.hidden)', { timeout: 15000 });
   await page.waitForFunction(() => window.__ckGame && window.__ckGame.myTurn, { timeout: 15000 });
-  await sleep(300);
-  const w0 = await width();
-  if (w0 === 100) ok('turn start: stamina bar full (100%)');
-  else bad(`turn start width: ${w0}`);
+  const w0ok = await page.waitForFunction(() => parseFloat(document.getElementById('staminaFill').style.width) === 100, { timeout: 10000 }).then(() => true).catch(() => false);
+  if (w0ok) ok('turn start: stamina bar full (100%)');
+  else bad('turn start bar never read 100');
 
-  await page.keyboard.press('d'); // move right — costs one stamina step
-  await sleep(400);
-  const w1 = await width();
-  if (w1 < w0) ok(`move drains the bar (${w0}% -> ${w1}%)`);
-  else bad(`move did not drain: ${w0} -> ${w1}`);
+  await page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'd' }))); // move right — costs one stamina step
+  const drained = await page.waitForFunction(() => parseFloat(document.getElementById('staminaFill').style.width) < 100, { timeout: 5000 }).then(() => true).catch(() => false);
+  if (drained) ok('move drains the bar (< 100%)');
+  else bad('bar never drained');
   await page.screenshot({ path: OUT + '00-drained.png' });
 
   // cycle the turn: skip → bot acts → my turn again → bar full again
-  await page.click('#btnSkipTurn');
+  await page.evaluate(() => document.getElementById('btnSkipTurn').click());
   await page.waitForFunction(() => !window.__ckGame.myTurn, { timeout: 8000 });
   await page.waitForFunction(() => window.__ckGame.myTurn, { timeout: 20000 });
-  await sleep(300);
-  const w2 = await width();
-  if (w2 === 100) ok('next turn: stamina bar full again (per-turn reset)');
-  else bad(`next turn width: ${w2}`);
+  const w2ok = await page.waitForFunction(() => parseFloat(document.getElementById('staminaFill').style.width) === 100, { timeout: 15000 }).then(() => true).catch(() => false);
+  if (w2ok) ok('next turn: stamina bar full again (per-turn reset)');
+  else bad('next turn bar never read 100');
 
   if (pageErrors.length === 0) ok('no page errors');
   else bad(`page errors: ${pageErrors.slice(0, 3).join(' | ')}`);
