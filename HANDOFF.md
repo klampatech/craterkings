@@ -5,7 +5,7 @@
 
 ---
 
-## Work done — beads 95–143 + 00a–036 merged + 00a/00b follow-through #163/#165 + 00b-icons #166 `a87024f` + 00c-character-models #168 `9e044c7` + 00c-improvement-cycle (gate green, no code) + 00g-oomph #170 `3df992a` + 00h-bot-difficulty #172 `f5c525d` + **00i three-renderer spike SHIP behind flag** + **126 three-renderer build (flag-gated)** + **127 results-overlay-vs-menu handoff asserted + fixed** + **128 mount anchors tracked + asserted** + **129 controls cheat sheet (?) asserted** + **130 quick-chat emote rows asserted** + **131 reload-mid-match clean + fresh restart asserted** + **132 turn timer countdown asserted** + **133 skip turn asserted** + **134 quick-match flow asserted** + **135 loadout pool rule-true asserted** + **136 stamina HUD drain/reset asserted** + **137 results stats rows asserted** + **138 loadout submit state asserted** + **139 stability soak** + **140 quick Crate-Rush loadout always-on asserted** + **141 beacon loadout observed-contract asserted** + **142 custom-rule all-allowed asserted** (this session)
+## Work done — beads 95–143 + 00a–036 merged + 00a/00b follow-through #163/#165 + 00b-icons #166 `a87024f` + 00c-character-models #168 `9e044c7` + 00c-improvement-cycle (gate green, no code) + 00g-oomph #170 `3df992a` + 00h-bot-difficulty #172 `f5c525d` + **00i three-renderer spike SHIP behind flag** + **126 three-renderer build (flag-gated)** + **127 results-overlay-vs-menu handoff asserted + fixed** + **128 mount anchors tracked + asserted** + **129 controls cheat sheet (?) asserted** + **130 quick-chat emote rows asserted** + **131 reload-mid-match clean + fresh restart asserted** + **132 turn timer countdown asserted** + **133 skip turn asserted** + **134 quick-match flow asserted** + **135 loadout pool rule-true asserted** + **136 stamina HUD drain/reset asserted** + **137 results stats rows asserted** + **138 loadout submit state asserted** + **139 stability soak** + **140 quick Crate-Rush loadout always-on asserted** + **141 beacon loadout observed-contract asserted** + **142 custom-rule all-allowed asserted** + **143 stability soak #2 (3 gates, flakes measured)** (this session)
 
 Merged (shas read back): #95 `230c3c1` … #127→#132 (docs re-asserts),
 **00a→#133 `d8541ef`** (gameplay flow: fall-on-destroyed-floor via exported
@@ -64,13 +64,13 @@ intermittent main-side flake — not chased.
 
 ## Next task
 
-- **Bead 142 — custom rule all-allowed: DONE.** `test/custom-rule.mjs`
-      3/3: create-panel `.sel` on Custom; practice loadout all 10 enabled.
-      turn-timer tick/urgent made bounded waits (frame-starvation
-      robustness; 2× green). PR #195 open (agent identity); merge is the
-      next action; sha recorded in the queue scorecard post-merge
-      (…141→#194 `bb6b9c4` read back).
-- **Bead 143** — improvement cycle (brief written at session end; pick it
+- **Bead 143 — stability soak #2: DONE.** 3 consecutive gates recorded
+      (/tmp/soak2-run1/2/3.log): run 1 zero reds; runs 2–3 flakes
+      (stamina-hud intermittent, three-spike once) — every red re-ran
+      green standalone; pattern measured, not chased. PR #196 open (agent
+      identity); merge is the next action; sha recorded in the queue
+      scorecard post-merge (…142→#195 `7b0665a` read back).
+- **Bead 144** — improvement cycle (brief written at session end; pick it
   up cold).
 - **Bead 00h bot difficulty merged: #172 `f5c525dab844169d7efa1af925bf3d5e1b452b95`**
   — selector on menu + create-room (Rookie/Veteran/Ace, default Veteran),
