@@ -5,7 +5,7 @@
 
 ---
 
-## Work done — beads 95–140 + 00a–036 merged + 00a/00b follow-through #163/#165 + 00b-icons #166 `a87024f` + 00c-character-models #168 `9e044c7` + 00c-improvement-cycle (gate green, no code) + 00g-oomph #170 `3df992a` + 00h-bot-difficulty #172 `f5c525d` + **00i three-renderer spike SHIP behind flag** + **126 three-renderer build (flag-gated)** + **127 results-overlay-vs-menu handoff asserted + fixed** + **128 mount anchors tracked + asserted** + **129 controls cheat sheet (?) asserted** + **130 quick-chat emote rows asserted** + **131 reload-mid-match clean + fresh restart asserted** + **132 turn timer countdown asserted** + **133 skip turn asserted** + **134 quick-match flow asserted** + **135 loadout pool rule-true asserted** + **136 stamina HUD drain/reset asserted** + **137 results stats rows asserted** + **138 loadout submit state asserted** + **139 stability soak (3 gates, flakes measured; skip-turn readiness fixed)** (this session)
+## Work done — beads 95–141 + 00a–036 merged + 00a/00b follow-through #163/#165 + 00b-icons #166 `a87024f` + 00c-character-models #168 `9e044c7` + 00c-improvement-cycle (gate green, no code) + 00g-oomph #170 `3df992a` + 00h-bot-difficulty #172 `f5c525d` + **00i three-renderer spike SHIP behind flag** + **126 three-renderer build (flag-gated)** + **127 results-overlay-vs-menu handoff asserted + fixed** + **128 mount anchors tracked + asserted** + **129 controls cheat sheet (?) asserted** + **130 quick-chat emote rows asserted** + **131 reload-mid-match clean + fresh restart asserted** + **132 turn timer countdown asserted** + **133 skip turn asserted** + **134 quick-match flow asserted** + **135 loadout pool rule-true asserted** + **136 stamina HUD drain/reset asserted** + **137 results stats rows asserted** + **138 loadout submit state asserted** + **139 stability soak** + **140 quick Crate-Rush loadout always-on asserted** (this session)
 
 Merged (shas read back): #95 `230c3c1` … #127→#132 (docs re-asserts),
 **00a→#133 `d8541ef`** (gameplay flow: fall-on-destroyed-floor via exported
@@ -70,16 +70,12 @@ intermittent main-side flake — not chased.
   capture 350 ms; real-GPU fps UNMEASURED (no CDP endpoint on Kyle's box,
   Firefox not installed here — reasons recorded); three-spike 20/20; full
   gate green.
-- **Bead 139 — stability soak: DONE.** 3 consecutive gates recorded
-      (/tmp/soak-run1/2/3.log): flakes measured (run 1 skip-turn; run 2
-      three-spike/turn-timer/skip-turn contention; run 3 skip-turn). The
-      skip-turn flake was ROOT-CAUSED by instrumenting: the click landed
-      during the intro replay (`playing: true`) and the handler refuses
-      while playing; the readiness wait now includes `!playing && !over`
-      (3× green post-fix). PR #192 open (agent identity); merge is the
-      next action; sha recorded in the queue scorecard post-merge
-      (…138→#191 `8901573` read back).
-- **Bead 140** — improvement cycle (brief written at session end; pick it
+- **Bead 140 — quick Crate-Rush loadout: DONE.** `test/quick-loadout.mjs`
+      3/3: mode `quick` → no pool, submit "To battle!" enabled at 0,
+      click starts the live match (screenshot verified). PR #193 open
+      (agent identity); merge is the next action; sha recorded in the
+      queue scorecard post-merge (…139→#192 `ccc1841` read back).
+- **Bead 141** — improvement cycle (brief written at session end; pick it
   up cold).
 - **Bead 00h bot difficulty merged: #172 `f5c525dab844169d7efa1af925bf3d5e1b452b95`**
   — selector on menu + create-room (Rookie/Veteran/Ace, default Veteran),
