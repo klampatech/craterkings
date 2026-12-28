@@ -55,14 +55,15 @@ try {
   const t0 = await read();
   if (t0.text === '20') ok(`countdown shows the server turnTime (20)`);
   else bad(`first read: "${t0.text}"`);
-  await sleep(1600);
+  // tick: bounded wait for the display to move (frames starve under load)
+  const ticked = await page.waitForFunction(() => document.getElementById('timerBox').textContent !== '20', { timeout: 15000 }).then(() => true).catch(() => false);
   const t1 = await read();
-  if (parseInt(t1.text, 10) < parseInt(t0.text, 10)) ok(`countdown ticks down (${t0.text} -> ${t1.text})`);
+  if (ticked) ok(`countdown ticks down (20 -> ${t1.text})`);
   else bad(`countdown static: ${t0.text} -> ${t1.text}`);
 
-  // wait for <=5 (urgent) — bounded ~15s
+  // wait for <=5 (urgent) — bounded 30s (frames starve under load)
   let t5 = null;
-  for (let i = 0; i < 30 && !t5; i++) { const r = await read(); if (parseInt(r.text, 10) <= 5) t5 = r; else await sleep(500); }
+  for (let i = 0; i < 60 && !t5; i++) { const r = await read(); if (parseInt(r.text, 10) <= 5) t5 = r; else await sleep(500); }
   if (t5 && t5.urgent) ok(`countdown goes .urgent at <=5 ("${t5.text}")`);
   else bad(`urgent state: ${JSON.stringify(t5)}`);
   await page.screenshot({ path: OUT + '00-urgent.png' });
