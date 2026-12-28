@@ -5,7 +5,7 @@
 
 ---
 
-## Work done — beads 95–137 + 00a–036 merged + 00a/00b follow-through #163/#165 + 00b-icons #166 `a87024f` + 00c-character-models #168 `9e044c7` + 00c-improvement-cycle (gate green, no code) + 00g-oomph #170 `3df992a` + 00h-bot-difficulty #172 `f5c525d` + **00i three-renderer spike SHIP behind flag** + **126 three-renderer build (flag-gated)** + **127 results-overlay-vs-menu handoff asserted + fixed** + **128 mount anchors tracked + asserted** + **129 controls cheat sheet (?) asserted** + **130 quick-chat emote rows asserted** + **131 reload-mid-match clean + fresh restart asserted** + **132 turn timer countdown asserted** + **133 skip turn asserted** + **134 quick-match flow asserted** + **135 loadout pool rule-true asserted** + **136 stamina HUD drain/reset asserted** (this session)
+## Work done — beads 95–138 + 00a–036 merged + 00a/00b follow-through #163/#165 + 00b-icons #166 `a87024f` + 00c-character-models #168 `9e044c7` + 00c-improvement-cycle (gate green, no code) + 00g-oomph #170 `3df992a` + 00h-bot-difficulty #172 `f5c525d` + **00i three-renderer spike SHIP behind flag** + **126 three-renderer build (flag-gated)** + **127 results-overlay-vs-menu handoff asserted + fixed** + **128 mount anchors tracked + asserted** + **129 controls cheat sheet (?) asserted** + **130 quick-chat emote rows asserted** + **131 reload-mid-match clean + fresh restart asserted** + **132 turn timer countdown asserted** + **133 skip turn asserted** + **134 quick-match flow asserted** + **135 loadout pool rule-true asserted** + **136 stamina HUD drain/reset asserted** + **137 results stats rows asserted** (this session)
 
 Merged (shas read back): #95 `230c3c1` … #127→#132 (docs re-asserts),
 **00a→#133 `d8541ef`** (gameplay flow: fall-on-destroyed-floor via exported
@@ -70,12 +70,14 @@ intermittent main-side flake — not chased.
   capture 350 ms; real-GPU fps UNMEASURED (no CDP endpoint on Kyle's box,
   Firefox not installed here — reasons recorded); three-spike 20/20; full
   gate green.
-- **Bead 136 — stamina HUD: DONE.** `test/stamina-hud.mjs` 4/4: turn
-      start full (100%), one move drains to 75%, next turn full again
-      (per-turn reset; screenshot `00-drained.png`). PR #189 open (agent
-      identity); merge is the next action; sha recorded in the queue
-      scorecard post-merge (…135→#188 `d0844a8` read back).
-- **Bead 137** — improvement cycle (brief written at session end; pick it
+- **Bead 137 — results stats rows: DONE.** `results-buttons-ui.mjs` 5/5:
+      winner + reason, then 2 per-player `res-row`s with dmg + KO/RO and
+      the winner bar marked. skip-turn click made synchronous (robustness);
+      its intermittent load-flake is recorded with a 3-run pattern, not
+      chased. PR #190 open (agent identity); merge is the next action; sha
+      recorded in the queue scorecard post-merge (…136→#189 `f814b7c`
+      read back).
+- **Bead 138** — improvement cycle (brief written at session end; pick it
   up cold).
 - **Bead 00h bot difficulty merged: #172 `f5c525dab844169d7efa1af925bf3d5e1b452b95`**
   — selector on menu + create-room (Rookie/Veteran/Ace, default Veteran),

@@ -61,6 +61,14 @@ try {
     if (/wins!/.test(t) && /test-hook/.test(t)) ok(`results shows winner + reason ("${t.slice(0, 50)}…")`);
     else bad(`results text: "${t.slice(0, 80)}"`);
   }
+  // bead 137: per-player stats rows render with dmg + KO/RO and the winner
+  // team bar is marked
+  { const rows = await page.evaluate(() => [...document.querySelectorAll('#results .res-row')].map((r) => ({ cls: r.querySelector('.res-teambar')?.className || '', text: r.textContent })));
+    const bars = rows.filter((r) => /res-teambar/.test(r.cls));
+    const good = bars.length === 2 && bars.every((r) => /dmg/.test(r.text) && /KOs/.test(r.text)) && bars.some((r) => /red/.test(r.cls));
+    if (good) ok(`results stats rows: ${bars.length} per-player rows with dmg + KO/RO, winner bar marked`);
+    else bad(`stats rows: ${JSON.stringify(rows).slice(0, 140)}`);
+  }
   await page.screenshot({ path: OUT + '00-results.png' });
   await page.click('#btnBackToRooms');
   await sleep(400);

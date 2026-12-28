@@ -58,7 +58,7 @@ try {
   await page.waitForFunction(() => window.__ckGame && window.__ckGame.myTurn, { timeout: 15000 });
   ok('on my turn');
 
-  await page.click('#btnSkipTurn');
+  await page.evaluate(() => document.getElementById('btnSkipTurn').click());
   await sleep(300);
   { const p = await page.evaluate(() => window.__sent.filter((m) => m.t === 'pass').pop() || null);
     if (p) ok('Skip turn sends {t:"pass"}');
